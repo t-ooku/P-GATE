@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { searchRakutenMarketplace, normalizeRakutenItems } from '../src/rakuten-marketplace-api.mjs';
 import { searchYahooShopping, normalizeYahooShoppingItems } from '../src/yahoo-shopping-api.mjs';
 import { mergeVerifiedJanCandidates, verifiedSameJanComparisonOffers, comparisonEvidenceSummary } from '../src/rakuten-jan-bridge.mjs';
-import { sanitizePublicCandidate } from '../src/index.mjs';
+import { sanitizePublicCandidate, decoratePwaResult } from '../src/index.mjs';
 import { unifyResults } from '../src/unified-results.mjs';
 
 const jan = '4901234567894'; // Synthetic valid fixture, not the products' real JAN.
@@ -100,6 +100,24 @@ test('QA summary separates missing identity, attribute mismatch and delivery wit
   assert.equal(mismatch.shared_jan_pairs, 1);
   assert.equal(mismatch.same_sku_pairs, 0, 'one-sided single/pack evidence remains unconfirmed');
   assert.doesNotMatch(JSON.stringify(summary), /4901234567894|Isntree|https:|qa-fixture/);
+});
+
+test('decoration signs the cheapest verified rows even when another shop is the card destination', async () => {
+  const now = new Date().toISOString();
+  const rakuten = (price) => ({ ...r(), record_key: `RAKUTEN:fixture:${price}`,
+    offers: [{ ...r().offers[0], observed_at: now, price, product_url: `https://item.rakuten.co.jp/qa-fixture/item${price}/` }] });
+  const yahoo = { ...y(), offers: [{ ...y().offers[0], observed_at: now }] };
+  const result = await decoratePwaResult({ traffic_class: 'QA', candidates: [rakuten(1890), rakuten(1799), yahoo] },
+    new Request('https://hoshilu.app/api/knowledge'), { LINK_SIGNING_SECRET: 'fixture' }, 'qa-fixture', title);
+  const group = result.candidates.find(c => c.auto_price_comparison);
+  assert.ok(group, 'a valid group must survive card destination selection');
+  assert.deepEqual(group.auto_price_comparison.real.map(o => o.price), [1799, 1899]);
+  assert.ok(group.auto_price_comparison.real.every(o => o.tracking_url.startsWith('https://hoshilu.app/go?token=')));
+  assert.equal(group.offers.find(o => o.marketplace === 'RAKUTEN_JP').price, 1890, 'ordinary destination priority is preserved');
+  assert.equal(result.unified_results.comparison_diagnostics.displayed_auto_groups, 1);
+  const regular = await decoratePwaResult({ candidates: [] }, new Request('https://hoshilu.app/api/knowledge'),
+    { LINK_SIGNING_SECRET: 'fixture' }, 'fixture', title);
+  assert.equal(regular.unified_results.comparison_diagnostics, undefined);
 });
 
 test('a verified comparison renders above cards even when its candidate is beyond the first page; one auto event, no fetch', () => {

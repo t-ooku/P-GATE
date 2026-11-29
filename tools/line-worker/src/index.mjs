@@ -1900,8 +1900,6 @@ export async function decoratePwaResult(result, request, env, sessionHash, query
     const copy = sanitizePublicCandidate(candidate);
     const verifiedAutoOffers = autoComparisonAssigned
       ? [] : verifiedSameJanComparisonOffers(candidate);
-    const verifiedAutoKeys = new Set(verifiedAutoOffers.map((offer) =>
-      `${offer.marketplace}\n${offer.product_url}`));
     const productOffers = productMarketplaceOffers(
       applySellerPriority(candidate, candidate.offers, priorityContext)
     );
@@ -1909,7 +1907,10 @@ export async function decoratePwaResult(result, request, env, sessionHash, query
     const destination = selected.url;
     copy.offers = [];
     const rankingOffers = originHint.rankingEvidence ? [] : null;
-    for (const [offerIndex, offer] of productOffers.entries()) {
+    const signedOffers = new Map();
+    const signOffer = async (offer, offerIndex) => {
+      const key = `${offer.marketplace}\n${offer.product_url}`;
+      if (signedOffers.has(key)) return signedOffers.get(key);
       const publicOffer = sanitizePublicOffer(offer);
       const offerToken = await createTrackToken({
         u: sessionHash, r: seed, a: candidate.asin, d: offer.product_url,
@@ -1921,11 +1922,18 @@ export async function decoratePwaResult(result, request, env, sessionHash, query
         tn: offer.tenant || '', rc: referralCategory
       }, env.LINK_SIGNING_SECRET);
       publicOffer.tracking_url = `${origin}/go?token=${encodeURIComponent(offerToken)}`;
+      signedOffers.set(key, publicOffer);
+      return publicOffer;
+    };
+    for (const [offerIndex, offer] of productOffers.entries()) {
+      const publicOffer = await signOffer(offer, offerIndex);
       copy.offers.push(publicOffer);
       rankingOffers?.push({ ...offer, tracking_url: publicOffer.tracking_url });
     }
-    const autoRows = productOffers.flatMap((offer, index) => verifiedAutoKeys.has(`${offer.marketplace}\n${offer.product_url}`)
-      ? [{ ...copy.offers[index], tracking_url: copy.offers[index]?.tracking_url || '' }] : []);
+    // Card destination priority is independent of the cheapest verified offer
+    // per mall. Sign the proven comparison rows themselves; do not silently
+    // drop one because a different shop won the card destination selection.
+    const autoRows = await Promise.all(verifiedAutoOffers.map((offer, index) => signOffer(offer, `AUTO_${index}`)));
     if (new Set(autoRows.map((offer) => offer.marketplace)).size >= 2) {
       copy.auto_price_comparison = { mode: 'AUTO_VERIFIED_REAL', real: autoRows.sort((a, b) => a.price - b.price) };
       autoComparisonAssigned = true;
