@@ -31,7 +31,7 @@ test('index loads the atomic versioned app and layout assets', async () => {
 test('service worker precaches canonical and versioned UI assets', async () => {
   const worker = await read('service-worker.js');
 
-  assert.match(worker, /const CACHE = 'hoshilu-shell-v433';/);
+  assert.match(worker, /const CACHE = 'hoshilu-shell-v434';/);
   for (const asset of [
     '/app.js',
     '/assets-v147/app.js',

@@ -158,3 +158,28 @@ export function mergeVerifiedJanCandidates(candidates, at = Date.now()) {
   }
   return result;
 }
+
+// QA-only aggregate diagnostics: never return a query, JAN, title or URL.
+export function comparisonEvidenceSummary(candidates, at = Date.now()) {
+  const offers = [...new Map(candidates.flatMap(c => c.offers || [])
+    .map(o => [`${o.marketplace}\n${o.product_url}`, o])).values()];
+  const by_mall = {};
+  for (const mall of ['RAKUTEN_JP', 'YAHOO_JP']) {
+    const rows = offers.filter(o => o.marketplace === mall);
+    by_mall[mall] = {
+      offers: rows.length,
+      valid_jan: rows.filter(o => isC1Jan(o.jan)).length,
+      in_stock: rows.filter(o => o.stock_status === 'IN_STOCK').length,
+      fresh: rows.filter(o => { const age = at - Date.parse(o.observed_at); return age >= 0 && age <= 86400000; }).length,
+      qualified: rows.filter(o => checkedOffer(o, mall, at)).length
+    };
+  }
+  const rakuten = offers.filter(o => checkedOffer(o, 'RAKUTEN_JP', at));
+  const yahoo = offers.filter(o => checkedOffer(o, 'YAHOO_JP', at));
+  return {
+    by_mall,
+    shared_jan_pairs: yahoo.reduce((n, y) => n + rakuten.filter(r => r.jan === y.jan).length, 0),
+    same_sku_pairs: yahoo.reduce((n, y) => n + rakuten.filter(r => sameC1Sku(y, r)).length, 0),
+    qualified_groups: candidates.filter(c => verifiedSameJanComparisonOffers(c, at).length >= 2).length
+  };
+}

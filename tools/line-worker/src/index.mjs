@@ -41,7 +41,7 @@ import {
   searchRakutenMarketplace,
   searchRakutenMarketplaceWithFallback
 } from './rakuten-marketplace-api.mjs';
-import { bridgeRakutenJan, verifiedSameJanComparisonOffers, mergeVerifiedJanCandidates } from './rakuten-jan-bridge.mjs';
+import { bridgeRakutenJan, verifiedSameJanComparisonOffers, mergeVerifiedJanCandidates, comparisonEvidenceSummary } from './rakuten-jan-bridge.mjs';
 import {
   fetchYahooHighRatingRanking, searchYahooShopping, withYahooRequestGate, yahooShoppingApiConfigured
 } from './yahoo-shopping-api.mjs';
@@ -2013,6 +2013,10 @@ export async function decoratePwaResult(result, request, env, sessionHash, query
       sponsored: searchPr,
       photo: photoSearch
     })
+  };
+  if (result.traffic_class === 'QA') decorated.unified_results.comparison_diagnostics = {
+    ...comparisonEvidenceSummary(displayCandidates),
+    displayed_auto_groups: candidates.filter(c => c.auto_price_comparison?.mode === 'AUTO_VERIFIED_REAL').length
   };
   return {
     ...decorated,

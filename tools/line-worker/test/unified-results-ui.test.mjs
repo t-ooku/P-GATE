@@ -115,7 +115,7 @@ test('スマホは縦 2 列グリッド、PCは複数列グリッド。どちら
   assert.ok(!desktop.includes('overflow-x:auto'), 'PCで横スクロールは使わない');
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(html, /unified-results-ui\.css\?v=14/u);
-  assert.match(html, /unified-results-ui\.mjs\?v=24/u);
+  assert.match(html, /unified-results-ui\.mjs\?v=25/u);
 });
 
 test('商品名は2行で切り、カードの高さをそろえる', () => {
@@ -126,7 +126,7 @@ test('商品名は2行で切り、カードの高さをそろえる', () => {
 test('index.html が読み、app.js が unified_results と候補を渡している', () => {
   const html = read('index.html');
   assert.match(html, /unified-results-ui\.css\?v=14/u);
-  assert.match(html, /unified-results-ui\.mjs\?v=24/u);
+  assert.match(html, /unified-results-ui\.mjs\?v=25/u);
   const app = read('app.js');
   assert.match(app, /unified_results:result\?\.unified_results\|\|null/u);
   assert.match(app, /candidates:Array\.isArray\(result\?\.candidates\)\?result\.candidates:\[\]/u);

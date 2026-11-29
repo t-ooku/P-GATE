@@ -33,7 +33,7 @@ const EXPECTED = Object.freeze({
   'usual-hoshiru.mjs': '6',
   'result-compact.css': '5',
   'unified-results-ui.css': '14',
-  'unified-results-ui.mjs': '24',
+  'unified-results-ui.mjs': '25',
   'instagram-look.css': '11',
   'top-drops.css': '5',
   'top-drops.mjs': '3'

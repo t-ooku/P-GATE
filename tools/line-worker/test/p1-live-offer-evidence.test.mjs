@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { searchRakutenMarketplace, normalizeRakutenItems } from '../src/rakuten-marketplace-api.mjs';
 import { searchYahooShopping, normalizeYahooShoppingItems } from '../src/yahoo-shopping-api.mjs';
-import { mergeVerifiedJanCandidates, verifiedSameJanComparisonOffers } from '../src/rakuten-jan-bridge.mjs';
+import { mergeVerifiedJanCandidates, verifiedSameJanComparisonOffers, comparisonEvidenceSummary } from '../src/rakuten-jan-bridge.mjs';
 import { sanitizePublicCandidate } from '../src/index.mjs';
 import { unifyResults } from '../src/unified-results.mjs';
 
@@ -86,6 +86,20 @@ test('the unified card uses item price even when shipping reverses totals; total
   assert.equal(row.price_observed_at, date);
   candidate.offers[0].price = undefined;
   assert.equal(unifyResults({ query: title, candidates: [candidate] }).items[0].price_jpy, null);
+});
+
+test('QA summary separates missing identity, attribute mismatch and delivery without disclosing product data', () => {
+  const source = mergeVerifiedJanCandidates([r(), y()], at);
+  const summary = comparisonEvidenceSummary(source, at);
+  assert.deepEqual(summary.by_mall.RAKUTEN_JP, { offers: 1, valid_jan: 1, in_stock: 1, fresh: 1, qualified: 1 });
+  assert.equal(summary.shared_jan_pairs, 1);
+  assert.equal(summary.same_sku_pairs, 1);
+  assert.equal(summary.qualified_groups, 1);
+  assert.equal(comparisonEvidenceSummary([r({ itemCaption: '' }), y()], at).by_mall.RAKUTEN_JP.valid_jan, 0);
+  const mismatch = comparisonEvidenceSummary([r(), y({ name: title + ' 単品' })], at);
+  assert.equal(mismatch.shared_jan_pairs, 1);
+  assert.equal(mismatch.same_sku_pairs, 0, 'one-sided single/pack evidence remains unconfirmed');
+  assert.doesNotMatch(JSON.stringify(summary), /4901234567894|Isntree|https:|qa-fixture/);
 });
 
 test('a verified comparison renders above cards even when its candidate is beyond the first page; one auto event, no fetch', () => {

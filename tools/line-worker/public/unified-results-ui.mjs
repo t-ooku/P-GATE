@@ -420,6 +420,7 @@ function sortSwitch(host, list) {
 export function render(unified, candidates = []) {
   const host = section();
   if (!host) return;
+  if (unified?.comparison_diagnostics) console.info('P1_COMPARISON_QA', JSON.stringify(unified.comparison_diagnostics));
   const items = Array.isArray(unified?.items) ? unified.items : [];
   const cheap = cheapOrder(items, unified?.price_order);
   const orders = cheap ? { recommended: items, cheap } : null;
