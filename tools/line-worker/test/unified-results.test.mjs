@@ -17,7 +17,7 @@ const candidate = (n, over = {}) => ({
   asin: `B0${String(n).padStart(8, '0')}`,
   image_urls: ['https://img.example/a.jpg'],
   product_url: `https://www.amazon.co.jp/dp/B0${String(n).padStart(8, '0')}`,
-  offers: [{ total_cost: 12800, marketplace: 'AMAZON_JP', tracking_url: `https://hoshilu.app/go?token=h${n}` }],
+  offers: [{ price: 12800, total_cost: 12800, marketplace: 'AMAZON_JP', tracking_url: `https://hoshilu.app/go?token=h${n}` }],
   ...over
 });
 const web = (n, over = {}) => ({
@@ -214,8 +214,8 @@ test('価格が分からない Web 商品は、同じ一致なら価格の分か
 test('安い順の並びもサーバーが作る。参考価格も同じ物差し、価格なしと一覧ページは最後', () => {
   const result = unifyResults({
     candidates: [
-      candidate(1, { offers: [{ total_cost: 12800, marketplace: 'AMAZON_JP', tracking_url: 'https://hoshilu.app/go?token=h1' }] }),
-      candidate(2, { offers: [{ total_cost: 5980, marketplace: 'AMAZON_JP', tracking_url: 'https://hoshilu.app/go?token=h2' }] })
+      candidate(1, { offers: [{ price: 12800, total_cost: 12800, marketplace: 'AMAZON_JP', tracking_url: 'https://hoshilu.app/go?token=h1' }] }),
+      candidate(2, { offers: [{ price: 5980, total_cost: 5980, marketplace: 'AMAZON_JP', tracking_url: 'https://hoshilu.app/go?token=h2' }] })
     ],
     googleItems: [
       web(1, { listed_price_jpy: 9800 }),

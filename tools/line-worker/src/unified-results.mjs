@@ -94,11 +94,9 @@ export function dedupeKeys(item) {
 
 // HOSHILU の候補（/api/search の candidates）を統合用の形にする。
 function fromCandidate(candidate, index) {
-  // 2026-09-22 大隆さん報告「価格出てない」。
-  // 送料込みの合計（total_cost）が取れている商品は少なく、多くは商品価格（price）しか
-  // 持っていない。合計だけを見ていたため、価格のある商品まで無表示になっていた。
-  // 合計 → 商品価格 → selected_offer の順に、**実際に入っている数字**を拾う。
-  // どれも無ければ出さない（0 とは書かない）。
+  // 11/15 決定: 商品価格で比べ、送料は購入先で確認する。
+  // 商品価格（price）だけを拾い、送料込み合計（total_cost）では代用しない。
+  // 商品価格が無ければ出さない（0 とは書かない）。
   //
   // 2026-09-22 大隆さん報告「ホシル提示でなくなったとや」。
   // 上の修正で「価格を持っている offer」を1つ選び、その offer のリンクを使っていた。
@@ -111,14 +109,11 @@ function fromCandidate(candidate, index) {
     || candidate?.selected_offer
     || offers.find(Boolean)
     || null;
-  const priceOffer = offers.find((item) => Number(item?.total_cost) > 0)
-    || offers.find((item) => Number(item?.price) > 0)
+  const priceOffer = offers.find((item) => Number(item?.price) > 0)
     || candidate?.selected_offer
     || linkOffer
     || null;
-  const price = Number(priceOffer?.total_cost) > 0
-    ? Number(priceOffer.total_cost)
-    : Number(priceOffer?.price ?? candidate?.price);
+  const price = Number(priceOffer?.price ?? candidate?.price);
   const offer = linkOffer;
   const url = httpsOnly(offer?.tracking_url || candidate?.product_url);
   const images = Array.isArray(candidate?.image_urls) ? candidate.image_urls : [];

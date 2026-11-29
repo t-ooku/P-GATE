@@ -9,15 +9,15 @@ const row = (offers) => unifyResults({ query: 'トートバッグ', candidates: 
 
 test('positive total with unconfirmed delivery must not claim shipping included', () => {
   const item = row([{ ...offer, shipping_fee_confirmed: false }]);
-  assert.equal(item.price_jpy, 1500);
+  assert.equal(item.price_jpy, 1000);
   assert.equal(item.price_shipping_included, false);
-  assert.equal(priceEvidenceText(item), '送料未確認・確認時刻不明');
+  assert.equal(priceEvidenceText(item), '商品価格（送料別）・確認時刻不明');
 });
 test('confirmed arithmetic and explicit observation carry honest evidence', () => {
   const item = row([{ ...offer, observed_at: '2026-10-19T01:00:00Z' }]);
   assert.equal(item.price_shipping_included, true);
   assert.equal(item.price_observed_at, '2026-10-19T01:00:00.000Z');
-  assert.match(priceEvidenceText(item), /^送料込み・10\/19 10:00確認$/u);
+  assert.match(priceEvidenceText(item), /^商品価格（送料別）・10\/19 10:00確認$/u);
   assert.equal(row([{ ...offer, total_cost: 1000 }]).price_shipping_included, false);
 });
 test('price evidence comes from amount source even when destination differs', () => {
@@ -25,7 +25,7 @@ test('price evidence comes from amount source even when destination differs', ()
   assert.equal(item.marketplace, 'YAHOO_JP');
   assert.equal(item.price_marketplace, 'RAKUTEN_JP');
   assert.equal(item.price_observed_at, '');
-  assert.equal(priceEvidenceText(item), '送料込み・価格元：楽天市場・確認時刻不明');
+  assert.equal(priceEvidenceText(item), '商品価格（送料別）・価格元：楽天市場・確認時刻不明');
 });
 test('unknown delivery, absent time and web reference prices never gain evidence', () => {
   assert.equal(row([{ ...offer, shipping_fee: null }]).price_shipping_included, false);

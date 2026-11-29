@@ -12,7 +12,8 @@
 // 購入意図が最も高い場面なので、ここから外れないことを優先する。
 const DEFAULT_DIRECT_MARKETPLACES = ['AMAZON_JP', 'LOFT_JP', 'HANDS_JP', 'MATSUKIYO_JP', 'COSME_JP', 'QOO10_JP', 'ZOZOTOWN_JP'];
 const autoOpenedComparisonKeys = new Set();
-document.addEventListener('hoshilu:search-execution-started', () => autoOpenedComparisonKeys.clear());
+const hostedComparisonKeys = new Set();
+document.addEventListener('hoshilu:search-execution-started', () => { autoOpenedComparisonKeys.clear(); hostedComparisonKeys.clear(); });
 
 const copy = {
   JA: {
@@ -190,7 +191,7 @@ function openComparisonDialog(candidate) {
   load();
 }
 
-function attach(card, candidate) {
+function attach(card, candidate, { prominent = false } = {}) {
   if (!card || card.querySelector('.ai-price-compare-button')) return;
   const button = document.createElement('button');
   button.type = 'button';
@@ -204,7 +205,9 @@ function attach(card, candidate) {
     openComparisonDialog(candidate);
   });
   const auto = candidate?.auto_price_comparison;
-  if (auto?.mode === 'AUTO_VERIFIED_REAL' && Array.isArray(auto.real) && auto.real.length >= 2) {
+  const autoKey = (auto?.real || []).map((row) => row.tracking_url || row.marketplace).sort().join('|');
+  if (auto?.mode === 'AUTO_VERIFIED_REAL' && Array.isArray(auto.real) && auto.real.length >= 2 && (prominent || !hostedComparisonKeys.has(autoKey))) {
+    if (prominent) hostedComparisonKeys.add(autoKey);
     const language = currentLanguage();
     const t = copy[language] || copy.JA;
     const panel = document.createElement('section');
@@ -230,7 +233,6 @@ function attach(card, candidate) {
     });
     panel.append(body, toggle);
     card.append(panel);
-    const autoKey = auto.real.map((row) => row.tracking_url || row.marketplace).sort().join('|');
     if (!autoOpenedComparisonKeys.has(autoKey)) {
       autoOpenedComparisonKeys.add(autoKey);
       document.dispatchEvent(new CustomEvent('hoshilu:price-comparison-auto-opened'));
@@ -240,4 +242,9 @@ function attach(card, candidate) {
   card.append(button);
 }
 
-window.HoshiluPriceComparison = { attach };
+function attachAutomatic(host, candidates = []) {
+  const candidate = candidates.find((item) => item?.auto_price_comparison?.mode === 'AUTO_VERIFIED_REAL'
+    && new Set(item.auto_price_comparison.real?.map((row) => row.marketplace)).size >= 2);
+  if (candidate) attach(host, candidate, { prominent: true });
+}
+window.HoshiluPriceComparison = { attach, attachAutomatic };

@@ -56,7 +56,7 @@ const PAGE = 12;
 const MALL_LABEL = { RAKUTEN_JP: '楽天市場', YAHOO_JP: 'Yahoo!ショッピング', AMAZON_JP: 'Amazon' };
 export function priceEvidenceText(item) {
   if (item?.source === 'WEB' || !(Number(item?.price_jpy) > 0)) return '';
-  const parts = [item.price_shipping_included === true ? '送料込み' : '送料未確認'];
+  const parts = ['商品価格（送料別）'];
   if (item.price_marketplace && item.price_marketplace !== item.marketplace) {
     parts.push(`価格元：${MALL_LABEL[item.price_marketplace] || '別の販売先'}`);
   }
@@ -458,6 +458,7 @@ export function render(unified, candidates = []) {
   //（1件以下だと、押しても並びが変わらない）。
   const priced = items.filter((item) => !item.listing && ([item.price_jpy, item.listed_price_jpy].some((value) => Number.isFinite(Number(value)) && Number(value) > 0))).length;
   if (state.orders && priced >= 2) head.append(sortSwitch(host, list));
+  window.HoshiluPriceComparison?.attachAutomatic?.(host, state.candidates);
   host.append(list);
   // 2026-09-22: 1枚のカードでつまずいても、列ごと消えないようにする（safeCard）。
   // （消えると元の2つの棚へ戻り、「1本にまとめた」約束が崩れる）

@@ -194,7 +194,7 @@ function deliveryDays(value) {
   return Number.isInteger(days) && days >= 0 && days <= 365 ? days : 0;
 }
 
-export function normalizeYahooShoppingItems(payload = {}, { janEvidenceObservedAt } = {}) {
+export function normalizeYahooShoppingItems(payload = {}, { janEvidenceObservedAt, observedAt = janEvidenceObservedAt } = {}) {
   const hits = Array.isArray(payload.hits) ? payload.hits : [];
   return hits.slice(0, 30).map((item, index) => {
     const productUrl = String(item?.url || '').trim();
@@ -226,12 +226,13 @@ export function normalizeYahooShoppingItems(payload = {}, { janEvidenceObservedA
         total_cost: shippingIncluded ? price : 0,
         shipping_fee_confirmed: shippingIncluded,
         currency: 'JPY',
-        stock_status: 'IN_STOCK',
+        stock_status: item.inStock === true ? 'IN_STOCK' : item.inStock === false ? 'OUT_OF_STOCK' : 'UNKNOWN',
+        ...(observedAt ? { observed_at: observedAt } : {}),
         delivery_days: deliveryDays(item?.delivery?.day),
         source: 'yahoo_shopping_api',
-        ...(janEvidenceObservedAt && jan && item?.inStock === true && item?.condition !== 'used'
+        ...(observedAt && jan && item?.inStock === true && item?.condition !== 'used'
           && !hasC1ListingOptions(name, item?.headline, item?.description) ? {
-          jan, title: name, observed_at: janEvidenceObservedAt
+          jan, title: name
         } : {})
       }] : [],
       evidence: { matched_terms: [], information_score: 0 }
@@ -345,7 +346,7 @@ export async function searchYahooShopping(env, keywords, fetcher = fetch, option
   }
   try {
     return normalizeYahooShoppingItems(await response.json(), {
-      janEvidenceObservedAt: options.captureJanEvidence === true ? new Date().toISOString() : undefined
+      observedAt: new Date().toISOString()
     });
   } catch {
     throw new SyntaxError('YAHOO_PROVIDER_INVALID_JSON');

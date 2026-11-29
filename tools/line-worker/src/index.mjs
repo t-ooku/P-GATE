@@ -41,7 +41,7 @@ import {
   searchRakutenMarketplace,
   searchRakutenMarketplaceWithFallback
 } from './rakuten-marketplace-api.mjs';
-import { bridgeRakutenJan, verifiedSameJanComparisonOffers } from './rakuten-jan-bridge.mjs';
+import { bridgeRakutenJan, verifiedSameJanComparisonOffers, mergeVerifiedJanCandidates } from './rakuten-jan-bridge.mjs';
 import {
   fetchYahooHighRatingRanking, searchYahooShopping, withYahooRequestGate, yahooShoppingApiConfigured
 } from './yahoo-shopping-api.mjs';
@@ -1868,7 +1868,9 @@ export async function decoratePwaResult(result, request, env, sessionHash, query
   // 「そのモールから HOSHILU 自身の結果が 0 件」のときだけ公式 Google Agent Search へフォールバック。
   // モール単位で判定するので、楽天・Yahoo! に候補があっても ZOZO/Qoo10 等が 0 件ならそのモールは Google で出す。
   // 本検索と並行に走らせ、失敗しても本検索を止めない。
-  const displayCandidates = filterCategoryMismatches(query, result.candidates || []).slice(0, CLIENT_CANDIDATE_LIMIT);
+  const displayCandidates = mergeVerifiedJanCandidates(
+    filterCategoryMismatches(query, result.candidates || []).slice(0, CLIENT_CANDIDATE_LIMIT)
+  );
   const presentMarketplaces = new Set();
   // Count only offers that will actually be shown. Rejected categories,
   // search-page URLs and candidates beyond the display limit are still zero.

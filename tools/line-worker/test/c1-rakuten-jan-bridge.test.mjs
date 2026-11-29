@@ -134,6 +134,9 @@ test('C-1 provider adapters: exact Rakuten evidence and explicit Yahoo stock, wi
   }, { janEvidenceObservedAt: date });
   assert.equal(inStock.offers[0].jan, jan);
   assert.equal(inStock.offers[0].observed_at, date);
-  assert.equal(unconfirmed.offers[0].observed_at, undefined);
-  assert.equal(selectable.offers[0].observed_at, undefined);
+  assert.equal(unconfirmed.offers[0].observed_at, date);
+  assert.equal(unconfirmed.offers[0].jan, undefined);
+  assert.equal(unconfirmed.offers[0].stock_status, 'UNKNOWN');
+  assert.equal(selectable.offers[0].observed_at, date);
+  assert.equal(selectable.offers[0].jan, undefined);
 });

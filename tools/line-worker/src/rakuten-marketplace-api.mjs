@@ -29,7 +29,7 @@ function unwrapItem(value) {
   return value?.Item || value?.item || value || {};
 }
 
-export function normalizeRakutenItems(payload = {}) {
+export function normalizeRakutenItems(payload = {}, { observedAt } = {}) {
   const values = payload.items || payload.Items || [];
   return values.slice(0, 30).map((value, index) => {
     const item = unwrapItem(value);
@@ -47,6 +47,8 @@ export function normalizeRakutenItems(payload = {}) {
     const name = String(item.itemName || item.productName || '').trim();
     const price = Number(item.itemPrice || item.minPrice || 0);
     const shippingIncluded = Number(item.postageFlag) === 0;
+    const jan = uniqueJanKeyword(`${name} ${item.itemCaption || ''}`);
+    const inStock = item.availability === 1 || item.availability === '1';
     return {
       rank: index + 1,
       record_key: itemCode ? `RAKUTEN:${itemCode}` : `RAKUTEN:${productUrl}`,
@@ -66,7 +68,10 @@ export function normalizeRakutenItems(payload = {}) {
         total_cost: shippingIncluded ? price : 0,
         shipping_fee_confirmed: shippingIncluded,
         currency: 'JPY',
-        stock_status: item.availability === 0 ? 'OUT_OF_STOCK' : 'IN_STOCK',
+        stock_status: inStock ? 'IN_STOCK' : item.availability === 0 || item.availability === '0' ? 'OUT_OF_STOCK' : 'UNKNOWN',
+        ...(observedAt ? { observed_at: observedAt } : {}),
+        ...(observedAt && inStock && jan && !hasC1ListingOptions(name, item.itemCaption, item.catchcopy)
+          ? { jan, title: name } : {}),
         source: 'rakuten_ichiba_api'
       }] : [],
       evidence: { matched_terms: [], information_score: 0 }
@@ -185,7 +190,7 @@ export async function searchRakutenMarketplace(env, keywords, fetcher = fetch, r
     }));
   }
   const rawItemCount = (payload?.items || payload?.Items || []).length;
-  const normalized = normalizeRakutenItems(payload);
+  const normalized = normalizeRakutenItems(payload, { observedAt: new Date().toISOString() });
   console.info('RAKUTEN_PIPELINE_TRACE', {
     requestId,
     stage: '2_api_response',
@@ -202,7 +207,7 @@ export async function searchRakutenMarketplace(env, keywords, fetcher = fetch, r
   // redirect. Re-fetch the same confirmed items as direct official product URLs.
   url.searchParams.delete('affiliateId');
   console.info('RAKUTEN_PIPELINE_TRACE', { requestId, stage: '2b_api_retry_without_affiliate', keywords_length: String(query || '').length });
-  const retried = normalizeRakutenItems(await request(url));
+  const retried = normalizeRakutenItems(await request(url), { observedAt: new Date().toISOString() });
   console.info('RAKUTEN_PIPELINE_TRACE', { requestId, stage: '2c_api_retry_response', keywords_length: String(query || '').length, normalized_item_count: retried.length });
   return retried;
 }

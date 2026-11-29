@@ -49,7 +49,9 @@ function sameC1Sku(a, b) {
 
 function checkedOffer(offer, mall, at) {
   const age = at - Date.parse(offer?.observed_at);
-  return offer?.marketplace === mall && isC1Jan(offer.jan)
+  return ['RAKUTEN_JP', 'YAHOO_JP'].includes(mall)
+    && !/ESTIMAT|REFERENCE/iu.test(String(offer?.source || ''))
+    && offer?.marketplace === mall && isC1Jan(offer.jan)
     && typeof offer.title === 'string' && offer.title.trim()
     && !hasC1ListingOptions(offer.title)
     && variantAttributes(offer.title, offer.attributes).set_type !== 'set'
@@ -134,4 +136,25 @@ export async function bridgeRakutenJan({
       o.marketplace === 'RAKUTEN_JP' && rakutenListingId(o.product_url) === listingId)) return [];
     return [candidate];
   }) };
+}
+
+// Reuse explicit JAN evidence already present in ordinary API responses.
+// This does not perform the opt-in C-1 lookup or infer a JAN from a title.
+export function mergeVerifiedJanCandidates(candidates, at = Date.now()) {
+  const result = [...candidates];
+  for (let i = 0; i < result.length; i += 1) {
+    const anchor = result[i];
+    const yahoo = anchor?.offers?.find((offer) => checkedOffer(offer, 'YAHOO_JP', at)
+      && anchor.record_key === `JAN:${offer.jan}`);
+    if (!yahoo) continue;
+    const additions = result.flatMap((candidate, j) => j === i ? [] : candidate.offers || [])
+      .filter((offer) => checkedOffer(offer, 'RAKUTEN_JP', at) && sameC1Sku(yahoo, offer));
+    if (!additions.length) continue;
+    const existing = new Set((anchor.offers || []).map((offer) => offer.product_url));
+    result[i] = { ...anchor, offers: [...anchor.offers, ...additions.filter((offer) => {
+      if (existing.has(offer.product_url)) return false;
+      existing.add(offer.product_url); return true;
+    })] };
+  }
+  return result;
 }
