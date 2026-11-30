@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 owner: Cowork（統括）
 created: 2026-11-30 JST
 to: Claude Code
@@ -27,3 +27,8 @@ approved: 大隆さん「うん、そうして」（11/30）
 - 通知の文面・条件・上限は変えない。「買い時」「底値」は書かない。
 - 個人を特定できる情報（userId 以外）は保存しない。ID トークンは検証に使うだけで保存しない。
 - 判定：公開後 7 日で `line_watch_started` 5 人以上。Cowork が確認。
+
+## Claude 記録
+### 2026-11-30 14:15 JST 受領（定期タスク 14:13 巡回）
+- 理解: /line/watch の先を LIFF の 1 タップ開始ページに切り替える（ID トークンはサーバーで検証、既存の登録条件をそのまま使う、LIFF ID 未設定・失敗時は oaMessage に戻す）。計測 `line_watch_liff_opened`・`line_watch_started`（content 付き）。`cleanProductName` の先頭記号の除去。大隆さん向け LINE Developers 設定手順。
+- 状態: IN_PROGRESS（実装に着手）。
