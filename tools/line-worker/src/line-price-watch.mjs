@@ -20,6 +20,7 @@ export const STOP_WORDS = Object.freeze(['やめる', '見張りをやめる', '
 export const WATCH_LIMIT_PER_USER = 20;
 export const WATCH_CODE_PATTERN = /見張る[:：]\s*([0-9a-f]{10})/u;
 const DEFAULT_MONTHLY_PUSH_CAP = 150;
+const LINE_USER_ID_PATTERN = /^U[0-9a-f]{32}$/u;
 const OBSERVATION_FRESH_DAYS = 3;
 const CYCLE_HOUR_JST = 19; // 毎日 19:00〜19:14 JST の 1 回だけ（夕方の買い物前）
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -35,10 +36,12 @@ const yen = (value) => `${Number(value).toLocaleString('ja-JP')}円`;
 export function cleanProductName(name = '') {
   const original = text(name, 200);
   const cleaned = original
-    .replace(/【[^】]*】|\[[^\]]*\]|＜[^＞]*＞|<[^>]*>/gu, ' ')
+    .replace(/【[^】]*】|\[[^\]]*\]|＜[^＞]*＞|<[^>]*>|＼[^／]*／|≪[^≫]*≫|«[^»]*»|《[^》]*》/gu, ' ')
     .replace(/[★☆◆◇■□●○♪※][^★☆◆◇■□●○♪※！!]*[！!]?/gu, ' ')
     .replace(/(?:送料無料|ポイント\s*\d+\s*倍|\d+\s*[%％]\s*(?:OFF|オフ)|クーポン(?:配布|利用|で)?[^ 　]*|最大\s*\d+[%％円]?[^ 　]*|楽天\s*\d*位|ランキング\s*\d*位)/giu, ' ')
-    .replace(/\s+/gu, ' ').trim();
+    .replace(/\s+/gu, ' ').trim()
+    // 2026-11-30 Cowork 指示: 先頭に残る「«～ !」「＼」「☆彡」のような記号のかたまりを外す（括弧・かぎ括弧の始まりは残す）
+    .replace(/^[^\p{L}\p{N}（(「『]+/u, '').trim();
   return cleaned.length >= 2 ? cleaned : original;
 }
 
@@ -147,13 +150,14 @@ export function lineWatchOpenPath({ recordKey, from = '', sessionId = '' }) {
 }
 
 // LINE の手前の小さなページ。1 秒後に /line/watch/open へ自動で進む（public/line-watch.mjs。JS が動く時だけ）。ボタンでも進める。
-export function renderLineWatchPage({ recordKey, productName = '', from = '', sessionId = '' }) {
+export function renderLineWatchPage({ recordKey, productName = '', from = '', sessionId = '', liff = false }) {
   const open = lineWatchOpenPath({ recordKey, from, sessionId });
   const name = text(cleanProductName(productName), 60);
+  const title = liff ? 'LINE が開くと、そのまま見張りが始まります（送信はいりません）' : 'LINE が開いたら『送信』を押すと見張りが始まります（友だち追加がまだなら追加も）';
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/line-watch.css?v=1"><link rel="icon" href="/icons/icon.svg"><title>LINEで見張りを始める｜ホシル</title></head><body>
 <main class="line-watch-step">
 <p class="line-watch-brand">HOSHILU</p>
-<h1 class="line-watch-title">LINE が開いたら『送信』を押すと見張りが始まります（友だち追加がまだなら追加も）</h1>
+<h1 class="line-watch-title">${title}</h1>
 ${name ? `<p class="line-watch-product">${esc(name)}</p>` : ''}
 <p class="line-watch-note">ホシルの記録で、この値段より下がったら LINE でお知らせします。1 秒後に LINE を開きます。</p>
 <a class="line-watch-open" id="lineWatchOpen" href="${esc(open)}" rel="nofollow">LINE を開く</a>
@@ -178,7 +182,7 @@ export async function handleLineWatchStart(request, env, { fetchImpl = fetch, no
       ON CONFLICT(code) DO UPDATE SET product_name=excluded.product_name`)
     .bind(code, recordKey, text(latest.product_name, 120), now.toISOString()).run();
   if (!isCrawler(request.headers.get('user-agent'))) await recordWatchEvent(env, 'line_watch_clicked', now, { content: from, sessionId });
-  return new Response(renderLineWatchPage({ recordKey, productName: latest.product_name, from, sessionId }), { headers: PAGE_HEADERS });
+  return new Response(renderLineWatchPage({ recordKey, productName: latest.product_name, from, sessionId, liff: Boolean(liffWatchId(env)) }), { headers: PAGE_HEADERS });
 }
 
 // GET /line/watch/open?key=...: 小さなページから LINE へ進んだ回数（line_watch_line_opened）を数えて、
@@ -192,8 +196,170 @@ export async function handleLineWatchOpen(request, env, { fetchImpl = fetch, now
   if (!row || row.record_key !== recordKey) return backTo(url, recordKey, 'no_record');
   const basicId = await lineBotBasicId(env, fetchImpl);
   if (!basicId) return backTo(url, recordKey, 'unavailable');
-  if (!isCrawler(request.headers.get('user-agent'))) await recordWatchEvent(env, 'line_watch_line_opened', now, { content: from, sessionId });
+  // 2026-11-30: LIFF の見張りページで失敗した時の戻り道（via=message）は、もう LINE の中なので数えない。
+  const viaMessage = url.searchParams.get('via') === 'message';
+  if (!viaMessage && !isCrawler(request.headers.get('user-agent'))) await recordWatchEvent(env, 'line_watch_line_opened', now, { content: from, sessionId });
+  // 2026-11-30 Cowork 指示（大隆さん「うん、そうして」）: LIFF ID があれば、送信のいらない LIFF の見張りページへ。無ければ今の oaMessage。
+  const liffId = liffWatchId(env);
+  if (liffId && !viaMessage) return Response.redirect(liffWatchUrl(liffId, { recordKey, from, sessionId }), 302);
   return Response.redirect(`https://line.me/R/oaMessage/${encodeURIComponent(basicId)}/?${encodeURIComponent(watchMessageText(code, row.product_name))}`, 302);
+}
+
+// ─── 2026-11-30 Cowork 指示 docs/handoff/claude-inbox/2026-11-30-cowork-line-watch-liff.md（大隆さん「うん、そうして」）───
+// 11/22〜11/29 に line_watch_line_opened 59 → line_watch_started 0。LINE に入力済みの「見張る：番号」を送信する所で止まっていた。
+// LIFF（LINE の中で開くホシルのページ）で、開いた時に見張りを登録する（送信はいらない）。
+// - userId はクライアントの値を信じず、LIFF の ID トークンを LINE の verify API でサーバーが検証して sub を使う。トークンは保存しない。
+// - 登録の条件（記録の新しさ 3 日・1 人 20 個）は startLineWatch で「見張る：番号」と同じ。通知の文面・条件・月の上限は変えない。
+// - 友だちでないと push が届かないので、Messaging API の profile で友だちかを見て、未追加なら追加を案内する（見張り自体は登録する）。
+// - LIFF ID（環境変数 LINE_LIFF_WATCH_ID）が無い時は、今まで通り oaMessage で LINE を開く。
+const LIFF_ID_PATTERN = /^(\d{8,12})-[0-9A-Za-z]{6,16}$/u;
+export function liffWatchId(env = {}) {
+  const value = String(env.LINE_LIFF_WATCH_ID || '').trim();
+  return LIFF_ID_PATTERN.test(value) ? value : '';
+}
+// ID トークンの aud（LINE ログインのチャネル ID）。LIFF ID の前半がそのチャネル ID。
+export function liffChannelId(env = {}) {
+  const match = liffWatchId(env).match(LIFF_ID_PATTERN);
+  return match ? match[1] : '';
+}
+export function liffWatchUrl(liffId, { recordKey, from = '', sessionId = '' }) {
+  const params = new URLSearchParams({ key: recordKey });
+  if (watchEntry(from)) params.set('from', watchEntry(from));
+  if (watchSessionId(sessionId)) params.set('s', watchSessionId(sessionId));
+  return `https://liff.line.me/${liffId}?${params.toString()}`;
+}
+
+const LIFF_PAGE_HEADERS = Object.freeze({
+  ...PAGE_HEADERS,
+  'content-security-policy': "default-src 'self'; script-src 'self' https://static.line-scdn.net; style-src 'self'; img-src 'self' data: https:; connect-src 'self' https://api.line.me https://access.line.me https://*.line.me https://*.line-scdn.net; frame-src https://*.line.me; object-src 'none'; base-uri 'self'; form-action 'self'"
+});
+
+export function renderLiffWatchPage({ liffId, recordKey = '', from = '', sessionId = '' }) {
+  const fallback = recordKey ? `${lineWatchOpenPath({ recordKey, from, sessionId })}&via=message` : '/media/price-drops';
+  const back = recordKey ? `/product?key=${encodeURIComponent(recordKey)}` : '/media/price-drops';
+  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/line-watch.css?v=2"><link rel="icon" href="/icons/icon.svg"><title>見張りを始める｜ホシル</title></head><body>
+<main class="line-watch-step" id="liffWatch" data-liff-id="${esc(liffId)}" data-fallback="${esc(fallback)}">
+<p class="line-watch-brand">HOSHILU</p>
+<h1 class="line-watch-title" id="liffWatchTitle">見張りを始めています…</h1>
+<p class="line-watch-product" id="liffWatchProduct" hidden></p>
+<p class="line-watch-note" id="liffWatchNote">ホシルの記録で、今の値段より下がったら LINE でお知らせします。</p>
+<a class="line-watch-open" id="liffWatchFriend" href="#" rel="nofollow" hidden>友だち追加する</a>
+<a class="line-watch-open line-watch-fallback" id="liffWatchFallback" href="${esc(fallback)}" rel="nofollow" hidden>LINE で『送信』して始める</a>
+<a class="line-watch-back" id="liffWatchBack" href="${esc(back)}" rel="nofollow">商品ページを見る</a>
+</main>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script type="module" src="/line-liff-watch.mjs?v=1"></script>
+</body></html>`;
+}
+
+// GET /line/liff-watch?key=...&from=...（LIFF のエンドポイント URL）。LIFF ID が無ければ今の oaMessage へ戻す。
+// LIFF は最初 liff.state 付きで開き、liff.init が key 付きの URL に移す。key がある表示だけを line_watch_liff_opened に数える
+// （ログインから戻った code 付きの表示・クローラは数えない）。
+export async function handleLiffWatchPage(request, env, { now = new Date(), isCrawler = () => false } = {}) {
+  const url = new URL(request.url);
+  const { recordKey, from, sessionId } = watchParams(url);
+  const liffId = liffWatchId(env);
+  if (!liffId) {
+    if (!recordKey) return Response.redirect(`${url.origin}/media/price-drops`, 302);
+    return Response.redirect(`${url.origin}${lineWatchOpenPath({ recordKey, from, sessionId })}&via=message`, 302);
+  }
+  if (recordKey && !url.searchParams.has('code') && !isCrawler(request.headers.get('user-agent'))) {
+    await recordWatchEvent(env, 'line_watch_liff_opened', now, { content: from, sessionId });
+  }
+  return new Response(renderLiffWatchPage({ liffId, recordKey, from, sessionId }), { headers: LIFF_PAGE_HEADERS });
+}
+
+// LINE の verify API で ID トークンを確かめ、userId（sub）を返す。だめなら ''。トークンはどこにも残さない。
+export async function verifyLiffIdToken(idToken, env, { fetchImpl = fetch, now = new Date() } = {}) {
+  const channelId = liffChannelId(env);
+  const token = String(idToken || '');
+  if (!channelId || !token || token.length > 4096 || !/^[\w-]+\.[\w-]+\.[\w-]+$/u.test(token)) return '';
+  try {
+    const response = await fetchImpl('https://api.line.me/oauth2/v2.1/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ id_token: token, client_id: channelId }).toString(),
+      redirect: 'manual'
+    });
+    if (!response.ok) return '';
+    const claims = await response.json();
+    const sub = String(claims?.sub || '');
+    if (String(claims?.aud || '') !== channelId) return '';
+    if (String(claims?.iss || '') !== 'https://access.line.me') return '';
+    if (!(Number(claims?.exp) * 1000 > now.getTime())) return '';
+    return LINE_USER_ID_PATTERN.test(sub) ? sub : '';
+  } catch { return ''; }
+}
+
+// Messaging API の profile が 200 なら友だち（ブロックしていない）。分からない時は null。
+export async function isLineFriend(userId, env, fetchImpl = fetch) {
+  const token = String(env.LINE_CHANNEL_ACCESS_TOKEN || '');
+  if (!token || !LINE_USER_ID_PATTERN.test(String(userId || ''))) return null;
+  try {
+    const response = await fetchImpl(`https://api.line.me/v2/bot/profile/${encodeURIComponent(userId)}`, { headers: { authorization: `Bearer ${token}` }, redirect: 'manual' });
+    if (response.status === 200) return true;
+    if (response.status === 404) return false;
+    return null;
+  } catch { return null; }
+}
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+
+// POST /line/liff-watch/start {idToken, key, from, s}: ID トークンを検証して見張りを登録する。
+export async function handleLiffWatchStart(request, env, { fetchImpl = fetch, now = new Date() } = {}) {
+  const url = new URL(request.url);
+  const origin = request.headers.get('origin');
+  if (origin && origin !== url.origin) return json({ ok: false, status: 'forbidden' }, 403);
+  if (!/^application\/json\b/iu.test(String(request.headers.get('content-type') || ''))) return json({ ok: false, status: 'bad_request' }, 400);
+  const db = env?.PRODUCT_DB;
+  if (!db || !liffWatchId(env)) return json({ ok: false, status: 'unavailable' }, 503);
+  let body = {};
+  try {
+    const raw = await request.text();
+    if (raw.length > 8192) return json({ ok: false, status: 'bad_request' }, 400);
+    body = JSON.parse(raw || '{}');
+  } catch { return json({ ok: false, status: 'bad_request' }, 400); }
+  const recordKey = text(body?.key, 160);
+  const from = watchEntry(body?.from);
+  const sessionId = watchSessionId(body?.s);
+  if (!recordKey) return json({ ok: false, status: 'bad_request' }, 400);
+  const userId = await verifyLiffIdToken(body?.idToken, env, { fetchImpl, now });
+  if (!userId) return json({ ok: false, status: 'auth_failed' }, 401);
+  const started = await startLineWatch(db, { userId, recordKey, now });
+  if (started.status === 'no_record') return json({ ok: false, status: 'no_record', message: 'この商品は、今はホシルの価格の記録が続いていないため見張れません。' });
+  if (started.status === 'limit') return json({ ok: false, status: 'limit', message: `見張れるのは ${WATCH_LIMIT_PER_USER} 個までです。止めるときは LINE で「やめる」と送ってね（全部止まります）。` });
+  await recordWatchEvent(env, 'line_watch_started', now, { content: from, sessionId });
+  const friend = await isLineFriend(userId, env, fetchImpl);
+  const basicId = friend === false ? await lineBotBasicId(env, fetchImpl) : '';
+  return json({
+    ok: true,
+    status: 'started',
+    name: text(started.name, 60),
+    title: '見張りを始めました',
+    message: `ホシルの記録で今の ${yen(started.price)} より下がったら LINE で知らせます。`,
+    note: '※ホシルが価格を記録できている間だけ。価格は変わるので、買う前に商品ページで確認してね。止めるときは LINE で「やめる」と送ってね。',
+    friend,
+    friend_message: friend === false ? '友だち追加すると通知が届きます（追加しないと、下がってもお知らせが届きません）。' : '',
+    add_friend_url: basicId ? `https://line.me/R/ti/p/${encodeURIComponent(basicId)}` : ''
+  });
+}
+
+// 見張りの登録（LINE の「見張る：番号」と LIFF の 1 タップで同じ条件）。記録の新しさ 3 日・1 人 20 個まで。
+// 戻り値 status: started | limit | no_record
+export async function startLineWatch(db, { userId, recordKey, productName = '', now = new Date(), latest: given } = {}) {
+  const latest = given || await latestObservation(db, recordKey, now).catch(() => null);
+  if (!latest) return { status: 'no_record' };
+  const active = await db.prepare(`SELECT COUNT(*) AS n FROM line_price_watches WHERE line_user_id=?1 AND status='ACTIVE' AND record_key<>?2`)
+    .bind(userId, recordKey).first();
+  if (Number(active?.n || 0) >= WATCH_LIMIT_PER_USER) return { status: 'limit' };
+  const at = now.toISOString();
+  const name = text(cleanProductName(latest.product_name || productName), 120);
+  await db.prepare(`INSERT INTO line_price_watches (line_user_id, record_key, product_name, start_price, notified_price, status, created_at, updated_at, notified_at)
+      VALUES (?1,?2,?3,?4,0,'ACTIVE',?5,?5,'')
+      ON CONFLICT(line_user_id, record_key) DO UPDATE SET status='ACTIVE', product_name=excluded.product_name,
+        start_price=excluded.start_price, notified_price=0, updated_at=excluded.updated_at`)
+    .bind(userId, recordKey, name, latest.price, at).run();
+  return { status: 'started', name, price: latest.price };
 }
 
 // LINE のメッセージが「見張る：番号」「やめる」なら、ここで返信まで済ませて true を返す（検索には回さない）。
@@ -222,20 +388,13 @@ export async function handleLineWatchMessage(event, env, { reply, now = new Date
     await reply('この商品は、今はホシルの価格の記録が続いていないため見張れません。ほかの値下がり中の物から選んでね。');
     return true;
   }
-  const active = await db.prepare(`SELECT COUNT(*) AS n FROM line_price_watches WHERE line_user_id=?1 AND status='ACTIVE' AND record_key<>?2`)
-    .bind(userId, codeRow.record_key).first();
-  if (Number(active?.n || 0) >= WATCH_LIMIT_PER_USER) {
+  const started = await startLineWatch(db, { userId, recordKey: codeRow.record_key, productName: codeRow.product_name, now, latest });
+  if (started.status === 'limit') {
     await reply(`見張れるのは ${WATCH_LIMIT_PER_USER} 個までです。止めるときは「やめる」と送ってね（全部止まります）。`);
     return true;
   }
-  const at = now.toISOString();
-  const name = text(cleanProductName(latest.product_name || codeRow.product_name), 120);
-  await db.prepare(`INSERT INTO line_price_watches (line_user_id, record_key, product_name, start_price, notified_price, status, created_at, updated_at, notified_at)
-      VALUES (?1,?2,?3,?4,0,'ACTIVE',?5,?5,'')
-      ON CONFLICT(line_user_id, record_key) DO UPDATE SET status='ACTIVE', product_name=excluded.product_name,
-        start_price=excluded.start_price, notified_price=0, updated_at=excluded.updated_at`)
-    .bind(userId, codeRow.record_key, name, latest.price, at).run();
   await recordWatchEvent(env, 'line_watch_started', now);
+  const { name } = started;
   await reply([
     `「${text(name, 40)}」を見張ります。`,
     `ホシルの記録で今の ${yen(latest.price)} より下がったら、ここで知らせます。`,

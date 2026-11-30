@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  cleanProductName, WATCH_CODE_PATTERN, dropNoticeText, handleLineWatchMessage, handleLineWatchOpen, handleLineWatchStart, monthlyPushCap,
+  cleanProductName, WATCH_CODE_PATTERN, dropNoticeText, handleLiffWatchPage, handleLiffWatchStart, handleLineWatchMessage, handleLineWatchOpen,
+  handleLineWatchStart, liffChannelId, liffWatchUrl, monthlyPushCap,
   runLinePriceWatchCycle, watchCode, watchMessageText
 } from '../src/line-price-watch.mjs';
 
@@ -189,4 +190,140 @@ test('計測: from を content に、session_id は形が合う時だけ入れ�
   ]);
   const script = readFileSync(new URL('../public/line-watch.mjs', import.meta.url), 'utf8');
   assert.match(script, /setTimeout\(\(\) => \{ location\.replace\(open\.href\); \}, 1000\)/u);
+});
+
+// 2026-11-30 Cowork 指示（大隆さん「うん、そうして」）: 11/22〜11/29 に LINE へ進んだ 59 → 開始 0。送信のいらない LIFF で始める。
+test('商品名: 先頭の「«～ !」「＼…／」のような記号のかたまりを外す', () => {
+  assert.equal(cleanProductName('«～ !ボアフリース ジャケット'), 'ボアフリース ジャケット');
+  assert.equal(cleanProductName('≪〜87%OFF★特別セール≫ スキニーパンツ ロングパンツ'), 'スキニーパンツ ロングパンツ');
+  assert.equal(cleanProductName('＼新成分3種／KISO CARE 高濃度美容原液配合フェイスマスク'), 'KISO CARE 高濃度美容原液配合フェイスマスク');
+  assert.equal(cleanProductName('＼1枚15.9円～！☆彡／＼ランキング1位獲得／おむつ オムツ パンツ'), 'おむつ オムツ パンツ');
+  assert.equal(cleanProductName('(ケラッタ) ふわもこイブル スリーパー'), '(ケラッタ) ふわもこイブル スリーパー', '括弧の始まりは残す');
+  assert.equal(cleanProductName('«～ !'), '«～ !', '外して空なら元のまま');
+});
+
+const LIFF_ID = '2001234567-AbCdEfGh';
+const USER = `U${'a'.repeat(32)}`;
+function lineApi({ aud = '2001234567', sub = USER, verifyOk = true, friendStatus = 200 } = {}) {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url === 'https://api.line.me/oauth2/v2.1/verify') {
+      const body = new URLSearchParams(init.body);
+      assert.equal(body.get('client_id'), '2001234567', 'aud は LIFF ID の前半（LINE ログインのチャネル ID）');
+      if (!verifyOk || body.get('id_token') !== 'h.p.s') return new Response('{"error":"invalid_request"}', { status: 400 });
+      return new Response(JSON.stringify({ iss: 'https://access.line.me', aud, sub, exp: Math.floor(NOW.getTime() / 1000) + 600 }), { status: 200 });
+    }
+    if (url.startsWith('https://api.line.me/v2/bot/profile/')) return new Response('{}', { status: friendStatus });
+    if (url === 'https://api.line.me/v2/bot/info') return new Response(JSON.stringify({ basicId: '@hoshilu' }), { status: 200 });
+    throw new Error(`unexpected ${url}`);
+  };
+  return { calls, fetchImpl };
+}
+const startRequest = (body, headers = {}) => new Request('https://hoshilu.app/line/liff-watch/start', {
+  method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://hoshilu.app', ...headers }, body: JSON.stringify(body)
+});
+
+test('LIFF: LIFF ID があれば /line/watch/open から LIFF へ。無ければ今の oaMessage のまま', async () => {
+  const { observe, env } = setup();
+  observe(KEY, '2026-11-07', 4980);
+  const fetchImpl = async () => new Response(JSON.stringify({ basicId: '@hoshilu' }), { status: 200 });
+  const liffEnv = { ...env, LINE_LIFF_WATCH_ID: LIFF_ID };
+  const page = await (await handleLineWatchStart(new Request(`https://hoshilu.app/line/watch?key=${encodeURIComponent(KEY)}&from=drops`), liffEnv, { fetchImpl, now: NOW })).text();
+  assert.match(page, /LINE が開くと、そのまま見張りが始まります（送信はいりません）/u);
+  const opened = await handleLineWatchOpen(new Request(`https://hoshilu.app/line/watch/open?key=${encodeURIComponent(KEY)}&from=drops`), liffEnv, { fetchImpl, now: NOW });
+  assert.equal(opened.headers.get('location'), `https://liff.line.me/${LIFF_ID}?key=RAKUTEN%3Ashop%3Aitem-1&from=drops`);
+  assert.equal(liffWatchUrl(LIFF_ID, { recordKey: KEY, from: 'x', sessionId: 'bad' }), `https://liff.line.me/${LIFF_ID}?key=RAKUTEN%3Ashop%3Aitem-1`);
+  // LIFF で失敗した時の戻り道（via=message）は oaMessage
+  const back = await handleLineWatchOpen(new Request(`https://hoshilu.app/line/watch/open?key=${encodeURIComponent(KEY)}&via=message`), liffEnv, { fetchImpl, now: NOW });
+  assert.match(back.headers.get('location'), /^https:\/\/line\.me\/R\/oaMessage\//u);
+  // LIFF ID が変な形・無い時は今まで通り
+  assert.equal(liffChannelId({ LINE_LIFF_WATCH_ID: 'abc' }), '');
+  const plain = await handleLineWatchOpen(new Request(`https://hoshilu.app/line/watch/open?key=${encodeURIComponent(KEY)}`), env, { fetchImpl, now: NOW });
+  assert.match(plain.headers.get('location'), /^https:\/\/line\.me\/R\/oaMessage\//u);
+  const noLiff = await handleLiffWatchPage(new Request(`https://hoshilu.app/line/liff-watch?key=${encodeURIComponent(KEY)}&from=drops`), env, { now: NOW });
+  assert.equal(noLiff.status, 302);
+  assert.equal(noLiff.headers.get('location'), 'https://hoshilu.app/line/watch/open?key=RAKUTEN%3Ashop%3Aitem-1&from=drops&via=message');
+});
+
+test('LIFF のページ: key のある表示だけ line_watch_liff_opened に数える（liff.state・ログイン戻り・クローラは数えない）', async () => {
+  const { database, env } = setup();
+  const liffEnv = { ...env, LINE_LIFF_WATCH_ID: LIFF_ID };
+  const sid = '0123456789abcdef0123456789abcdef';
+  const response = await handleLiffWatchPage(new Request(`https://hoshilu.app/line/liff-watch?key=${encodeURIComponent(KEY)}&from=product&s=${sid}`), liffEnv, { now: NOW });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-security-policy'), /script-src 'self' https:\/\/static\.line-scdn\.net/u);
+  assert.match(response.headers.get('x-robots-tag'), /noindex/u);
+  const page = await response.text();
+  assert.match(page, new RegExp(`data-liff-id="${LIFF_ID}"`, 'u'));
+  assert.match(page, /<script charset="utf-8" src="https:\/\/static\.line-scdn\.net\/liff\/edge\/2\/sdk\.js"><\/script>/u);
+  assert.match(page, /<script type="module" src="\/line-liff-watch\.mjs\?v=1"><\/script>/u);
+  assert.match(page, /href="\/line\/watch\/open\?key=RAKUTEN%3Ashop%3Aitem-1&amp;from=product&amp;s=[0-9a-f]+&amp;via=message"/u);
+  assert.doesNotMatch(page, /買い時|底値/u);
+  await handleLiffWatchPage(new Request(`https://hoshilu.app/line/liff-watch?liff.state=${encodeURIComponent(`?key=${KEY}`)}`), liffEnv, { now: NOW });
+  await handleLiffWatchPage(new Request(`https://hoshilu.app/line/liff-watch?key=${encodeURIComponent(KEY)}&code=abc&state=x`), liffEnv, { now: NOW });
+  await handleLiffWatchPage(new Request(`https://hoshilu.app/line/liff-watch?key=${encodeURIComponent(KEY)}`, { headers: { 'user-agent': 'Googlebot' } }), liffEnv,
+    { now: NOW, isCrawler: (ua) => /bot/iu.test(String(ua)) });
+  const rows = database.prepare("SELECT event_type, content, session_id FROM growth_events").all().map((r) => ({ ...r }));
+  assert.deepEqual(rows, [{ event_type: 'line_watch_liff_opened', content: 'product', session_id: sid }]);
+  const client = readFileSync(new URL('../public/line-liff-watch.mjs', import.meta.url), 'utf8');
+  assert.match(client, /window\.liff\.init\(\{ liffId \}\)/u);
+  assert.match(client, /window\.liff\.login\(/u);
+  assert.match(client, /window\.liff\.getIDToken\(\)/u);
+  assert.doesNotMatch(client, /getProfile\(|userId:/u, 'クライアントの userId は送らない');
+  const index = readFileSync(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  assert.match(index, /url\.pathname === '\/line\/liff-watch'\) return handleLiffWatchPage/u);
+  assert.match(index, /request\.method === 'POST' && url\.pathname === '\/line\/liff-watch\/start'\) return handleLiffWatchStart/u);
+});
+
+test('LIFF の開始: ID トークンをサーバーで検証した userId で登録。入口を content に。友だちでなければ追加を案内', async () => {
+  const { database, observe, env } = setup();
+  observe(KEY, '2026-11-07', 4980, '«～ !ボアフリース ジャケット');
+  const liffEnv = { ...env, LINE_LIFF_WATCH_ID: LIFF_ID };
+  const api = lineApi({ friendStatus: 404 });
+  const response = await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: KEY, from: 'drops', userId: 'Ufake' }), liffEnv, { fetchImpl: api.fetchImpl, now: NOW });
+  const data = await response.json();
+  assert.equal(data.status, 'started');
+  assert.equal(data.title, '見張りを始めました');
+  assert.equal(data.message, 'ホシルの記録で今の 4,980円 より下がったら LINE で知らせます。');
+  assert.equal(data.name, 'ボアフリース ジャケット');
+  assert.equal(data.friend, false);
+  assert.match(data.friend_message, /友だち追加すると通知が届きます/u);
+  assert.equal(data.add_friend_url, 'https://line.me/R/ti/p/%40hoshilu');
+  assert.doesNotMatch(JSON.stringify(data), /買い時|底値/u);
+  const row = database.prepare('SELECT * FROM line_price_watches').get();
+  assert.equal(row.line_user_id, USER, 'クライアントの userId ではなく、検証した sub');
+  assert.equal(row.start_price, 4980);
+  assert.equal(row.status, 'ACTIVE');
+  assert.doesNotMatch(JSON.stringify(database.prepare('SELECT * FROM line_price_watches').all()), /h\.p\.s/u, 'ID トークンは保存しない');
+  assert.deepEqual(database.prepare("SELECT event_type, content FROM growth_events").all().map((r) => ({ ...r })), [{ event_type: 'line_watch_started', content: 'drops' }]);
+  // 友だちなら案内しない
+  const friend = await (await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: KEY, from: 'product' }), liffEnv, { fetchImpl: lineApi().fetchImpl, now: NOW })).json();
+  assert.equal(friend.friend, true);
+  assert.equal(friend.add_friend_url, '');
+  assert.equal(database.prepare('SELECT COUNT(*) n FROM line_price_watches').get().n, 1);
+});
+
+test('LIFF の開始: 検証できないトークン・別のチャネル・別のサイトからは登録しない。記録なし・20 個の上限は「見張る：番号」と同じ', async () => {
+  const { database, observe, env } = setup();
+  observe(KEY, '2026-11-07', 4980);
+  const liffEnv = { ...env, LINE_LIFF_WATCH_ID: LIFF_ID };
+  const bad = await handleLiffWatchStart(startRequest({ idToken: 'x.y.z', key: KEY }), liffEnv, { fetchImpl: lineApi().fetchImpl, now: NOW });
+  assert.equal(bad.status, 401);
+  const otherAud = await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: KEY }), liffEnv, { fetchImpl: lineApi({ aud: '9999999999' }).fetchImpl, now: NOW });
+  assert.equal(otherAud.status, 401);
+  const cross = await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: KEY }, { origin: 'https://evil.example' }), liffEnv, { fetchImpl: lineApi().fetchImpl, now: NOW });
+  assert.equal(cross.status, 403);
+  const noLiff = await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: KEY }), env, { fetchImpl: lineApi().fetchImpl, now: NOW });
+  assert.equal(noLiff.status, 503);
+  assert.equal(database.prepare('SELECT COUNT(*) n FROM line_price_watches').get().n, 0);
+  const none = await (await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: 'RAKUTEN:no:record' }), liffEnv, { fetchImpl: lineApi().fetchImpl, now: NOW })).json();
+  assert.equal(none.status, 'no_record');
+  for (let i = 0; i < 20; i += 1) {
+    database.prepare(`INSERT INTO line_price_watches (line_user_id, record_key, product_name, start_price, notified_price, status, created_at, updated_at, notified_at)
+      VALUES (?, ?, 'x', 100, 0, 'ACTIVE', 't', 't', '')`).run(USER, `K${i}`);
+  }
+  const limit = await (await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: KEY }), liffEnv, { fetchImpl: lineApi().fetchImpl, now: NOW })).json();
+  assert.equal(limit.status, 'limit');
+  assert.equal(database.prepare("SELECT COUNT(*) n FROM growth_events WHERE event_type='line_watch_started'").get().n, 0);
 });
