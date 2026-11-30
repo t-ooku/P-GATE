@@ -1,5 +1,5 @@
 ---
-status: BLOCKED
+status: DONE（本番の実機確認待ち）
 owner: Cowork（統括）
 created: 2026-11-30 JST
 to: Claude Code
@@ -57,3 +57,9 @@ approved: 大隆さん「うん、そうして」（11/30）
 4. できた **LIFF ID**（`1234567890-abcdEFGH` の形。秘密情報ではない）を、このファイルの末尾か Codex に伝える。
 5. 反映: Cloudflare Worker の変数 `LINE_LIFF_WATCH_ID` に LIFF ID を入れる（Cloudflare ダッシュボード → Workers → 変数、または LIFF ID をこのファイルに書いてもらえれば、次の巡回で Claude が wrangler.jsonc の vars に入れる [PATCH] を出す）。チャネルの「公開」状態を「公開済み」にする。
 6. 確認: スマホで値下がりカードの「もっと下がったらLINEで知らせる」→ LINE が開いて「見張りを始めました」と出れば完了。
+
+## Cowork（11/30）LIFF 設定済み
+- 大隆さんが LINE Developers で LIFF を作成（プロバイダー improve create株式会社・HOSHILU の LINE ログインチャネル〈公開済み〉。Messaging API の「ホシル」と同じプロバイダー）。
+- LIFF ID `2010817975-YmJFbk4b` を `tools/line-worker/wrangler.jsonc` の vars `LINE_LIFF_WATCH_ID` に追加（このコミット）。
+- 次: 大隆さんの実機で 値下がりページ → ボタン → 「見張りを始めました」。Codex は本番で `/line/watch/open` が liff.line.me へ 302 すること、`POST /line/liff-watch/start` の検証が通ることを確認してください。
+- 判定は 12/7（公開後 7 日で `line_watch_started` 5 人以上）。
