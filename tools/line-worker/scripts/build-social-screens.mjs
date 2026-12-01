@@ -17,6 +17,7 @@ import { mkdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { DROPS_V4_SAMPLE_DIR, buildDropsV4Sample, dropsV4SampleDue } from './social-drops-v4.mjs';
 
 let outDir = '';
 let BASE = 'https://hoshilu.app';
@@ -695,6 +696,20 @@ async function main() {
       console.error(`set ${setId} skipped: ${failures[setId]}`);
     } finally {
       await page.close();
+    }
+  }
+  // 2026-12-01 値下がり投稿 v4（商品が主役の 1 枚）の見本だけを screens/sample-drops-v4/ に作る（本番の drops・投稿キューは変えない）。
+  // 失敗しても日々の撮影は止めない。
+  if (dropsV4SampleDue()) {
+    const page = await mobile.newPage();
+    try {
+      const sample = await buildDropsV4Sample({ page, composer, base: BASE, outDir: path.join(path.dirname(path.resolve(outDir)), DROPS_V4_SAMPLE_DIR) });
+      console.log(`drops-v4 sample: files=${sample.files.length} candidates=${sample.candidates} skipped=${sample.skipped.length} ocr=${sample.ocr_lang}`);
+    } catch (error) {
+      console.error(`drops-v4 sample skipped: ${String(error?.message || error).split('\n')[0].slice(0, 200)}`);
+    } finally {
+      await page.close();
+      await composer.setViewportSize({ width: 1080, height: 1350 }).catch(() => {});
     }
   }
   await browser.close();
