@@ -2,27 +2,27 @@
   "kind": "drops-v4-sample",
   "note": "見本のみ（本番の投稿・キューには使わない）",
   "base": "https://hoshilu.app",
-  "captured_at": "2026-12-01T15:54:15.592Z",
+  "captured_at": "2026-12-01T20:56:20.341Z",
   "ocr_lang": "jpn+eng",
   "candidates": 16,
   "files": [
     {
       "file": "1.jpg",
       "focus": 1,
-      "genre": "バッグ・小物・ブランド雑貨",
-      "rate": 17,
-      "line": "バッグ、いま下がってる",
+      "genre": "レディースファッション",
+      "rate": 20,
+      "line": "レディースファッション、いま下がってる",
       "note": false,
-      "photo": "650x650"
+      "photo": "700x700"
     },
     {
       "file": "2.jpg",
       "focus": 2,
-      "genre": "メンズファッション",
-      "rate": 21,
+      "genre": "レディースファッション",
+      "rate": 66,
       "line": "これ、最近安くなってた",
       "note": false,
-      "photo": "800x800"
+      "photo": "750x750"
     },
     {
       "file": "3.jpg",
