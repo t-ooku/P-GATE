@@ -27,10 +27,13 @@ const FORBIDDEN_COPY = /最安|買い時|底値|必ず|保証/u;
 export const YOUTH_GENRE_LABELS = Object.freeze(['韓国ファッション', 'レディースファッション', '韓国コスメ', 'レディーススニーカー', '靴（総合）', 'バッグ・小物・ブランド雑貨', 'スキンケア', '美容・コスメ・香水']);
 
 // タグは短く（「バッグ・小物・ブランド雑貨」→「バッグ」、「靴（総合）」→「靴」）
+// 2026-12-02 見本: 「レディースファッション」が長く一言が「…」で切れた。「美容・健康家電」（ヘアアイロン）が「コスメ」になった。
+const GENRE_TAGS = Object.freeze({ 'レディースファッション': 'レディース', 'メンズファッション': 'メンズ', '美容・コスメ・香水': 'コスメ', '美容・健康家電': '美容家電' });
 export function shortGenre(label) {
-  const value = String(label || '').replace(/[（(][^）)]*[）)]/gu, '').trim();
-  const first = value.split('・')[0].trim();
-  return first === '美容' ? 'コスメ' : first;
+  const raw = String(label || '').trim();
+  if (GENRE_TAGS[raw]) return GENRE_TAGS[raw];
+  const value = raw.replace(/[（(][^）)]*[）)]/gu, '').trim();
+  return value.split('・')[0].trim();
 }
 
 export function dropsV4SampleDue(now = new Date(), env = process.env) {
@@ -150,6 +153,15 @@ export const PHOTO_VARIANTS_PY = [
   "small.save(out + '-2.png')",
   "ImageOps.invert(small).save(out + '-3.png')"
 ].join('\n');
+// 2026-12-02 見本の不具合: 末尾の設定名 `tsv` は tessdata の configs/tsv を読むが、jpn を一時フォルダ（--tessdata-dir）から
+// 使うと configs が無く「Can't open tsv」→ 普通の文字列が返り、単語行（level 5）が 0 → 文字だらけの写真（「元祖裏起毛」・店のロゴ）が
+// 3 枚とも素通りした。設定ファイルに頼らず -c tessedit_create_tsv=1 で TSV を出す。
+export function tesseractArgs(file, ocr) {
+  const args = [file, 'stdout', '-l', ocr.lang, '--psm', '11'];
+  if (ocr.dir) args.push('--tessdata-dir', ocr.dir);
+  args.push('-c', 'tessedit_create_tsv=1');
+  return args;
+}
 export async function recognizePhoto(png, ocr) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'hoshilu-v4-'));
   try {
@@ -158,10 +170,10 @@ export async function recognizePhoto(png, ocr) {
     await run('python3', ['-c', PHOTO_VARIANTS_PY, file, path.join(dir, 'v')], 20_000);
     const outputs = [];
     for (const n of [1, 2, 3]) {
-      const args = [path.join(dir, `v-${n}.png`), 'stdout', '-l', ocr.lang, '--psm', '11'];
-      if (ocr.dir) args.push('--tessdata-dir', ocr.dir);
-      args.push('tsv');
-      outputs.push((await run('tesseract', args)).stdout);
+      const { stdout } = await run('tesseract', tesseractArgs(path.join(dir, `v-${n}.png`), ocr));
+      // TSV で返らなければ文字の有無を判定できない（迷ったら文字ありに倒す＝呼び出し側で飛ばす）
+      if (!/^level\tpage_num/mu.test(stdout)) throw new Error('DROPS_V4_OCR_NOT_TSV');
+      outputs.push(stdout);
     }
     return outputs.join('\n');
   } finally {
@@ -180,11 +192,14 @@ export const DROPS_V4_LINES = Object.freeze([
   '見てたら、下がってた',
   '{genre}、いま下がってる'
 ]);
+export const DROPS_V4_LINE_MAX = 15;
 export function dropsV4Line(index, genre, now = new Date()) {
   const day = Math.floor((now.getTime() + 9 * 60 * 60 * 1000) / 86_400_000);
   const template = DROPS_V4_LINES[(day + index) % DROPS_V4_LINES.length];
   const short = shortGenre(genre);
-  const text = template.includes('{genre}') ? (short ? template.replace('{genre}', short) : DROPS_V4_LINES[0]) : template;
+  let text = template.includes('{genre}') ? (short ? template.replace('{genre}', short) : DROPS_V4_LINES[0]) : template;
+  // 1 行に収まらない一言（58px・幅 960px で約 16 文字）は「…」で切れるので、ジャンルを入れない一言にする
+  if ([...text].length > DROPS_V4_LINE_MAX) text = DROPS_V4_LINES[0];
   if (FORBIDDEN_COPY.test(text)) throw new Error(`DROPS_V4_FORBIDDEN_COPY:${text}`);
   return text;
 }
@@ -259,7 +274,12 @@ export async function buildDropsV4Sample({ page, composer, base, outDir, now = n
     if (!info.ok) { skipped.push({ focus: card.focus, genre: card.genre, reason: 'image_load_failed' }); continue; }
     if (Math.min(info.w, info.h) < 250) { skipped.push({ focus: card.focus, genre: card.genre, reason: `image_too_small_${info.w}x${info.h}` }); continue; }
     const png = await composer.screenshot({ type: 'png', clip: { x: 0, y: 0, width: 1000, height: 1000 } });
-    const words = photoTextWords(await recognize(png, language));
+    let tsv;
+    try { tsv = await recognize(png, language); } catch (error) {
+      skipped.push({ focus: card.focus, genre: card.genre, reason: `ocr_failed:${String(error?.message || error).slice(0, 60)}` });
+      continue;
+    }
+    const words = photoTextWords(tsv);
     if (words.length) {
       skipped.push({ focus: card.focus, genre: card.genre, reason: 'text_in_photo', words: words.slice(0, 6).map((w) => `${w.why}:${w.text}`) });
       continue;

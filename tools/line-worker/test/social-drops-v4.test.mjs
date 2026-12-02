@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   DROPS_V4_LINES, DROPS_V4_SAMPLE_DIR, YOUTH_GENRE_LABELS, dropsV4CardHtml, dropsV4Line, dropsV4Note, dropsV4SampleDue,
-  largePhotoUrl, photoTextWords, pickDropsV4Candidates, shortGenre, youthFirst
+  largePhotoUrl, photoTextWords, pickDropsV4Candidates, shortGenre, youthFirst,
+  DROPS_V4_LINE_MAX, buildDropsV4Sample, tesseractArgs
 } from '../scripts/social-drops-v4.mjs';
 
 // 2026-12-01 大隆さん「これダサいって」（値下がり投稿の 1 枚目）→ 商品が主役の 1 枚（v4）。まずは見本だけ。
@@ -93,4 +94,46 @@ test('v4 見本: 期間だけ作る・本番の撮影（日付フォルダ・dro
   assert.match(main, /drops: Object\.freeze\(\[/u);
   const worker = readFileSync(new URL('../src/social-screens.mjs', import.meta.url), 'utf8');
   assert.ok(!worker.includes(DROPS_V4_SAMPLE_DIR));
+});
+
+// 2026-12-02 12/2 05:56 JST の見本 3 枚が「元祖裏起毛」・SALONIA 公式ショップ入りの写真のまま出た（skipped 0）。
+// 原因: --tessdata-dir（jpn を一時フォルダから使う時）と設定名 `tsv` の組み合わせで TSV が返らず、単語 0 として素通り。
+test('v4 文字読み取り: 設定ファイルに頼らず TSV を出す（--tessdata-dir でも）', () => {
+  const args = tesseractArgs('/x.png', { lang: 'jpn+eng', dir: '/tmp/td' });
+  assert.ok(!args.includes('tsv'));
+  assert.deepEqual(args.slice(-2), ['-c', 'tessedit_create_tsv=1']);
+  assert.deepEqual(args.slice(args.indexOf('--tessdata-dir'), args.indexOf('--tessdata-dir') + 2), ['--tessdata-dir', '/tmp/td']);
+  const src = readFileSync(new URL('../scripts/social-drops-v4.mjs', import.meta.url), 'utf8');
+  assert.match(src, /DROPS_V4_OCR_NOT_TSV/u);
+});
+
+test('v4 文字読み取りに失敗した写真は使わない（迷ったら飛ばす）', async () => {
+  const fake = () => ({
+    async goto() {}, async waitForSelector() {},
+    async $$eval() { return [1, 2, 3, 4].map((i) => ({ focus: i, image: `https://thumbnail.image.rakuten.co.jp/@0_mall/s${i}/a.jpg`, rate: '30', genre: '韓国コスメ', name: `n${i}`, href: `/product?key=RAKUTEN%3As${i}%3A1` })); },
+    async setViewportSize() {}, async setContent() {}, async waitForFunction() {},
+    async evaluate() { return { ok: true, w: 800, h: 800 }; },
+    async screenshot() { return Buffer.from('x'); }
+  });
+  const { mkdtemp, readFile: rf } = await import('node:fs/promises');
+  const os = await import('node:os');
+  const outDir = await mkdtemp(`${os.tmpdir()}/v4-test-`);
+  const recognize = async () => { throw new Error('DROPS_V4_OCR_NOT_TSV'); };
+  await assert.rejects(buildDropsV4Sample({ page: fake(), composer: fake(), base: 'https://example.test', outDir, recognize, ocr: { lang: 'eng', dir: null } }), /TOO_FEW_TEXT_FREE_PHOTOS:0/u);
+  const manifest = JSON.parse(await rf(`${outDir}/manifest.json`, 'utf8'));
+  assert.equal(manifest.files.length, 0);
+  assert.ok(manifest.skipped.every((s) => s.reason.startsWith('ocr_failed')));
+});
+
+test('v4 タグと一言: 長いジャンルは短く、美容家電をコスメと言わない、一言は 1 行に収まる長さ', () => {
+  assert.equal(shortGenre('レディースファッション'), 'レディース');
+  assert.equal(shortGenre('美容・健康家電'), '美容家電');
+  assert.equal(shortGenre('韓国コスメ'), '韓国コスメ');
+  for (let day = 0; day < 12; day += 1) {
+    for (let i = 0; i < 3; i += 1) {
+      for (const genre of ['レディースファッション', 'バッグ・小物・ブランド雑貨', '美容・健康家電', 'とても長いジャンルの名前のテスト用']) {
+        assert.ok([...dropsV4Line(i, genre, new Date(Date.UTC(2026, 11, 1 + day)))].length <= DROPS_V4_LINE_MAX);
+      }
+    }
+  }
 });
