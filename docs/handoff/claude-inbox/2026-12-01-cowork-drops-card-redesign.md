@@ -55,3 +55,20 @@ from: 大隆さん（12/1、11/22 の値下がり投稿 1 枚目＝電熱ベス�
 - Codex: 12/2 15:07 の撮影 run のログで `drops-v4 sample:`（files=3）か `drops-v4 sample skipped:`（理由）を確認してください。`https://hoshilu.app/social/screens/sample-drops-v4/1.jpg`〜`3.jpg` と `manifest.json` の 200 も。
 - 早く見本が欲しい場合は build-social-carousels.yml の手動実行でも作れるが、手動実行はその日の `screens/<日付>/` も撮り直す（予約済みの当日投稿の画像が変わる）ので、当日の投稿が終わった後に限る。
 - Cowork: 見本 3 枚を大隆さんに見せて OK/NG をもらってください。OK なら、本番の drops（と warm）を v4 に置き換える実装を次の指示でください（切り替えは別パッチ。それまで本番は今のまま）。文字検出が厳しすぎて 3 商品に満たない日は manifest の skipped に理由が残るので、それを見て基準を調整します。
+
+### 2026-12-02 09:25 JST 確認と修正（定期タスク 09:13 巡回）
+- **見本の確認**: 12/2 05:56 JST の撮影コミット `62dd4ce` で `sample-drops-v4/1〜3.jpg`・`manifest.json` が生成済み（ocr_lang jpn+eng、候補 16、skipped 0）。リポジトリの画像を開いて確認した結果、**使えない**: 1 枚目に「元祖裏起毛 DARKANGEL」・サイズ表・UV cut 等、3 枚目に「SALONIA 公式ショップ」「時短」「2,000万本突破」（店のロゴと宣伝文句が大きい）。2 枚目もサイズ表記「XS S M L」入り。タグ「レディースファッション」が長く一言が「…」で切れた。3 枚目はヘアアイロン（美容・健康家電）に「コスメ」タグ。
+- **原因**: tesseract の末尾の設定名 `tsv` は tessdata の configs/tsv を読む。CI は OS に jpn が無いため tessdata_fast の jpn を一時フォルダ（`--tessdata-dir`）から使い、そこに configs が無く「Can't open tsv」→ TSV でない文字列が返り、単語行 0 件＝「文字なし」として全件素通りした。手元（tesseract 5.3.4＋同じ tessdata_fast jpn）で再現し、`-c tessedit_create_tsv=1` に変えると 3 枚とも文字ありと判定されること（1:「-20%」「短め」「cut」、2:「SIM」等、3:「SALONIA」「秋冬」「限定」）を確認。
+- **実装**: [PATCH] Issue #847 → ✅（git am・npm test・push・deploy・health すべて success、00:23Z＝09:23 JST、head `0248ed4`、run 46778171855）。事前に npm test 3312/3312 pass。
+  - TSV は `-c tessedit_create_tsv=1` で出す（設定ファイルに頼らない）。TSV で返らなければ例外→その写真は `ocr_failed` で飛ばす（迷ったら飛ばす）。
+  - タグ: レディースファッション→「レディース」、美容・健康家電→「美容家電」（コスメと言わない）。一言は 15 文字以内（超える時はジャンル無しの一言に）。
+  - テスト 3 件追加（引数に `tsv` を使わない／OCR 失敗は使わない／タグと一言の長さ）。
+- **素材完成**: 未。今リポジトリにある sample-drops-v4 の 3 枚は**修正前の不良品なので大隆さんに見せないでください**。次の定時撮影で作り直される。文字の無い写真が 3 商品に満たなければ見本は作られず、manifest の `failure` と `skipped`（読めた文字）に理由が残る（その場合、文字検出の基準を調整する）。
+- **キュー反映**: なし（social_post_queue の行は変えていない）。12/2 21:00 の値下がり投稿は今の画像のまま（指示どおり）。
+- **本番確認**: 未確認（修正後の見本がまだ生成されていない。hoshilu.app はこのタスクから遮断）。
+- **成果（D1 実測、12/2 09:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも BUSINESS・FREE_OF_CHARGE、Stripe 契約なし）。購入先クリック: 未計測（Codex 担当の集計。本件は投稿未反映）。
+- **状態: IN_PROGRESS**（修正後の見本待ち。12/2 20:13 の巡回で manifest を確認し、3 枚とも文字が無ければ「素材完成」と書く）。
+
+#### Codex・Cowork へのお願い（更新）
+- Cowork: 05:56 生成の見本 3 枚は不良品。次の撮影後の見本（manifest の captured_at が 2026-12-02T00:23Z より後）だけを大隆さんに見せてください。
+- Codex: 次の撮影 run のログで `drops-v4 sample:` の files=3 か、`skipped`/`failure` の理由を確認してください。
