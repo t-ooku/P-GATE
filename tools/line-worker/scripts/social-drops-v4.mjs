@@ -145,19 +145,24 @@ export async function ocrLanguage(fetchImpl = globalThis.fetch) {
 //   グレー 1000px／グレー 500px（大きな文字は縮めた方が読める）／白黒反転 500px（濃い地に白い文字）。読めた単語をまとめて返す。
 export const PHOTO_VARIANTS_PY = [
   'import sys',
-  'from PIL import Image, ImageOps',
+  'from PIL import Image, ImageOps, ImageFilter',
   'src, out = sys.argv[1], sys.argv[2]',
   "im = Image.open(src).convert('RGB').convert('L')",
   "im.save(out + '-1.png')",
   'small = im.resize((im.width // 2, im.height // 2))',
   "small.save(out + '-2.png')",
-  "ImageOps.invert(small).save(out + '-3.png')"
+  "ImageOps.invert(small).save(out + '-3.png')",
+  // 2026-12-03: 写真に重なった細い明朝・ロゴ（「DARKANGEL」「暖かい フェイクファーコート」「極薄 3枚収納」）は上の 3 通りで 1 語も読めず
+  // 見本に出た。輪郭だけにした画像（FIND_EDGES→反転→2 値）を --psm 12 で読むと「ANGEL」「ファ」「イク」が読めた（手元の再現）。
+  "ImageOps.invert(im.filter(ImageFilter.FIND_EDGES)).point(lambda p: 255 if p > 200 else 0).save(out + '-4.png')"
 ].join('\n');
+// 4 枚目（輪郭）は 1 枚の画像を 1 つの文字の固まりとして読まない --psm 12 で読む（11 だと雑音のカタカナが増える）。
+export const PHOTO_VARIANT_PSM = Object.freeze({ 1: '11', 2: '11', 3: '11', 4: '12' });
 // 2026-12-02 見本の不具合: 末尾の設定名 `tsv` は tessdata の configs/tsv を読むが、jpn を一時フォルダ（--tessdata-dir）から
 // 使うと configs が無く「Can't open tsv」→ 普通の文字列が返り、単語行（level 5）が 0 → 文字だらけの写真（「元祖裏起毛」・店のロゴ）が
 // 3 枚とも素通りした。設定ファイルに頼らず -c tessedit_create_tsv=1 で TSV を出す。
-export function tesseractArgs(file, ocr) {
-  const args = [file, 'stdout', '-l', ocr.lang, '--psm', '11'];
+export function tesseractArgs(file, ocr, psm = '11') {
+  const args = [file, 'stdout', '-l', ocr.lang, '--psm', psm];
   if (ocr.dir) args.push('--tessdata-dir', ocr.dir);
   args.push('-c', 'tessedit_create_tsv=1');
   return args;
@@ -169,8 +174,8 @@ export async function recognizePhoto(png, ocr) {
     await writeFile(file, png);
     await run('python3', ['-c', PHOTO_VARIANTS_PY, file, path.join(dir, 'v')], 20_000);
     const outputs = [];
-    for (const n of [1, 2, 3]) {
-      const { stdout } = await run('tesseract', tesseractArgs(path.join(dir, `v-${n}.png`), ocr));
+    for (const n of [1, 2, 3, 4]) {
+      const { stdout } = await run('tesseract', tesseractArgs(path.join(dir, `v-${n}.png`), ocr, PHOTO_VARIANT_PSM[n]));
       // TSV で返らなければ文字の有無を判定できない（迷ったら文字ありに倒す＝呼び出し側で飛ばす）
       if (!/^level\tpage_num/mu.test(stdout)) throw new Error('DROPS_V4_OCR_NOT_TSV');
       outputs.push(stdout);

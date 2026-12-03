@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   DROPS_V4_LINES, DROPS_V4_SAMPLE_DIR, YOUTH_GENRE_LABELS, dropsV4CardHtml, dropsV4Line, dropsV4Note, dropsV4SampleDue,
   largePhotoUrl, photoTextWords, pickDropsV4Candidates, shortGenre, youthFirst,
-  DROPS_V4_LINE_MAX, buildDropsV4Sample, tesseractArgs
+  DROPS_V4_LINE_MAX, buildDropsV4Sample, tesseractArgs, PHOTO_VARIANTS_PY, PHOTO_VARIANT_PSM
 } from '../scripts/social-drops-v4.mjs';
 
 // 2026-12-01 大隆さん「これダサいって」（値下がり投稿の 1 枚目）→ 商品が主役の 1 枚（v4）。まずは見本だけ。
@@ -105,6 +105,18 @@ test('v4 文字読み取り: 設定ファイルに頼らず TSV を出す（--te
   assert.deepEqual(args.slice(args.indexOf('--tessdata-dir'), args.indexOf('--tessdata-dir') + 2), ['--tessdata-dir', '/tmp/td']);
   const src = readFileSync(new URL('../scripts/social-drops-v4.mjs', import.meta.url), 'utf8');
   assert.match(src, /DROPS_V4_OCR_NOT_TSV/u);
+});
+
+// 2026-12-03 12/3 06:26 JST の見本で、写真に重なった細い明朝・ロゴ（DARKANGEL・「極薄」）が 3 通りの読み取りで素通りした。
+test('v4 文字読み取り: 輪郭だけの画像を --psm 12 でも読む（4 通り）', () => {
+  assert.match(PHOTO_VARIANTS_PY, /FIND_EDGES/u);
+  assert.match(PHOTO_VARIANTS_PY, /-4\.png/u);
+  assert.equal(PHOTO_VARIANT_PSM[4], '12');
+  for (const n of [1, 2, 3]) assert.equal(PHOTO_VARIANT_PSM[n], '11');
+  const args = tesseractArgs('/x.png', { lang: 'jpn+eng', dir: null }, '12');
+  assert.deepEqual(args.slice(args.indexOf('--psm'), args.indexOf('--psm') + 2), ['--psm', '12']);
+  const src = readFileSync(new URL('../scripts/social-drops-v4.mjs', import.meta.url), 'utf8');
+  assert.match(src, /for \(const n of \[1, 2, 3, 4\]\)/u);
 });
 
 test('v4 文字読み取りに失敗した写真は使わない（迷ったら飛ばす）', async () => {
