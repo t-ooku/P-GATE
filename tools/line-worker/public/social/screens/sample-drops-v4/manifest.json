@@ -2,39 +2,22 @@
   "kind": "drops-v4-sample",
   "note": "見本のみ（本番の投稿・キューには使わない）",
   "base": "https://hoshilu.app",
-  "captured_at": "2026-12-02T21:26:20.524Z",
+  "captured_at": "2026-12-03T02:03:40.854Z",
   "ocr_lang": "jpn+eng",
   "candidates": 16,
-  "files": [
+  "files": [],
+  "skipped": [
     {
-      "file": "1.jpg",
       "focus": 1,
       "genre": "レディースファッション",
-      "rate": 14,
-      "line": "これ、最近安くなってた",
-      "note": false,
-      "photo": "700x700"
+      "reason": "text_in_photo",
+      "words": [
+        "japanese:ーー",
+        "japanese:ーー",
+        "japanese:ーー",
+        "latin:DARKANG"
+      ]
     },
-    {
-      "file": "2.jpg",
-      "focus": 0,
-      "genre": "おもちゃ",
-      "rate": 29,
-      "line": "おもちゃ、下がり中",
-      "note": false,
-      "photo": "800x800"
-    },
-    {
-      "file": "3.jpg",
-      "focus": 0,
-      "genre": "",
-      "rate": 22,
-      "line": "ちょっと前より、安くなってる",
-      "note": true,
-      "photo": "800x800"
-    }
-  ],
-  "skipped": [
     {
       "focus": 2,
       "genre": "メンズファッション",
@@ -50,7 +33,7 @@
     },
     {
       "focus": 3,
-      "genre": "韓国コスメ",
+      "genre": "韓国系",
       "reason": "image_too_small_146x146"
     },
     {
@@ -94,6 +77,11 @@
     },
     {
       "focus": 7,
+      "genre": "韓国コスメ",
+      "reason": "image_too_small_146x146"
+    },
+    {
+      "focus": 8,
       "genre": "インテリア・寝具・収納",
       "reason": "text_in_photo",
       "words": [
@@ -103,19 +91,6 @@
         "latin:Thinsulaté",
         "japanese:レミ",
         "japanese:エン"
-      ]
-    },
-    {
-      "focus": 8,
-      "genre": "インテリア・寝具・収納",
-      "reason": "text_in_photo",
-      "words": [
-        "japanese:反発",
-        "digits:10",
-        "latin:Rank",
-        "latin:ESA",
-        "japanese:反発",
-        "japanese:選べ"
       ]
     },
     {
@@ -159,6 +134,19 @@
     },
     {
       "focus": 0,
+      "genre": "韓国系",
+      "reason": "image_too_small_146x146"
+    },
+    {
+      "focus": 0,
+      "genre": "おもちゃ",
+      "reason": "text_in_photo",
+      "words": [
+        "japanese:ーー"
+      ]
+    },
+    {
+      "focus": 0,
       "genre": "サプリメント",
       "reason": "text_in_photo",
       "words": [
@@ -169,6 +157,28 @@
         "latin:VALX",
         "japanese:ベリ"
       ]
+    },
+    {
+      "focus": 0,
+      "genre": "",
+      "reason": "text_in_photo",
+      "words": [
+        "japanese:ーー"
+      ]
+    },
+    {
+      "focus": 0,
+      "genre": "インテリア・寝具・収納",
+      "reason": "text_in_photo",
+      "words": [
+        "japanese:反発",
+        "digits:10",
+        "latin:Rank",
+        "latin:ESA",
+        "japanese:反発",
+        "japanese:選べ"
+      ]
     }
-  ]
+  ],
+  "failure": "TOO_FEW_TEXT_FREE_PHOTOS:0<3"
 }
