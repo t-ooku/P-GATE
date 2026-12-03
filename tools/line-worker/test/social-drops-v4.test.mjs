@@ -149,3 +149,34 @@ test('v4 タグと一言: 長いジャンルは短く、美容家電をコスメ
     }
   }
 });
+
+// 2026-12-03 11:03 JST の見本: 16 件すべて飛ばし（0<3）。「ーー」だけの読み違いで 3 件、Yahoo! の 146px 画像で 3 件。
+// しかも失敗なのに前回の不良見本 1〜3.jpg が残っていた。
+test('v4 写真の文字: 長音「ーー」だけは文字なし、かな・漢字 2 文字以上は文字あり', () => {
+  assert.deepEqual(photoTextWords(tsv([['ーー', 90], ['ーーー', 95], ['ー', 99]])), []);
+  for (const text of ['コーヒー', '送料', 'ヒツジ', '元祖']) assert.equal(photoTextWords(tsv([[text, 90]])).length, 1, text);
+});
+
+test('v4 写真: Yahoo! の小さい画像（/i/g/）は大きい画像（/i/l/）を求める', () => {
+  assert.equal(largePhotoUrl('https://item-shopping.c.yimg.jp/i/g/shop_item-1'), 'https://item-shopping.c.yimg.jp/i/l/shop_item-1');
+  assert.equal(largePhotoUrl('https://item-shopping.c.yimg.jp/i/l/shop_item-1'), 'https://item-shopping.c.yimg.jp/i/l/shop_item-1');
+  assert.equal(largePhotoUrl('http://item-shopping.c.yimg.jp/i/g/x'), '');
+});
+
+test('v4 見本が作れない日は前回の 1〜3.jpg を消す（古い不良見本を見せない）', async () => {
+  const fake = () => ({
+    async goto() {}, async waitForSelector() {},
+    async $$eval() { return [1, 2, 3, 4].map((i) => ({ focus: i, image: `https://thumbnail.image.rakuten.co.jp/@0_mall/s${i}/a.jpg`, rate: '30', genre: '韓国コスメ', name: `n${i}`, href: `/product?key=RAKUTEN%3As${i}%3A1` })); },
+    async setViewportSize() {}, async setContent() {}, async waitForFunction() {},
+    async evaluate() { return { ok: true, w: 800, h: 800 }; },
+    async screenshot() { return Buffer.from('x'); }
+  });
+  const { mkdtemp, writeFile: wf, access } = await import('node:fs/promises');
+  const os = await import('node:os');
+  const outDir = await mkdtemp(`${os.tmpdir()}/v4-stale-`);
+  for (const n of [1, 2, 3]) await wf(`${outDir}/${n}.jpg`, 'old');
+  const recognize = async () => tsv([['SALE', 95]]);
+  await assert.rejects(buildDropsV4Sample({ page: fake(), composer: fake(), base: 'https://example.test', outDir, recognize, ocr: { lang: 'eng', dir: null } }), /TOO_FEW_TEXT_FREE_PHOTOS:0/u);
+  for (const n of [1, 2, 3]) await assert.rejects(access(`${outDir}/${n}.jpg`));
+  await access(`${outDir}/manifest.json`);
+});

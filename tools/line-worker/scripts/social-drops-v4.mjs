@@ -47,7 +47,11 @@ export function dropsV4SampleDue(now = new Date(), env = process.env) {
 export function largePhotoUrl(url) {
   const value = String(url || '');
   if (!/^https:\/\//iu.test(value)) return '';
-  return /thumbnail\.image\.rakuten\.co\.jp/iu.test(value) ? value.replace(/([?&]_ex=)\d+x\d+/iu, '$1800x800') : value;
+  if (/thumbnail\.image\.rakuten\.co\.jp/iu.test(value)) return value.replace(/([?&]_ex=)\d+x\d+/iu, '$1800x800');
+  // 2026-12-03 Yahoo!ショッピングの画像は /i/g/（146px）で、韓国系・韓国コスメが「写真が小さい」で毎回飛ばされた。
+  // 同じ API の結果に /i/l/（大きい画像）がある。読めなければ onerror で元の URL に戻る（その時は従来どおり小さいので飛ばす）。
+  if (/^https:\/\/item-shopping\.c\.yimg\.jp\/i\/g\//iu.test(value)) return value.replace(/\/i\/g\//iu, '/i/l/');
+  return value;
 }
 
 const shopOf = (href) => {
@@ -106,7 +110,9 @@ export function photoTextWords(tsv) {
     const price = /(?:OFF|[¥￥]\s?\d|\d\s?円|\d{1,3}[,.]\d{3}(?!\d)|\d\s?[%％])/iu.test(text) && conf >= 30;
     const digits = /\d{2,}/u.test(text) && conf >= 60;
     const latin = /[A-Za-z]{3,}/u.test(text) && conf >= 70;
-    const japanese = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}ー]{2,}/u.test(text) && conf >= 60;
+    // 「ーー」だけ（輪郭画像の横線の読み違い。12/3 11:03 の見本で 16 件中 3 件がこれだけで飛ばされた）は文字に数えない。
+    // 長音は数えずに、かな・漢字が 2 文字以上ある時だけ日本語の文字とする（「コーヒー」は「コヒ」で文字あり）。
+    const japanese = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]{2,}/u.test(text.replace(/[ー－―‐-]/gu, '')) && conf >= 60;
     if (price || digits || latin || japanese) words.push({ text, conf: Math.round(conf), why: price ? 'price' : digits ? 'digits' : latin ? 'latin' : 'japanese' });
   }
   return words;
@@ -297,6 +303,8 @@ export async function buildDropsV4Sample({ page, composer, base, outDir, now = n
   await mkdir(outDir, { recursive: true });
   if (accepted.length < DROPS_V4_MIN) {
     manifest.failure = `TOO_FEW_TEXT_FREE_PHOTOS:${accepted.length}<${DROPS_V4_MIN}`;
+    // 前回の見本（文字入りの不良品など）が残ると、manifest が失敗でも古い 1〜3.jpg を見せてしまう。失敗の時は消す。
+    for (let n = 1; n <= DROPS_V4_COUNT; n += 1) await rm(path.join(outDir, `${n}.jpg`), { force: true });
     await writeFile(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
     throw new Error(manifest.failure);
   }
