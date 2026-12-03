@@ -11,6 +11,7 @@ import { safeDiscoverySearchQuery, socialDiscoverySearchLinks, swippittDiscovery
 import { attachVerticalTicker, detachVerticalTicker } from '/vertical-ticker.mjs';
 import { createRankingConfirmationFlow, currentRankingCategoryProposal, rejectRankingCategoryProposal } from '/ranking-confirmation-flow.mjs';
 import { clientSearchFailureTelemetry } from '/search-failure-telemetry.mjs';
+import { growthSessionId, growthVisitorId } from '/growth-identity.mjs';
 // A healthy knowledge request can include bounded query refinement plus a
 // Rakuten affiliate/direct-URL retry. Multimodal requests additionally run
 // Vision WEB_DETECTION and Gemini before local lookup and signed marketplace
@@ -1988,7 +1989,7 @@ async function runKnowledgeSearch(options={}){
         const requestTimeoutMs=hasSupplementalInput?SUPPLEMENTAL_KNOWLEDGE_HTTP_TIMEOUT_MS:KNOWLEDGE_HTTP_TIMEOUT_MS;
         const timed=timedAbortController(Math.min(requestTimeoutMs,remainingBeforeFetch));activeKnowledgeFetch=timed.controller;
         if (qaPhoto) { qaPhoto.lastSend = performance.now(); qaPhoto.firstSend ??= qaPhoto.lastSend; qaPhoto.headers = undefined; qaPhoto.body = undefined; qaPhoto.attempts++; }
-        try{response=await fetch('/api/knowledge',{method:'POST',headers:{'content-type':'application/json'},signal:timed.controller.signal,body:JSON.stringify({query:submittedQuery,processing_notice_shown:true,session_id:sessionId,language:elements.language.value,search_attempt:searchAttempt,turnstile_token:token,...(submittedSocialUrl?{social_url:submittedSocialUrl}:{}),...(submittedImage?{image:submittedImage}:{}),...(aiCandidatePayload?{ai_candidate_fallback:aiCandidatePayload}:{}),...(options.identifyOriginalQuery?{identify_original_query:String(options.identifyOriginalQuery).slice(0,200)}:{}),...(window.HoshiluGrowthAttribution||{})})});}
+        try{response=await fetch('/api/knowledge',{method:'POST',headers:{'content-type':'application/json',...deviceSearchHeaders()},signal:timed.controller.signal,body:JSON.stringify({query:submittedQuery,processing_notice_shown:true,session_id:sessionId,language:elements.language.value,search_attempt:searchAttempt,turnstile_token:token,...(submittedSocialUrl?{social_url:submittedSocialUrl}:{}),...(submittedImage?{image:submittedImage}:{}),...(aiCandidatePayload?{ai_candidate_fallback:aiCandidatePayload}:{}),...(options.identifyOriginalQuery?{identify_original_query:String(options.identifyOriginalQuery).slice(0,200)}:{}),...(window.HoshiluGrowthAttribution||{})})});}
         finally{timed.clear();if(activeKnowledgeFetch===timed.controller)activeKnowledgeFetch=null;}
         if(!isCurrentRun())throw new Error('SEARCH_SUPERSEDED');
         if (qaPhoto) qaPhoto.headers = performance.now();
@@ -2004,7 +2005,7 @@ async function runKnowledgeSearch(options={}){
           if(retryableTurnstileFailure)await recoverTurnstileWidget();
           continue;
         }
-        const failure=new Error(code);failure.requestId=lastRequestId||String(payload.request_id||'');failure.status=response.status;throw failure;
+        const failure=new Error(code);failure.requestId=lastRequestId||String(payload.request_id||'');failure.status=response.status;if(code==='DEVICE_PAUSED')failure.refCode=String(payload.ref_code||'');throw failure;
       }catch(error){
         if(!isCurrentRun())throw new Error('SEARCH_SUPERSEDED');
         if(error?.requestId)throw error;
@@ -2039,6 +2040,8 @@ async function runKnowledgeSearch(options={}){
       document.dispatchEvent(new CustomEvent('hoshilu:search-cancelled',{detail:{executionId}}));
       return{ok:false,cancelled:true,error:'SEARCH_SUPERSEDED'};
     }
+    // 2026-12-03 大隆さん承認: 同じ端末から異常な検索が続いて止めた時は、理由と受付番号・お問い合わせだけを出す（モールの代わりの導線は出さない）。
+    if(rawError==='DEVICE_PAUSED'){showDevicePausedNotice(error?.refCode);document.dispatchEvent(new CustomEvent('hoshilu:search-cancelled',{detail:{executionId}}));return{ok:false,paused:true,error:'DEVICE_PAUSED'};}
     const failureTelemetry=clientSearchFailureTelemetry(error,lastRequestId);
     console.warn('HOSHILU_SEARCH_DEGRADED',{error:failureTelemetry.error_code,requestId:failureTelemetry.request_id});rememberMemberSearch(elements.query.value);
     if(failureTelemetry.error_code==='TURNSTILE_UNSUPPORTED'){elements.status.className='status error';elements.status.textContent={JA:'このブラウザ設定ではセキュリティ確認を表示できません。Safari／Chromeを最新版に更新し、コンテンツブロッカーを一時解除して再読み込みしてください。',EN:'This browser setup cannot display the security check. Update Safari or Chrome, temporarily disable content blockers, and reload.',ZH:'当前浏览器设置无法显示安全验证。请更新 Safari 或 Chrome，暂时停用内容拦截器并重新加载。',KO:'현재 브라우저 설정에서는 보안 확인을 표시할 수 없습니다. Safari 또는 Chrome을 업데이트하고 콘텐츠 차단기를 잠시 끈 뒤 새로고침해 주세요.'}[elements.language.value]||'This browser cannot display the security check. Update it, disable content blockers temporarily, and reload.';return{ok:false,error:failureTelemetry.error_code,requestId:failureTelemetry.request_id};}
@@ -2423,6 +2426,18 @@ function autoRunInboundSearch(query){
 // 商品詳細や専用BUZZページで「この価格になったら教えて」を選んだ場合だけ、
 // 自動検索で同じ商品候補が描画されたあと、既存の価格入力ダイアログを1回開く。
 // 独自の保存処理は増やさず、通常のCTAクリックと同じ計測・認証・保存経路を通す。
+// 2026-12-03: 検索 1 回ごとに端末（visitor）とセッションを送る。サーバーはハッシュにして数える（生では残さない）。
+function deviceSearchHeaders(){try{return{'x-hoshilu-visitor':growthVisitorId(),'x-hoshilu-session':growthSessionId()};}catch{return{};}}
+function showDevicePausedNotice(refCode){
+  const ref=/^[A-Z0-9]{4}-[A-Z0-9]{4}$/u.test(String(refCode||''))?String(refCode):'';
+  const ja=(elements.language?.value||'JA')==='JA';
+  elements.status.className='status error device-paused';elements.status.textContent='';
+  const text=document.createElement('p');text.textContent=ja?'この端末からの検索を一時停止しています。短い時間に多くの検索があったためです。解除をご希望の方は、お問い合わせから受付番号をお知らせください。':'Searches from this device are paused because many searches were made in a short time. To lift the pause, contact us with your reference number.';
+  elements.status.append(text);
+  if(ref){const code=document.createElement('p');code.textContent=`${ja?'受付番号':'Reference'}: ${ref}`;elements.status.append(code);}
+  const link=document.createElement('a');link.className='primary';link.href=`${'/for-sellers?device_ref='}${encodeURIComponent(ref)}#businessForm`;link.textContent=ja?'お問い合わせ':'Contact us';elements.status.append(link);
+  elements.status.scrollIntoView?.({behavior:'smooth',block:'center'});
+}
 function openInboundPriceWatch(){
   if(new URLSearchParams(location.search).get('watch')!=='1'||!elements.cards)return;
   let opened=false;

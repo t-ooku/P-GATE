@@ -67,6 +67,12 @@ export function ctaPlan(cta) {
 const planInput = form?.querySelector('[name="plan_interest"]');
 const planNote = document.querySelector('#formPlanNote');
 const firstInput = form?.querySelector('[name="organization_name"]');
+// 2026-12-03 大隆さん承認: 検索を止めた端末の画面から来た時は、相談内容に受付番号を最初から入れる（受付番号以外は聞かない）。
+const deviceRef = String(growthParams.get('device_ref') || '').toUpperCase();
+const deviceMessage = form?.querySelector('[name="message"]');
+if (/^[A-Z0-9]{4}-[A-Z0-9]{4}$/u.test(deviceRef) && deviceMessage && !deviceMessage.value) {
+  deviceMessage.value = `検索の停止の解除（受付番号 ${deviceRef}）`;
+}
 document.addEventListener('click', (event) => {
   const link = event.target instanceof Element ? event.target.closest('[data-seller-cta]') : null;
   if (!link) return;

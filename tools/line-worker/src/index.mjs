@@ -8,6 +8,7 @@ import { handleSellerListingPilotRoutes } from './seller-listing-pilot.mjs';
 import { queueUsualDueNotifications } from './usual-reminders.mjs';
 import { runIndexNowSubmission } from './indexnow.mjs';
 import { admitTokenlessSearch } from './tokenless-search.mjs';
+import { gateDeviceSearch, handleDevicePauseAdminRoute } from './device-search-pause.mjs';
 import { handleSellerRoutes, readSellerSession } from './seller-auth.mjs';
 import { targetPriceProductKey } from './target-price-product-key.mjs';
 import { handleSellerBusinessInquiryRoutes } from './seller-business-inquiries.mjs';
@@ -3100,6 +3101,9 @@ async function handleKnowledgeApi(request, env, ctx, options = {}) {
         // 上限を超えたら TURNSTILE_TOKENLESS_* を返し、画面は従来の「セキュリティ確認を完了して」に戻る。
         await admitTokenlessSearch(env, request);
       }
+      // 2026-12-03 大隆さん承認: 同じ端末から異常な検索が続いたら止める（DEVICE_PAUSE_MODE=enforce の時だけ 429）。
+      // Gemini・モール API の前で判定する。カナリア（internalQa）と「続き」は数えない。
+      await gateDeviceSearch(env, request, ctx);
     }
     stageClock.mark('gate_ms');
     const submittedQuery = validatedInput.query;
@@ -3702,7 +3706,10 @@ async function handleKnowledgeApi(request, env, ctx, options = {}) {
     // 2026-09-24: トークン無しの上限超え・停止中は 429（押し直せば通る話ではないので再試行させない）。
     const status = clientErrors.includes(code) ? 400
       : code.startsWith('TURNSTILE_TOKENLESS_') ? 429
+      : code === 'DEVICE_PAUSED' ? 429
       : code.startsWith('SEARCH_INPUT_ANALYSIS_') ? 503 : 500;
+    // 止めた端末には受付番号を返す（画面がお問い合わせに添える。端末を特定できる情報は返さない）。
+    const pausedRef = code === 'DEVICE_PAUSED' && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/u.test(String(error?.refCode || '')) ? { ref_code: String(error.refCode) } : {};
     // 切り分け用の固定語彙コード(入力断片なし)。利用者向けcodeは変えず、
     // 構造化ログと運用テレメトリだけ段階付きコードで残す。
     const diagnostic = /^[A-Z][A-Z0-9_]{2,79}$/u.test(String(error?.diagnostic || ''))
@@ -3716,7 +3723,7 @@ async function handleKnowledgeApi(request, env, ctx, options = {}) {
       });
       if (ctx?.waitUntil) ctx.waitUntil(record); else void record;
     }
-    return Response.json({ ok: false, error: code, request_id: requestId }, {
+    return Response.json({ ok: false, error: code, ...pausedRef, request_id: requestId }, {
       status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-request-id': requestId }
     });
   }
@@ -4096,6 +4103,9 @@ export default {
     if (shopResponse) return shopResponse;
     // 検索品質カナリアの手動実行(管理者のみ)。cron と同じ固定クエリを本番経路で
     // 流し、QA記録を残して結果を返す。利用者入力は受け付けない。
+    // 2026-12-03: 止めた端末の解除（管理者だけ。受付番号で解除時刻を入れる）。
+    const devicePauseAdmin = await handleDevicePauseAdminRoute(request, env, authorizeAdminRequest);
+    if (devicePauseAdmin) return devicePauseAdmin;
     const googleMallDiagnostic = await handleGoogleMallDiagnosticRoute(request, env, authorizeAdminRequest);
     if (googleMallDiagnostic) return googleMallDiagnostic;
     if (request.method === 'POST' && url.pathname === '/api/internal/search/qa-canary') {
