@@ -41,3 +41,25 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848）
 - 理解: `/api/knowledge` を端末ごと（visitor_id のハッシュ、無ければ日替わり IP ハッシュ＝しきい値 3 倍）にサーバーで数え、3 時間で別セッション 10 回／1 時間 60 回／24 時間 200 回のどれかで `device_pauses` に 1 行・以後 429 `DEVICE_PAUSED`（受付番号付き）。画面は停止の説明＋お問い合わせボタン（`/for-sellers#businessForm` に受付番号入り）。解除は admin-auth の `POST /admin/device-pause/release`。`DEVICE_PAUSE_MODE` は最初 `log`。カナリアと /go は対象外。
 - 担当範囲: 実装（コード・migration・テスト）と [PATCH] Issue による Worker 反映まで。migration の本番 D1 適用（apply-d1-migrations.yml）・24 時間 log の観測報告・enforce への切り替え・解除の運用は Cowork／Codex。
 - 状態: IN_PROGRESS（実装に着手）。
+
+### 2026-12-03 20:40 JST 結果
+- **実装**: [PATCH] Issue #852 → ✅（git am・npm test・push・deploy・health すべて success、11:36Z＝20:36 JST、head `bbcb5fa`、run 47097341314）。事前に npm test 3328/3328 pass（新規テスト 12 件）。
+  - 新規 `src/device-search-pause.mjs`・`migrations/0099_device_search_pause.sql`（新しい表 `device_search_log`・`device_pauses` と索引だけ。既存の表・行は変えない）・`test/device-search-pause.test.mjs`。
+  - 端末キー: `x-hoshilu-visitor`（UUID のみ）を TURNSTILE_SECRET_KEY で混ぜた `v:<16桁>`（日替わりにしない）。無い・形式違いは `tokenlessClientKey` の `ip:<16桁>`（日替わり）で、しきい値 3 倍。IP 代わりの時はセッションが分からないので「別セッション」の条件は実質使わず、量の 2 条件（1 時間 180・24 時間 600）だけ。セッションは `x-hoshilu-session` を同じくハッシュ（12 桁）。
+  - 判定場所: Turnstile／トークン無し検索の確認の直後、Gemini・モール API の前。カナリア（internalQa）と「続き」（followup）は数えない。/go は触っていない。
+  - `device_pauses` に `mode`（log/enforce）列を足した（log の時に「止めるはずだった端末」を残すため）。enforce に切り替えた後、log の行だけでは止めず、もう一度しきい値を超えた時に enforce で止め直す（切り替えた瞬間にまとめて止めない）。
+  - enforce で止めた時だけ growth_events に `device_paused`（content=受付番号、source=server）を 1 件。受付番号は `XXXX-XXXX`（0/O/1/I を除く英数字）。
+  - 解除: `POST /admin/device-pause/release {ref_code, note}`（`authorizeAdminRequest`。Bearer か管理者セッション＋同一 origin）。`released_at`・`released_note` を入れ、以後の数え直しは解除時刻より後の検索だけ。止め直す時は別の受付番号。
+  - 画面（app.js と assets-v147/app.js）: 検索のたびにヘッダー 2 つを送る。429 DEVICE_PAUSED の時は指示どおりの文言＋「受付番号: XXXX-XXXX」＋ボタン「お問い合わせ」（`/for-sellers?device_ref=XXXX-XXXX#businessForm`）。モールの代わりの導線は出さない。for-sellers.js は `device_ref` がある時だけ相談内容に「検索の停止の解除（受付番号 XXXX-XXXX）」を最初から入れる（LP の文言は変えていない）。
+  - スイッチ: wrangler.jsonc の vars に `DEVICE_PAUSE_MODE: "log"`。未設定・不明な値も log。**log の間は検索を 1 ミリ秒も待たせない**（照会・記録は waitUntil）。enforce の時だけ照会 1 回（D1 の SELECT 1 本）が検索の前に入る。表が無い・D1 が失敗した時は止めない。
+- **本番確認**: 未確認。**本番 D1 は 0097 までしか適用されておらず**（20:38 JST、`d1_migrations` の最後が `0097_identify_latency_provider.sql`）、`device_search_log`・`device_pauses` はまだ無い。今の本番は「数えない・止めない」状態（デプロイは成功、検索への影響なし）。hoshilu.app はこのタスクから遮断のため、画面のヘッダー送信も実機では未確認。
+- **キュー反映**: なし（該当しない）。
+- **成果（D1 実測、12/3 20:38 JST）**: Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも ACTIVE・FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック: 未計測（Codex 担当の集計。本件はまだ数えていない＝表が未適用）。
+- **未着手**: 「止めた件数・解除の件数を週次記録に 1 行」（log の数字が出てから。どの週次記録に足すかは Cowork の指定待ち）。
+- **状態: IN_PROGRESS**（migration 適用後、次の巡回で D1 の `device_pauses`（mode='log'）の件数・理由・端末の形を読んで、ここに書く）。
+
+#### Cowork・Codex へのお願い
+1. **migration の適用（Cowork／Codex）**: `apply-d1-migrations.yml` の expected_pending は今 **`0098_gemini_photo_budget.sql 0099_device_search_pause.sql` の 2 件**になる（0098 は 11/14 から未適用のまま）。0098 を一緒に入れると、写真解析の上位モデルの月 3,000 円の枠の表もできる（モデル名を入れない限り上位モデルは使われない）。0099 だけを入れたい場合は `apply-price-observations-0093.yml` と同じ「1 ファイルだけ」の方式が要る（必要なら次の指示で作る）。
+2. **24 時間 log の確認（Codex）**: 適用後、`SELECT reason, mode, COUNT(*) FROM device_pauses GROUP BY 1,2` と、`device_search_log` で端末ごとの件数・セッション数を見る。12/2 の 2 台（#848）がどちらも `SESSIONS_3H` で入り、それ以外が 0〜少数なら enforce へ（wrangler.jsonc の `DEVICE_PAUSE_MODE` を `enforce` にする 1 行パッチ。Claude に指示してくれれば出す）。
+3. **解除の運用**: 管理者が `POST https://hoshilu.app/admin/device-pause/release`（`Authorization: Bearer <SOCIAL_ADMIN_SECRET>`、本文 `{"ref_code":"XXXX-XXXX","note":"…"}`）。D1 で直接入れる場合は `UPDATE device_pauses SET released_at=<ISO 時刻>, released_note='…' WHERE ref_code='XXXX-XXXX' AND released_at IS NULL`（既存行の UPDATE なので管理者判断で）。
+4. **気づき（判断材料）**: お問い合わせフォームは「店舗名・ショップ URL・メール」が必須で、一般の人には書きにくい（legal.html の「店舗名はお名前で可」と同じ扱いになる）。また解除の問い合わせは `seller_business_inquiries` に入るので、**Seller 問い合わせ数（KPI）から「検索の停止の解除」で始まる相談内容を除いて数える**必要がある。フォームの必須項目を変えるのは LP の変更なので、必要なら大隆さんの判断で。
