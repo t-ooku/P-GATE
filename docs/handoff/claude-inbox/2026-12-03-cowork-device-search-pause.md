@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 owner: Cowork（統括）
 created: 2026-12-03 JST
 to: Claude Code（実装）／Codex（本番確認・解除の運用）
@@ -35,3 +35,9 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848）
 - 人を止めないことを優先：しきい値に迷ったら緩い方。止めた件数・解除の件数を週次記録に 1 行。
 - テスト: しきい値ちょうど・解除後・ヘッダー無し（IP 代替）・DEVICE_PAUSE_MODE=log で止まらないこと・429 の画面文言。
 - 判定: enforce から 7 日で、自動の疑い 2 台のセッションが 0 に、人（推定）の数が下がらないこと。
+
+## Claude 記録
+### 2026-12-03 20:16 JST 受領（定期タスク 20:13 巡回）
+- 理解: `/api/knowledge` を端末ごと（visitor_id のハッシュ、無ければ日替わり IP ハッシュ＝しきい値 3 倍）にサーバーで数え、3 時間で別セッション 10 回／1 時間 60 回／24 時間 200 回のどれかで `device_pauses` に 1 行・以後 429 `DEVICE_PAUSED`（受付番号付き）。画面は停止の説明＋お問い合わせボタン（`/for-sellers#businessForm` に受付番号入り）。解除は admin-auth の `POST /admin/device-pause/release`。`DEVICE_PAUSE_MODE` は最初 `log`。カナリアと /go は対象外。
+- 担当範囲: 実装（コード・migration・テスト）と [PATCH] Issue による Worker 反映まで。migration の本番 D1 適用（apply-d1-migrations.yml）・24 時間 log の観測報告・enforce への切り替え・解除の運用は Cowork／Codex。
+- 状態: IN_PROGRESS（実装に着手）。
