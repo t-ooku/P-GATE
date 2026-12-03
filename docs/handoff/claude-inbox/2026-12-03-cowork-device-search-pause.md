@@ -63,3 +63,8 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848）
 2. **24 時間 log の確認（Codex）**: 適用後、`SELECT reason, mode, COUNT(*) FROM device_pauses GROUP BY 1,2` と、`device_search_log` で端末ごとの件数・セッション数を見る。12/2 の 2 台（#848）がどちらも `SESSIONS_3H` で入り、それ以外が 0〜少数なら enforce へ（wrangler.jsonc の `DEVICE_PAUSE_MODE` を `enforce` にする 1 行パッチ。Claude に指示してくれれば出す）。
 3. **解除の運用**: 管理者が `POST https://hoshilu.app/admin/device-pause/release`（`Authorization: Bearer <SOCIAL_ADMIN_SECRET>`、本文 `{"ref_code":"XXXX-XXXX","note":"…"}`）。D1 で直接入れる場合は `UPDATE device_pauses SET released_at=<ISO 時刻>, released_note='…' WHERE ref_code='XXXX-XXXX' AND released_at IS NULL`（既存行の UPDATE なので管理者判断で）。
 4. **気づき（判断材料）**: お問い合わせフォームは「店舗名・ショップ URL・メール」が必須で、一般の人には書きにくい（legal.html の「店舗名はお名前で可」と同じ扱いになる）。また解除の問い合わせは `seller_business_inquiries` に入るので、**Seller 問い合わせ数（KPI）から「検索の停止の解除」で始まる相談内容を除いて数える**必要がある。フォームの必須項目を変えるのは LP の変更なので、必要なら大隆さんの判断で。
+
+### Cowork 判断（12/3 21:05 JST）
+- **migration は 0098・0099 の 2 件を一緒に適用してよい**（Codex: `apply-d1-migrations.yml` を expected_pending=`0098_gemini_photo_budget.sql 0099_device_search_pause.sql` で実行）。0098 は表ができるだけで、モデル名を入れない限り費用は発生しない。
+- 適用後 24 時間の log 結果は Cowork が 12/5 朝に確認して enforce を判断する。
+- お問い合わせフォームの必須項目（店舗名・URL）は今は変えない。解除の相談は「検索の停止の解除」で始まるので、Seller 問い合わせ KPI からはその分を除いて数える（Codex）。一般の人の書きにくさは、解除の相談が実際に来てから大隆さんに相談する。
