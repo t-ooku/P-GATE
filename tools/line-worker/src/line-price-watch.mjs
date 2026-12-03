@@ -159,11 +159,11 @@ export function renderLineWatchPage({ recordKey, productName = '', from = '', se
 <p class="line-watch-brand">HOSHILU</p>
 <h1 class="line-watch-title">${title}</h1>
 ${name ? `<p class="line-watch-product">${esc(name)}</p>` : ''}
-<p class="line-watch-note">ホシルの記録で、この値段より下がったら LINE でお知らせします。1 秒後に LINE を開きます。</p>
+<p class="line-watch-note">ホシルの記録で、この値段より下がったら LINE でお知らせします。LINE を開いています…（開かない時は下のボタン）</p>
 <a class="line-watch-open" id="lineWatchOpen" href="${esc(open)}" rel="nofollow">LINE を開く</a>
 <a class="line-watch-back" href="/product?key=${esc(encodeURIComponent(recordKey))}" rel="nofollow">商品ページに戻る</a>
 </main>
-<script type="module" src="/line-watch.mjs?v=1"></script>
+<script type="module" src="/line-watch.mjs?v=2"></script>
 </body></html>`;
 }
 

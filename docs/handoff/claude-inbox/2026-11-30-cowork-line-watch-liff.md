@@ -63,3 +63,8 @@ approved: 大隆さん「うん、そうして」（11/30）
 - LIFF ID `2010817975-YmJFbk4b` を `tools/line-worker/wrangler.jsonc` の vars `LINE_LIFF_WATCH_ID` に追加（このコミット）。
 - 次: 大隆さんの実機で 値下がりページ → ボタン → 「見張りを始めました」。Codex は本番で `/line/watch/open` が liff.line.me へ 302 すること、`POST /line/liff-watch/start` の検証が通ることを確認してください。
 - 判定は 12/7（公開後 7 日で `line_watch_started` 5 人以上）。
+
+## Cowork（12/3 23:50 JST）手前のページを待たずに LINE へ
+- D1（12/1〜12/3）: `line_watch_clicked` 30 → `line_watch_line_opened` 6 → `line_watch_liff_opened` 4 → `line_watch_started` 1（12/1 19 時、大隆さんのテストとみられる）。12/3 は clicked 24 → line_opened 3 → liff 0。
+- 大隆さん「うん」（12/3）: 手前のページの 1 秒待ちをやめ、JS が動いたらすぐ `/line/watch/open` へ（このコミット）。機械を「LINE へ進んだ」に数えない作りは同じ。
+- **Codex へ**: clicked の多くは JS を動かさない取得（リンクのプレビュー等）の可能性。line_opened → liff_opened で落ちる所を、iPhone の Safari と Instagram のアプリ内ブラウザから `liff.line.me/…` を開いた時に LINE アプリが開くか（ブラウザの LINE ログインに行って止まらないか）実機で確認し、結果を 1 行。止まるなら `line://app/<LIFF ID>?…`（LINE アプリを直接開く形）に切り替える案を Claude Code へ。

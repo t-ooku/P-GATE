@@ -56,7 +56,7 @@ test('入口: 記録のある商品だけ、LINE を「見張る：番号」入�
   const page = await response.text();
   assert.match(page, /LINE が開いたら『送信』を押すと見張りが始まります（友だち追加がまだなら追加も）/u);
   assert.match(page, /<a class="line-watch-open" id="lineWatchOpen" href="\/line\/watch\/open\?key=RAKUTEN%3Ashop%3Aitem-1" rel="nofollow">LINE を開く<\/a>/u);
-  assert.match(page, /<script type="module" src="\/line-watch\.mjs\?v=1"><\/script>/u);
+  assert.match(page, /<script type="module" src="\/line-watch\.mjs\?v=2"><\/script>/u);
   assert.doesNotMatch(page, /買い時|底値/u);
   const code = await watchCode(KEY);
   assert.match(code, /^[0-9a-f]{10}$/u);
@@ -189,7 +189,7 @@ test('計測: from を content に、session_id は形が合う時だけ入れ�
     { event_type: 'line_watch_clicked', content: '', session_id: '' }
   ]);
   const script = readFileSync(new URL('../public/line-watch.mjs', import.meta.url), 'utf8');
-  assert.match(script, /setTimeout\(\(\) => \{ location\.replace\(open\.href\); \}, 1000\)/u);
+  assert.match(script, /if \(open\?\.href\) location\.replace\(open\.href\);/u);
 });
 
 // 2026-11-30 Cowork 指示（大隆さん「うん、そうして」）: 11/22〜11/29 に LINE へ進んだ 59 → 開始 0。送信のいらない LIFF で始める。
