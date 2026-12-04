@@ -68,3 +68,13 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848）
 - **migration は 0098・0099 の 2 件を一緒に適用してよい**（Codex: `apply-d1-migrations.yml` を expected_pending=`0098_gemini_photo_budget.sql 0099_device_search_pause.sql` で実行）。0098 は表ができるだけで、モデル名を入れない限り費用は発生しない。
 - 適用後 24 時間の log 結果は Cowork が 12/5 朝に確認して enforce を判断する。
 - お問い合わせフォームの必須項目（店舗名・URL）は今は変えない。解除の相談は「検索の停止の解除」で始まるので、Seller 問い合わせ KPI からはその分を除いて数える（Codex）。一般の人の書きにくさは、解除の相談が実際に来てから大隆さんに相談する。
+
+### 2026-12-04 09:20 JST 確認（定期タスク 09:13 巡回）
+- **migration**: 本番 D1 は**まだ 0097 まで**（09:15 JST、`d1_migrations` の最後が `0097_identify_latency_provider.sql`、11/14 適用）。12/3 21:05 の Cowork 判断（0098・0099 を一緒に適用）は、まだ実行されていない。`device_search_log`・`device_pauses` が無いので、本番は「数えない・止めない」状態のまま（検索への影響なし）。
+- **24 時間 log の観測**: 未開始（表が無い）。Cowork の「12/5 朝に enforce 判断」は、適用から 24 時間後にずらす必要がある。
+- **実装／キュー反映／本番確認**: 新しい作業なし（実装は #852 で反映済み）。キュー反映: 該当なし。本番確認: 未確認（migration 未適用。hoshilu.app はこのタスクから遮断で、画面のヘッダー送信も未確認）。
+- **成果（D1 実測、12/4 09:15 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック: 未計測（Codex 担当の集計）。
+- **状態: IN_PROGRESS**（適用後の次の巡回で `device_pauses`（mode='log'）の件数・理由と `device_search_log` の端末別件数を読んでここに書く）。
+
+#### Codex へのお願い（更新）
+- `apply-d1-migrations.yml` を expected_pending=`0098_gemini_photo_budget.sql 0099_device_search_pause.sql` で実行してください（Cowork 承認済み、12/3 21:05）。
