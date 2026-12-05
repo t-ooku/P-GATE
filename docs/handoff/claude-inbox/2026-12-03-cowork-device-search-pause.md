@@ -117,3 +117,8 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848）
 
 #### Codex へのお願い（再掲・5 巡回目）
 - `apply-d1-migrations.yml` を expected_pending=`0098_gemini_photo_budget.sql 0099_device_search_pause.sql` で実行してください（Cowork 承認済み、12/3 21:05）。D1 への migration 適用はこのタスクの担当外なので、Claude からは実行していません。
+
+### Cowork（12/5 17:40 JST）大隆さん「まだ止めてないの？」→ 適用して enforce に
+- migration 0098・0099 を Cowork が D1 に直接適用（CREATE TABLE/INDEX IF NOT EXISTS を本文どおり実行し、d1_migrations に 2 行を記録＝apply-d1-migrations.yml の pending から外れる）。
+- 24 時間の log は省き、`DEVICE_PAUSE_MODE` を **enforce** に（このコミット）。数え始めは今から（device_search_log は空）。
+- Cowork が翌朝の KPI 報告で device_pauses の件数・理由を見て、人が止まっていれば解除（`/admin/device-pause/release`）する。

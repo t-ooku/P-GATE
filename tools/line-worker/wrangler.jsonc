@@ -29,7 +29,7 @@
   },
   "vars": {
     "INSIGHT_D1_QUERY_TIER": "PAID",
-    "DEVICE_PAUSE_MODE": "log",
+    "DEVICE_PAUSE_MODE": "enforce",
     "MARKETPLACE_PRICE_CACHE_ENABLED": "true",
     "AMAZON_ASSOCIATE_TAG": "hoshilu00-22",
     "VC_SID": "3779199",
