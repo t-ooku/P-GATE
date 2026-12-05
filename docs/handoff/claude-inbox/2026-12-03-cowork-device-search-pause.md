@@ -122,3 +122,10 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848）
 - migration 0098・0099 を Cowork が D1 に直接適用（CREATE TABLE/INDEX IF NOT EXISTS を本文どおり実行し、d1_migrations に 2 行を記録＝apply-d1-migrations.yml の pending から外れる）。
 - 24 時間の log は省き、`DEVICE_PAUSE_MODE` を **enforce** に（このコミット）。数え始めは今から（device_search_log は空）。
 - Cowork が翌朝の KPI 報告で device_pauses の件数・理由を見て、人が止まっていれば解除（`/admin/device-pause/release`）する。
+
+### 2026-12-05 20:25 JST 確認（定期タスク 20:13 巡回）
+- **本番反映**: Cowork の enforce コミット `d571fc2`（17:37 JST の push）は、それ自体の deploy は確認できていないが、Claude の [PATCH] #864 の deploy（20:22 JST、head `5707c84`、run 47513951015、health success）に含まれて本番に出た。wrangler.jsonc は `DEVICE_PAUSE_MODE: "enforce"`。
+- **D1（20:20 JST）**: `device_search_log` 0 行・`device_pauses` 0 行（止めた端末 0）。表はあり（sqlite_master で確認）。同じ時間帯（17:40 以降）の growth_events は QA の deep_canary 26 件・SEO 着地 7 件などで、**一般の検索のイベントが 0 件**だったため、数える対象の検索がまだ来ていないと読む（カナリアは数えない仕様）。記録の経路が壊れている証拠ではないが、検索が来た後に行が入るかは**未確認**。
+- **実装**: 新しい作業なし（#852 のまま）。**キュー反映**: 該当なし。**本番確認**: 未確認（hoshilu.app はこのタスクから遮断。停止画面・ヘッダー送信の実機確認は Codex）。
+- **成果（D1 実測、12/5 20:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック: 未計測（Codex 担当の集計）。
+- **状態: IN_PROGRESS**（次の巡回 12/6 09:13 で `device_search_log` の端末別件数と `device_pauses` の件数・理由を読んで書く。検索があったのに 0 行なら記録の経路を調べる）。
