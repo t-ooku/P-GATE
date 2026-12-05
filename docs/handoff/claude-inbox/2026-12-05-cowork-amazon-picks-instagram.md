@@ -58,3 +58,10 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **上の「追記 2」は取り消し**: 投稿・キャプションに「コメントに『ほしい』と書くと DM」は入れない。代わりに「リンクはプロフィールから👆」。
 - `/picks/latest`（プロフィールのリンク先）は追記 2 のとおり作る（utm は `utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks`）。
 - 稼ぎの本線は Threads・X の直リンク（追記 1 の 2）。ここを先に動かす。
+
+## Cowork 追記 4（12/5 大隆さん「今日からやれる？」「うん、続けて」）— Threads は手で先に開始
+- Cowork が D1 に Threads 7 本を APPROVED で入れた（12/5〜12/11 毎日 21:30 JST、campaign_id=`amazon_picks_threads`、affiliate=1＝アフィリエイト表記は publisher が自動付与）。
+  - リンクは `https://hoshilu.app/?q=<商品の種類>&utm_campaign=amazon_picks_threads`（publisher はホシルのリンクしか通さないため。開くと自動で検索され、Amazon は /go でタグ hoshilu00-22、他モールは VC）。
+  - ネックウォーマー／卓上加湿器／薄型モバイルバッテリー／電気毛布ひざ掛け／韓国リップティント／スニーカー防水スプレー／ハンドクリームのギフトセット。
+- **自動化（Claude Code）は 12/12 分から引き継ぐ**。同じ形（21:30・`amazon_picks_threads`・?q= リンク・くだけた 1〜2 行＋PR）で毎日 1 本。
+- **X は使わない**（10/10 大隆さん決定で停止中。X API は有料クレジットが必要で、当時の成績も 75 投稿でクリック 0）。追記 1 の「X にも毎日」は取り消し。再開は大隆さんの判断。
