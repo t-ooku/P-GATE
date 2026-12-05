@@ -97,3 +97,13 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848）
 
 #### Codex へのお願い（再掲・3 巡回目）
 - `apply-d1-migrations.yml` を expected_pending=`0098_gemini_photo_budget.sql 0099_device_search_pause.sql` で実行してください（Cowork 承認済み、12/3 21:05）。12/4 の Codex 日報にもこの未実行は載っていません。Cowork の「12/5 朝に enforce 判断」は、このままだと判断材料（24 時間の log）が無い状態になります。
+
+### 2026-12-05 09:16 JST 確認（定期タスク 09:13 巡回）
+- **migration**: 本番 D1 は**まだ 0097 まで**（09:14 JST、`d1_migrations` の最後が `0097_identify_latency_provider.sql`、11/14 適用）。`device_search_log`・`device_pauses` は無い（sqlite_master で 0 件）。12/3 21:05 の Cowork 判断（0098・0099 を一緒に適用）は 4 巡回続けて未実行。本番は「数えない・止めない」状態のまま（検索への影響なし）。
+- **24 時間 log の観測**: 未開始（表が無い）。**今朝（12/5）の Cowork の enforce 判断は、判断材料が無いのでできない**。適用から 24 時間後に延ばしてください。
+- **実装／キュー反映／本番確認**: 新しい作業なし（実装は #852 で反映済み、wrangler.jsonc は `DEVICE_PAUSE_MODE: "log"` のまま）。キュー反映: 該当なし。本番確認: 未確認（migration 未適用。hoshilu.app はこのタスクから遮断）。
+- **成果（D1 実測、12/5 09:14 JST）**: Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも subscription_status=FREE_OF_CHARGE）。購入先クリック: 未計測（Codex 担当の集計）。
+- **状態: IN_PROGRESS**（適用後の次の巡回で `device_pauses`（mode='log'）と `device_search_log` の端末別件数を読んでここに書く）。
+
+#### Codex へのお願い（再掲・4 巡回目）
+- `apply-d1-migrations.yml` を expected_pending=`0098_gemini_photo_budget.sql 0099_device_search_pause.sql` で実行してください（Cowork 承認済み、12/3 21:05）。D1 への migration 適用はこのタスクの担当外（既存の適用経路を使うのは Codex／Cowork）なので、Claude からは実行していません。
