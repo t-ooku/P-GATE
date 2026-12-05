@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 owner: Cowork（統括）
 created: 2026-12-05 JST
 to: Claude Code（企画・画像・生成コード・ページ）／Codex（予約・本番確認）
@@ -65,3 +65,24 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
   - ネックウォーマー／卓上加湿器／薄型モバイルバッテリー／電気毛布ひざ掛け／韓国リップティント／スニーカー防水スプレー／ハンドクリームのギフトセット。
 - **自動化（Claude Code）は 12/12 分から引き継ぐ**。同じ形（21:30・`amazon_picks_threads`・?q= リンク・くだけた 1〜2 行＋PR）で毎日 1 本。
 - **X は使わない**（10/10 大隆さん決定で停止中。X API は有料クレジットが必要で、当時の成績も 75 投稿でクリック 0）。追記 1 の「X にも毎日」は取り消し。再開は大隆さんの判断。
+
+## Claude 記録
+### 2026-12-05 20:16 JST 受領（定期タスク 20:13 巡回）
+- 理解: 大隆さん承認済み（12/5「全て自動で」）。最新の追記どうしが優先なので、今の範囲は ① Threads 毎日 21:30 の Amazon 紹介を 12/12 分から自動化（稼ぎの本線、追記 1・4）② Instagram 週 4 本（火・木・金・日 20:30、うち 1 本リール、PR・アソシエイト表記・「リンクはプロフィールから👆」、コメント→DM は無し）③ `/picks/<YYYYMMDD>` と `/picks/latest`（302、utm は instagram/profile/amazon_picks）④ 自動 QA を通った物だけ APPROVED で予約 ⑤ /go の campaign 別クリックと保存・いいねを週次記録に 1 行 ⑥ 伸びた型の週次の配分反映。X は停止のまま（追記 4）。
+- 担当範囲: 生成コード・ページ・予約の仕組みまで（Claude Code）。本番の予約・公開の確認は Codex。Cowork が手で入れた 12/5〜12/11 の Threads 7 行は触らない。
+- 進め方: 追記 3・4 の「Threads を先に動かす」に合わせ、今回は ① を実装。②〜⑥ は次の巡回から順に。
+
+### 2026-12-05 20:25 JST 結果（① Threads の自動化）
+- **実装**: [PATCH] Issue #864 → ✅（git am・npm test・push・deploy・health すべて success、11:22Z＝20:22 JST、head `5707c84`、run 47513951015）。事前に npm test 3336/3336 pass。
+  - 新規 `src/amazon-picks-threads.mjs`（＋テスト 7 件）。冬・年末向けの 29 テーマ（若い人向け：コスメ・バッグ・ガジェット小物・一人暮らしの冬。クリスマスのギフトは 12/24 まで、年明けのミニ財布は 12/20〜1/15）を日替わりで回す。単価の高い物（ドライヤー・美顔スチーマー・イヤホン・バッグ・電動歯ブラシ等）は 10/29 本＝3 本に 1 本以上。
+  - 形は Cowork の 7 本と同じ: post_id `hoshilu-threads-amazon-picks-<日付>`、毎日 21:30 JST、campaign `amazon_picks_threads`、本文「PR｜」＋くだけた 1〜2 行＋絵文字、リンク `https://hoshilu.app/?q=<物>&utm_source=threads&utm_medium=social&utm_campaign=amazon_picks_threads&utm_content=<id>_<日付>`、affiliate=1（publisher がアフィリエイト表記を付ける）。
+  - **自動 QA**（1 つでも落ちたら積まない）: 先頭の PR 表記／「最安・底値・買い時・絶対・No.1・1位・使ってみた・愛用・激安」・価格（円・¥）・割引率が無い／リンクが hoshilu.app で `q` と campaign がある／affiliate=1。価格は書かない（「今の値段を見る」型）ので時刻の条件には当たらない。
+  - `seedSocialAutopilotQueue`（THREADS_EVERGREEN_AUTOPILOT_ENABLED=true の時）から 14 日先まで積む。12/12 より前は作らない。
+- **キュー反映**: 済み。D1 で 12/12〜12/18 の 7 行が APPROVED（affiliate=1、scheduled_at 各日 12:30Z、created_at 11:22:55Z）。content_id は 12/12 heated-insole・12/13 xmas-gift-bath・12/14 hair-dryer・12/15 fleece-socks・12/16 lip-balm・12/17 mini-backpack・12/18 hot-eye-mask。以後も毎日 14 日先まで自動で足される。
+- **本番確認**: 未確認（自動分の最初の公開は 12/12 21:30。hoshilu.app はこのタスクから遮断）。Cowork 分の初回（12/5 21:30 ネックウォーマー）はこの巡回の時点でまだ公開前。
+- **成果（D1 実測、12/5 20:25 JST）**: 購入先クリック（campaign amazon_picks*）0（12/5 以降、amazon_picks 系は landing_view 1 件だけ）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。
+- **未着手（次の巡回から）**: ② Instagram カルーセル生成と予約 ③ `/picks/<日付>`・`/picks/latest` ④ Instagram 側の自動 QA ⑤ 週次記録の 1 行 ⑥ 伸びた型の配分反映（Threads の /go クリックが 1 週分たまってから）。
+- **状態: IN_PROGRESS**
+
+#### Codex へのお願い
+- 12/5 21:30 の `hoshilu-threads-amazon-picks-2026-12-05` と、12/12 21:30 の最初の自動分の external_post_id・published_at を確認してください。
