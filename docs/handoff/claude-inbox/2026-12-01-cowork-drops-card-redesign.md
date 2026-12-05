@@ -175,3 +175,17 @@ from: 大隆さん（12/1、11/22 の値下がり投稿 1 枚目＝電熱ベス�
 - 判断材料: 昨日は 10:11 JST に撮影されたが、今日は 14:13 時点で `screens/20261205/` が無い。今夜 21:00 の値下がり投稿の画像が夕方までにできるかは未確認（撮影 run の状況は Actions が読めず確認できない。撮影・予約は Codex 担当）。
 - **成果（D1 実測、12/5 14:14 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts で FREE_OF_CHARGE 以外 0 件）。購入先クリック: 未計測（Codex 担当の集計。本件は投稿未反映）。
 - **状態: IN_PROGRESS**（Claude 側の作業は見本まで完了。大隆さんの OK/NG と切り替えの指示待ち。見本の生成は 12/8 JST まで）。
+
+### 2026-12-05 17:22 JST 大隆さん OK → 本番の値下がり投稿を v4 に切り替え（このセッションで大隆さんから直接）
+- **大隆さんの判断（12/5 17:1x JST、このセッションで直接）**: 見本 3 枚（captured_at 2026-12-04T01:11Z）を見せて「OK」。文字の無い写真が 3 商品そろわない日（12/3 は 0、12/5 16:30 の撮影は 2）の扱いは「**今までの画像で出す**」。
+- **実装**: [PATCH] Issue #862 → ✅（git am・npm test・push・deploy・health すべて success、08:20Z＝17:20 JST、head `d11c42c`、run 47498456803）。事前に npm test 3329/3329 pass。
+  - 毎日の撮影（build-social-screens.mjs）で、drops はまず v4 を作り `screens/<日付>/drops/1〜3.jpg` に置く（manifest の sets.drops は 3 枚・`design: "v4"`）。3 商品そろわなければ同じ撮影の中で従来のスクショの drops を撮る（今までどおり）。ログは `drops-v4: files=3 …` か `drops-v4 fallback to screenshots: TOO_FEW_TEXT_FREE_PHOTOS:…`。
+  - 投稿の本文（キャプション）・曜日・予約の仕組み（Worker の seedDailyDropsPost／applyRealScreens）は変えていない。本文の「画像の大きな数字は…14日間の最高値と比べた下がり幅」は v4 のシールにもそのまま当てはまる。
+  - 見本フォルダ（sample-drops-v4）の生成は終了（古い manifest.json だけ残っている。使われない）。`SOCIAL_DROPS_V4=0` で従来のスクショに戻せる。warm（防寒版）は SET_DATES の日だけで今は撮っていないので変えていない。
+- **キュー反映**: なし（social_post_queue の既存行は変えていない。新しい撮影分から v4 の画像が使われる）。今日 12/5（土）は値下がり投稿の無い日。最初に v4 が使われうるのは **12/6（日）21:00** の値下がり投稿（その日の撮影で 3 商品そろった場合）。
+- **本番確認**: 未確認（12/6 の撮影がまだ。hoshilu.app はこのタスクから遮断）。次の巡回で `screens/20261206/manifest.json` の sets.drops が `design: "v4"` か（または fallback か）と画像 3 枚を開いて確認する。
+- **成果（D1 実測、12/5 14:14 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック: 未計測（Codex 担当の集計。v4 の投稿はまだ出ていない）。
+- **状態: IN_PROGRESS**（実装・本番反映済み。12/6 の撮影で v4 が作られたかの確認待ち）。
+
+#### Codex へのお願い
+- 12/6 の撮影 run のログで `drops-v4:`（files=3）か `drops-v4 fallback to screenshots:` を確認し、21:00 の値下がり投稿の media_urls（`/social/screens/20261206/drops/1〜3.jpg`）の 200 と公開後の post_id を確認してください。
