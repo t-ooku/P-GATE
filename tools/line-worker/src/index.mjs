@@ -4269,6 +4269,8 @@ export default {
     if (request.method === 'GET' && url.pathname === '/health') return handleHealth(env);
     if (request.method === 'GET' && url.pathname === '/go') return handleRedirect(request, env, ctx);
     // 2026-11-08 値下がりカードの「もっと下がったらLINEで知らせる」→ LINE を「見張る：番号」入力済みで開く
+    // 2026-12-05: Amazon 紹介（Threads）の短い検索リンク。/s/<ASCII id> → /?q=<言葉>（src/amazon-picks-threads.mjs）
+    if (request.method === 'GET' && url.pathname.startsWith('/s/')) return shortSearchRedirect(request.url);
     if (request.method === 'GET' && url.pathname === '/line/watch') return handleLineWatchStart(request, env, { isCrawler: isCrawlerUserAgent });
     // 2026-11-22: LINE の手前の小さなページから LINE へ進んだ回数（line_watch_line_opened）を数えて LINE を開く
     if (request.method === 'GET' && url.pathname === '/line/watch/open') return handleLineWatchOpen(request, env, { isCrawler: isCrawlerUserAgent });
@@ -4433,4 +4435,5 @@ import { runAutoRenewReconciliation } from './seller-pilot-autorenew.mjs';
 import { handleSellerPromoRoutes } from './seller-promo-routes.mjs';
 import { applyPromoPlansToPublicPage } from './seller-promo-public-pages.mjs';
 import { promoPlansEnabled } from './seller-promo-store.mjs';
+import { shortSearchRedirect } from './amazon-picks-threads.mjs';
 import { runSellerPromoCycle } from './seller-promo-scheduler.mjs';

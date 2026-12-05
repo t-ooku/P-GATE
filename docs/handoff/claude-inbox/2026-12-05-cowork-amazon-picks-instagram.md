@@ -96,3 +96,8 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 ## Cowork 追記 6（12/5 23:35 JST）短い検索リンクを「任意」から「最優先」に
 - D1（機械 2 台を除く）: 人の `search_started` は 12/1〜12/5 で 2・0・0・2・0 件／日。着地（landing_view）は 11〜41 件／日。**トップに来ても自分で検索する人はほぼいない**。
 - そのため追記 5 の `/s/<ASCII slug>` → `/?q=<言葉>&utm_…` の 302 を**最優先**で作る（slug と言葉の対応はコード内の固定表か D1 の新しい表。日本語は URL に出さない）。できたら 12/6 以降の `amazon_picks_threads` の link を `/s/<slug>?utm_…` に差し替える（Cowork が D1 で直す。生成コードも同じ形に）。
+
+## Cowork 追記 7（12/6 大隆さん「そうして」）短い検索リンクを Cowork が実装
+- `GET /s/<id>` → `/?q=<言葉>&utm_*` へ 302（src/amazon-picks-threads.mjs `shortSearchRedirect`）。id はテーマ表の id と、手で入れた 7 本（neckwarmer など）。知らない id はトップへ。
+- 自動生成の link は `https://hoshilu.app/s/<id>?utm_…` に。QA は `?q=` を拒否（LINK_QUERY_NOT_ALLOWED）。
+- 反映後、Cowork が D1 で 12/6〜12/18 の予約行の link を `/s/<id>?utm_…` に差し替え、本文の「🔍ホシルで…と入れると」は残す。

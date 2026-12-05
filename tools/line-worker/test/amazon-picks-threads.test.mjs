@@ -4,7 +4,9 @@ import {
   AMAZON_PICKS_THREADS_THEMES,
   amazonPicksThreadsQa,
   amazonPicksThreadsThemesFor,
-  buildAmazonPicksThreadsDrafts
+  buildAmazonPicksThreadsDrafts,
+  amazonPicksSearchQuery,
+  shortSearchRedirect
 } from '../src/amazon-picks-threads.mjs';
 import { normalizeSocialPost } from '../src/social-publisher.mjs';
 
@@ -51,7 +53,9 @@ test('全テーマが normalize 後も自動 QA を通る（PR・禁止語・リ
     assert.ok(post.caption.includes('アフィリエイト'));
     const url = new URL(post.link);
     assert.equal(url.hostname, 'hoshilu.app');
-    assert.ok(url.searchParams.get('q'));
+    assert.ok(!url.searchParams.has('q'), 'Threads は日本語の ?q= を拒否する');
+    assert.match(url.pathname, /^\/s\/[a-z0-9-]+$/u);
+    assert.ok(amazonPicksSearchQuery(url.pathname.slice(3)));
     assert.equal(url.searchParams.get('utm_source'), 'threads');
     assert.equal(url.searchParams.get('utm_campaign'), 'amazon_picks_threads');
   }
@@ -67,6 +71,8 @@ test('自動 QA は 1 つでも欠けたら落とす', () => {
   assert.ok(amazonPicksThreadsQa({ ...ok, affiliate: false }).includes('AFFILIATE_FLAG_MISSING'));
   assert.ok(amazonPicksThreadsQa({ ...ok, link: 'https://www.amazon.co.jp/dp/B000' }).includes('LINK_HOST_INVALID'));
   assert.ok(amazonPicksThreadsQa({ ...ok, link: 'https://hoshilu.app/?utm_campaign=amazon_picks_threads' }).includes('LINK_QUERY_MISSING'));
+  assert.ok(amazonPicksThreadsQa({ ...ok, link: 'https://hoshilu.app/s/unknown-id?utm_campaign=amazon_picks_threads' }).includes('LINK_QUERY_MISSING'));
+  assert.ok(amazonPicksThreadsQa({ ...ok, link: 'https://hoshilu.app/?q=%E3%81%82&utm_campaign=amazon_picks_threads' }).includes('LINK_QUERY_NOT_ALLOWED'));
 });
 
 test('クリスマスのギフトは 12/24 まで、年明けの財布は 12/20〜1/15 だけ', () => {
@@ -81,4 +87,18 @@ test('クリスマスのギフトは 12/24 まで、年明けの財布は 12/20�
 test('単価の高い物（家電小物・美容家電・バッグ）を 3 本に 1 本以上の割合で含む', () => {
   const high = AMAZON_PICKS_THREADS_THEMES.filter((t) => t.high).length;
   assert.ok(high * 3 >= AMAZON_PICKS_THREADS_THEMES.length);
+});
+
+test('短い検索リンク /s/<id>: 知っている id は /?q=<言葉> へ 302、utm だけ引き継ぐ。知らない id はトップへ', () => {
+  const ok = shortSearchRedirect('https://hoshilu.app/s/neckwarmer?utm_source=threads&utm_campaign=amazon_picks_threads&x=1');
+  assert.equal(ok.status, 302);
+  const target = new URL(ok.headers.get('location'));
+  assert.equal(target.pathname, '/');
+  assert.equal(target.searchParams.get('q'), 'ネックウォーマー');
+  assert.equal(target.searchParams.get('utm_campaign'), 'amazon_picks_threads');
+  assert.ok(!target.searchParams.has('x'));
+  assert.equal(new URL(shortSearchRedirect('https://hoshilu.app/s/hair-dryer').headers.get('location')).searchParams.get('q'), 'ドライヤー 速乾');
+  const unknown = new URL(shortSearchRedirect('https://hoshilu.app/s/%E3%81%82').headers.get('location'));
+  assert.equal(unknown.pathname, '/');
+  assert.ok(!unknown.searchParams.has('q'));
 });

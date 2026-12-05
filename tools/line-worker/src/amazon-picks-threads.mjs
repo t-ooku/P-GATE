@@ -2,7 +2,7 @@
 // （docs/handoff/claude-inbox/2026-12-05-cowork-amazon-picks-instagram.md、追記 1・4）。
 // Threads に毎日 21:30 JST、Amazon で探しやすい物を 1 つ紹介する（1 商品 1 投稿、くだけた 1〜2 行＋PR）。
 // - 12/5〜12/11 は Cowork が D1 に手で 7 本入れた。自動はその続きの 12/12 分から（同じ post_id の形・同じ campaign）。
-// - リンクはホシルの検索（?q=）。publisher はホシルのリンクしか通さない。開くと検索され、Amazon は /go でタグ hoshilu00-22。
+// - リンクは短い検索リンク /s/<id>（Worker が /?q= へ 302）。publisher はホシルのリンクしか通さない。開くと検索され、Amazon は /go でタグ hoshilu00-22。
 // - affiliate=1（publisher がアフィリエイト表記を付ける）。本文の先頭は必ず「PR｜」。
 // - 書かないこと: 最安・底値・買い時・絶対・No.1・使ってみた（体験）・価格・割引率・ランキング・口コミの件数。
 //   amazonPicksThreadsQa で 1 つでも落ちた投稿は積まない。
@@ -69,15 +69,50 @@ export function amazonPicksThreadsThemesFor(key) {
   return AMAZON_PICKS_THREADS_THEMES.filter((theme) => inSeason(theme, mmdd));
 }
 
+// 2026-12-05 Threads が日本語の ?q= 付きリンクを「invalid link attachment」で拒否した（12/5 21:30 の 1 本目が FAILED）。
+// また人がトップから自分で検索するのは 1 日 0〜2 件だけ。そこで ASCII だけの短いリンク /s/<id> にし、
+// Worker が /?q=<言葉> へ 302 して、押すだけで検索結果まで開くようにする（大隆さん「そうして」）。
+// 12/5〜12/11 に Cowork が手で入れた 7 本の言葉もここに置く（同じ /s/<id> で開けるように）。
+export const AMAZON_PICKS_MANUAL_SEARCHES = Object.freeze({
+  neckwarmer: 'ネックウォーマー',
+  'desk-humidifier': '卓上加湿器',
+  'thin-battery': 'モバイルバッテリー 薄型',
+  blanket: '電気毛布 ひざ掛け',
+  'lip-tint': '韓国 リップティント',
+  'waterproof-spray': '防水スプレー スニーカー',
+  'hand-cream-gift': 'ハンドクリーム ギフトセット'
+});
+
+const SHORT_SEARCH_SLUG = /^[a-z0-9-]{1,40}$/u;
+
+export function amazonPicksSearchQuery(slug) {
+  const id = String(slug || '');
+  if (!SHORT_SEARCH_SLUG.test(id)) return '';
+  if (Object.hasOwn(AMAZON_PICKS_MANUAL_SEARCHES, id)) return AMAZON_PICKS_MANUAL_SEARCHES[id];
+  return AMAZON_PICKS_THREADS_THEMES.find((theme) => theme.id === id)?.query || '';
+}
+
+// GET /s/<id>?utm_...: 知っている id なら /?q=<言葉>&utm_... へ 302（utm_* だけ引き継ぐ）。知らない id はトップへ。
+export function shortSearchRedirect(requestUrl) {
+  const url = new URL(requestUrl);
+  const slug = url.pathname.slice('/s/'.length); // ASCII の id だけ（%エンコードは知らない id 扱い）
+  const query = amazonPicksSearchQuery(slug);
+  const target = new URL('/', url.origin);
+  if (query) target.searchParams.set('q', query);
+  for (const [key, value] of url.searchParams) {
+    if (/^utm_(?:source|medium|campaign|content)$/u.test(key)) target.searchParams.set(key, value.slice(0, 120));
+  }
+  return Response.redirect(target.toString(), 302);
+}
+
 export function amazonPicksThreadsLink(theme, key) {
   const params = new URLSearchParams({
-    q: theme.query,
     utm_source: 'threads',
     utm_medium: 'social',
     utm_campaign: AMAZON_PICKS_THREADS_CAMPAIGN_ID,
     utm_content: `${theme.id}_${key.replace(/-/gu, '')}`
   });
-  return `https://hoshilu.app/?${params}`;
+  return `https://hoshilu.app/s/${theme.id}?${params}`;
 }
 
 // 1 つでも理由が返れば、その投稿は積まない。
@@ -90,7 +125,9 @@ export function amazonPicksThreadsQa(post) {
   try {
     const url = new URL(String(post?.link || ''));
     if (url.protocol !== 'https:' || url.hostname !== 'hoshilu.app') reasons.push('LINK_HOST_INVALID');
-    if (!url.searchParams.get('q')) reasons.push('LINK_QUERY_MISSING');
+    // 日本語の ?q= は Threads が拒否する。/s/<id>（知っている id）だけ通す。
+    if (url.searchParams.has('q')) reasons.push('LINK_QUERY_NOT_ALLOWED');
+    if (!url.pathname.startsWith('/s/') || !amazonPicksSearchQuery(url.pathname.slice(3))) reasons.push('LINK_QUERY_MISSING');
     if (url.searchParams.get('utm_campaign') !== AMAZON_PICKS_THREADS_CAMPAIGN_ID) reasons.push('LINK_CAMPAIGN_INVALID');
   } catch {
     reasons.push('LINK_INVALID');
