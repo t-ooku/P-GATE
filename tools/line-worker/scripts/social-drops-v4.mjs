@@ -256,7 +256,7 @@ ${note ? `<div class="note">${esc(note)}</div>` : ''}
 
 // 値下がりページ（本番）のカードを読み、文字の無い写真の商品だけで 3 枚のサンプルを作る。
 // page: スマホ幅のページ（撮影ブラウザ）、composer: 1080×1350 の描画ページ。
-export async function buildDropsV4Sample({ page, composer, base, outDir, now = new Date(), count = DROPS_V4_COUNT, recognize = recognizePhoto, ocr = null }) {
+export async function buildDropsV4Sample({ page, composer, base, outDir, now = new Date(), count = DROPS_V4_COUNT, recognize = recognizePhoto, ocr = null, writeManifest = true }) {
   const language = ocr || await ocrLanguage();
   if (!language) throw new Error('DROPS_V4_OCR_UNAVAILABLE');
   await page.goto(`${base}/media/price-drops`, { waitUntil: 'load', timeout: 60_000 });
@@ -305,8 +305,8 @@ export async function buildDropsV4Sample({ page, composer, base, outDir, now = n
     manifest.failure = `TOO_FEW_TEXT_FREE_PHOTOS:${accepted.length}<${DROPS_V4_MIN}`;
     // 前回の見本（文字入りの不良品など）が残ると、manifest が失敗でも古い 1〜3.jpg を見せてしまう。失敗の時は消す。
     for (let n = 1; n <= DROPS_V4_COUNT; n += 1) await rm(path.join(outDir, `${n}.jpg`), { force: true });
-    await writeFile(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-    throw new Error(manifest.failure);
+    if (writeManifest) await writeFile(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    throw Object.assign(new Error(manifest.failure), { manifest });
   }
   const ordered = youthFirst(accepted);
   for (const [index, card] of ordered.entries()) {
@@ -316,6 +316,24 @@ export async function buildDropsV4Sample({ page, composer, base, outDir, now = n
     await writeFile(path.join(outDir, `${index + 1}.jpg`), await composer.screenshot({ type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: 1080, height: 1350 } }));
     manifest.files.push({ file: `${index + 1}.jpg`, focus: card.focus, genre: card.genre, rate: Number(card.rate), line, note: Boolean(note), photo: card.size });
   }
-  await writeFile(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  if (writeManifest) await writeFile(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
+}
+
+// 2026-12-05 大隆さん OK（12/4 の見本 3 枚）→ 本番の値下がり投稿（drops）を v4 に切り替える。
+// 文字の無い写真が 3 商品そろわない日（12/3 は 0、12/5 は 2）は、大隆さん決定「今までの画像で出す」= 従来のスクショの drops を撮る。
+// SOCIAL_DROPS_V4=0 で従来のスクショに戻せる。warm（防寒版）は SET_DATES の日だけで今は撮っていないので変えない。
+export function dropsV4Enabled(env = process.env) {
+  return env.SOCIAL_DROPS_V4 !== '0';
+}
+
+// screens/<日付>/drops/ に v4 の 1〜3.jpg を作り、manifest の sets.drops に載せる形（file は drops/N.jpg）で返す。
+// 3 商品そろわない時は例外（呼び出し側が従来の drops を撮る）。
+export async function buildDropsV4Set({ page, composer, base, screensDir, setId = 'drops', now = new Date(), recognize = recognizePhoto, ocr = null }) {
+  const result = await buildDropsV4Sample({ page, composer, base, outDir: path.join(screensDir, setId), now, recognize, ocr, writeManifest: false });
+  return {
+    design: 'v4',
+    files: result.files.map((file) => ({ ...file, file: `${setId}/${file.file}`, id: `drop-v4-${file.focus || 'more'}` })),
+    v4: { ocr_lang: result.ocr_lang, candidates: result.candidates, skipped: result.skipped.length }
+  };
 }

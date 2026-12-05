@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   DROPS_V4_LINES, DROPS_V4_SAMPLE_DIR, YOUTH_GENRE_LABELS, dropsV4CardHtml, dropsV4Line, dropsV4Note, dropsV4SampleDue,
   largePhotoUrl, photoTextWords, pickDropsV4Candidates, shortGenre, youthFirst,
-  DROPS_V4_LINE_MAX, buildDropsV4Sample, tesseractArgs, PHOTO_VARIANTS_PY, PHOTO_VARIANT_PSM
+  DROPS_V4_LINE_MAX, buildDropsV4Sample, buildDropsV4Set, dropsV4Enabled, tesseractArgs, PHOTO_VARIANTS_PY, PHOTO_VARIANT_PSM
 } from '../scripts/social-drops-v4.mjs';
 
 // 2026-12-01 大隆さん「これダサいって」（値下がり投稿の 1 枚目）→ 商品が主役の 1 枚（v4）。まずは見本だけ。
@@ -80,20 +80,41 @@ test('v4 カード: 商品名・価格を出さない、シールは 1 つ、ピ
   assert.throws(() => dropsV4CardHtml({ ...c, rate: '' }, { line: 'x', photoSrc: 'data:,' }), /RATE_MISSING/u);
 });
 
-test('v4 見本: 期間だけ作る・本番の撮影（日付フォルダ・drops）には混ぜない・失敗しても撮影を止めない', () => {
+test('v4 本番: drops は v4 を先に作り、3 商品そろわなければ従来のスクショ（大隆さん 12/5 決定）', () => {
+  assert.equal(dropsV4Enabled({}), true);
+  assert.equal(dropsV4Enabled({ SOCIAL_DROPS_V4: '0' }), false);
   assert.equal(dropsV4SampleDue(new Date('2026-12-02T06:00:00Z'), {}), true);
-  assert.equal(dropsV4SampleDue(new Date('2026-12-09T06:00:00Z'), {}), false);
-  assert.equal(dropsV4SampleDue(new Date('2026-12-02T06:00:00Z'), { SOCIAL_DROPS_V4_SAMPLE: '0' }), false);
   assert.doesNotMatch(DROPS_V4_SAMPLE_DIR, /^\d{8}$/u);
   assert.equal(largePhotoUrl('https://thumbnail.image.rakuten.co.jp/@0_mall/a/b.jpg?_ex=300x300'), 'https://thumbnail.image.rakuten.co.jp/@0_mall/a/b.jpg?_ex=800x800');
   const main = readFileSync(new URL('../scripts/build-social-screens.mjs', import.meta.url), 'utf8');
-  const block = main.slice(main.indexOf('if (dropsV4SampleDue())'), main.indexOf('await browser.close();'));
-  assert.match(block, /try \{[\s\S]*buildDropsV4Sample[\s\S]*\} catch/u);
-  assert.match(block, /DROPS_V4_SAMPLE_DIR/u);
-  // 本番の drops セット（スクショ）はそのまま（切り替えは大隆さんの OK の後）
+  const loop = main.slice(main.indexOf('for (const [setId, slides] of Object.entries(SCREEN_SETS))'), main.indexOf('await browser.close();'));
+  // v4 → 失敗したら同じ回で従来の drops（buildSet）を撮る
+  assert.match(loop, /setId === 'drops' && dropsV4Enabled\(\)[\s\S]*buildDropsV4Set[\s\S]*continue;[\s\S]*catch[\s\S]*fallback[\s\S]*buildSet\(/u);
+  // 見本フォルダはもう作らない
+  assert.ok(!main.includes('DROPS_V4_SAMPLE_DIR'));
   assert.match(main, /drops: Object\.freeze\(\[/u);
-  const worker = readFileSync(new URL('../src/social-screens.mjs', import.meta.url), 'utf8');
-  assert.ok(!worker.includes(DROPS_V4_SAMPLE_DIR));
+});
+
+test('v4 本番: 3 枚そろえば screens/<日付>/drops/1〜3.jpg に置き、manifest の file は drops/N.jpg', async () => {
+  const fake = () => ({
+    async goto() {}, async waitForSelector() {},
+    async $$eval() { return [1, 2, 3, 4].map((i) => ({ focus: i, image: `https://thumbnail.image.rakuten.co.jp/@0_mall/s${i}/a.jpg`, rate: String(20 + i), genre: '韓国コスメ', name: `n${i}`, href: `/product?key=RAKUTEN%3As${i}%3A1` })); },
+    async setViewportSize() {}, async setContent() {}, async waitForFunction() {},
+    async evaluate() { return { ok: true, w: 800, h: 800 }; },
+    async screenshot() { return Buffer.from('x'); }
+  });
+  const { mkdtemp, access } = await import('node:fs/promises');
+  const os = await import('node:os');
+  const screensDir = await mkdtemp(`${os.tmpdir()}/v4-live-`);
+  const set = await buildDropsV4Set({ page: fake(), composer: fake(), base: 'https://example.test', screensDir, recognize: async () => tsv([]), ocr: { lang: 'eng', dir: null } });
+  assert.equal(set.design, 'v4');
+  assert.deepEqual(set.files.map((f) => f.file), ['drops/1.jpg', 'drops/2.jpg', 'drops/3.jpg']);
+  for (const n of [1, 2, 3]) await access(`${screensDir}/drops/${n}.jpg`);
+  // 日付フォルダの manifest は呼び出し側が書く（drops/ の中に別の manifest を作らない）
+  await assert.rejects(access(`${screensDir}/drops/manifest.json`));
+  // そろわない日は例外（従来のスクショへ）
+  const empty = await mkdtemp(`${os.tmpdir()}/v4-live-few-`);
+  await assert.rejects(buildDropsV4Set({ page: fake(), composer: fake(), base: 'https://example.test', screensDir: empty, recognize: async () => tsv([['SALE', 95]]), ocr: { lang: 'eng', dir: null } }), /TOO_FEW_TEXT_FREE_PHOTOS/u);
 });
 
 // 2026-12-02 12/2 05:56 JST の見本 3 枚が「元祖裏起毛」・SALONIA 公式ショップ入りの写真のまま出た（skipped 0）。
