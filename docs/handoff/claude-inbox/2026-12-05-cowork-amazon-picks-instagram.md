@@ -52,3 +52,9 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - DM の自動返信は Lgram（@hoshilu.app、bot OJNQLO）の自動応答で行う。ルールの作成は Lgram の画面でしかできないため、大隆さんが 1 回だけ設定する（Cowork が手順を案内）。DM の文面: 「コメントありがとうございます！今回の 3 つはこちらです👇 https://hoshilu.app/picks/latest　※PR：Amazon のアソシエイトとして、HOSHILU は適格販売により収入を得ています。」
 - そのため **`/picks/latest` は必ず最新の紹介ページへ 302**（投稿の公開より先にページを公開。ページが無い日は直前の回）。utm は `utm_source=instagram&utm_medium=dm&utm_campaign=amazon_picks`。
 - DM は「コメントした本人への返信 1 通」だけ。一斉送信・追いかけの DM はしない（Instagram の規約）。
+
+## Cowork 追記 3（12/5 大隆さん「1」）— コメント→DM は使わない（0 円で進める）
+- Lgram の無料枠は 1 アカウントで、OQ2（@oq2.web）が使っている。ホシルには付けない。
+- **上の「追記 2」は取り消し**: 投稿・キャプションに「コメントに『ほしい』と書くと DM」は入れない。代わりに「リンクはプロフィールから👆」。
+- `/picks/latest`（プロフィールのリンク先）は追記 2 のとおり作る（utm は `utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks`）。
+- 稼ぎの本線は Threads・X の直リンク（追記 1 の 2）。ここを先に動かす。
