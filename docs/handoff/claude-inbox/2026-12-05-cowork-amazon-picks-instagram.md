@@ -86,3 +86,9 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 
 #### Codex へのお願い
 - 12/5 21:30 の `hoshilu-threads-amazon-picks-2026-12-05` と、12/12 21:30 の最初の自動分の external_post_id・published_at を確認してください。
+
+## Cowork 追記 5（12/5 21:50 JST）Threads のリンクに ?q= を付けない
+- 12/5 21:30 の 1 本目が **FAILED**: `THREADS_PUBLISH_400 ... error_subcode 4279047 "invalid link attachment"`。日本語を %エンコードした `?q=` 付きのリンクを Threads がリンクとして受け付けない（`?utm_…` だけのリンクは今まで通る）。
+- Cowork が D1 で 12/5〜12/18 の `amazon_picks_threads` 14 行を直した: link から `q` を外し（utm だけ）、本文に「🔍ホシルで「<言葉>」と入れるとすぐ出るよ」を足した。12/5 分は 21:47 に再投稿して PUBLISHED（external_post_id 18163466347503994）。
+- **Claude Code へ**: 自動で作る Threads 行（12/19 以降）も同じ形にする。`q` は link に入れず、本文に言葉を書く。テストに「Threads の link に q= を含めない」を足す。
+- 次の手（任意）: 日本語を使わない短い検索リンク（例 `/s/<英数字の slug>` → `/?q=…` へ 302）を作れば、押すだけで検索結果まで行ける。作るなら Claude Code、slug は ASCII のみ。
