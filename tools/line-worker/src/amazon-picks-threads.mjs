@@ -1,0 +1,132 @@
+// 2026-12-05 大隆さん「Amazon アフィリエイトで僕のこと稼がせて。君に全て自動で任せた」
+// （docs/handoff/claude-inbox/2026-12-05-cowork-amazon-picks-instagram.md、追記 1・4）。
+// Threads に毎日 21:30 JST、Amazon で探しやすい物を 1 つ紹介する（1 商品 1 投稿、くだけた 1〜2 行＋PR）。
+// - 12/5〜12/11 は Cowork が D1 に手で 7 本入れた。自動はその続きの 12/12 分から（同じ post_id の形・同じ campaign）。
+// - リンクはホシルの検索（?q=）。publisher はホシルのリンクしか通さない。開くと検索され、Amazon は /go でタグ hoshilu00-22。
+// - affiliate=1（publisher がアフィリエイト表記を付ける）。本文の先頭は必ず「PR｜」。
+// - 書かないこと: 最安・底値・買い時・絶対・No.1・使ってみた（体験）・価格・割引率・ランキング・口コミの件数。
+//   amazonPicksThreadsQa で 1 つでも落ちた投稿は積まない。
+// - X は 10/10 から停止中なので作らない。
+
+export const AMAZON_PICKS_THREADS_CAMPAIGN_ID = 'amazon_picks_threads';
+export const AMAZON_PICKS_THREADS_FROM = '2026-12-12';
+const POST_ID_PREFIX = 'hoshilu-threads-amazon-picks-';
+const SLOT = Object.freeze({ hour: 21, minute: 30 });
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const AMAZON_PICKS_BANNED = /最安|底値|買い時|絶対|No\.?\s*1|ナンバーワン|１位|1位|使ってみた|使ってみて|愛用|リピ買い|激安|\d+\s*%\s*(?:OFF|オフ)|[¥￥]\s*\d|\d[\d,]*\s*円/iu;
+
+// from/to は MM-DD（年をまたぐ期間は from > to）。無指定は通年（冬の間）。
+// high: 単価の高い物（家電小物・美容家電・バッグ）。3 本に 1 本は入るよう並べている。
+export const AMAZON_PICKS_THREADS_THEMES = Object.freeze([
+  { id: 'heated-insole', query: '電熱インソール', caption: '通勤の足先、冷えすぎてない？🥶 電熱インソール、モールごとに見比べられるよ👇' },
+  { id: 'xmas-gift-bath', query: '入浴剤 ギフト', caption: 'ちょっとしたお礼に、入浴剤のギフトって外さないやつ🛁 まとめて見てみて👇', to: '12-24' },
+  { id: 'hair-dryer', query: 'ドライヤー 速乾', caption: '冬の朝、髪乾かすの寒くて無理な人へ💨 速乾ドライヤー、一気に見比べよ👇', high: true },
+  { id: 'fleece-socks', query: 'ルームソックス もこもこ', caption: '床が冷たい季節、これないと無理🧦 もこもこルームソックス、まとめて探せるよ👇' },
+  { id: 'lip-balm', query: 'リップバーム 保湿', caption: '冬の唇カサカサ問題💋 リップバーム、どこで買うか迷ったらここで並べて見て👇' },
+  { id: 'mini-backpack', query: 'ミニリュック レディース', caption: '荷物少ない日はこれくらいがちょうどいい🎒 ミニリュック、モールごとに見比べてから選ぼ👇', high: true },
+  { id: 'hot-eye-mask', query: 'ホットアイマスク', caption: 'スマホ見すぎた日の夜に😴 ホットアイマスク、使い捨てと充電式どっちも探せるよ👇' },
+  { id: 'touch-gloves', query: 'スマホ対応 手袋', caption: '手袋はずさずにスマホいじりたい人🧤 スマホ対応の手袋、まとめて見られるよ👇' },
+  { id: 'xmas-gift-cosme', query: 'コスメ ギフトセット', caption: 'クリスマスのプチギフト、まだの人🎄 コスメのギフトセット、モールごとに見比べよ👇', to: '12-24' },
+  { id: 'facial-steamer', query: 'スチーマー 美顔器', caption: '乾燥する部屋で肌がつっぱる人へ✨ スチーマー、買う前に置き場所のサイズだけ見て👇', high: true },
+  { id: 'room-shoes', query: 'ルームシューズ あったか', caption: '在宅の足元、寒すぎ問題の答えのひとつ👣 あったかルームシューズ、まとめて探せるよ👇' },
+  { id: 'cushion-foundation', query: '韓国 クッションファンデ', caption: '冬のメイク、乾燥でヨレる人💄 韓国のクッションファンデ、値段まとめて見てみて👇' },
+  { id: 'usb-hand-warmer', query: '充電式 カイロ', caption: '使い捨てカイロ、毎日買うの地味にめんどい人🔥 充電式カイロ、一気に見比べられるよ👇', high: true },
+  { id: 'shoulder-bag', query: 'ショルダーバッグ 小さめ', caption: '冬のコートにも合わせやすい小さめショルダー👜 気になるのあったら並べて見て👇', high: true },
+  { id: 'humidifier-aroma', query: 'アロマ 加湿器 小型', caption: '部屋カラカラ＋いい匂いにしたい欲張りな人🌿 小さいアロマ加湿器、まとめて探せるよ👇' },
+  { id: 'body-cream', query: 'ボディクリーム 保湿', caption: 'お風呂上がりの粉ふき肌、冬あるある🫧 ボディクリーム、モールごとに見比べよ👇' },
+  { id: 'new-year-wallet', query: 'ミニ財布 レディース', caption: '年明けに財布かえたい派の人👛 ミニ財布、気になるのあったら値段まとめて見てみて👇', from: '12-20', to: '01-15', high: true },
+  { id: 'neck-massager', query: 'ネックマッサージャー', caption: 'デスクワークで首ガチガチな人🙆 ネックマッサージャー、買う前に重さだけ見ておいて👇', high: true },
+  { id: 'knit-beanie', query: 'ニット帽 韓国', caption: '寒い日もかわいくいたい🧶 韓国っぽいニット帽、まとめて探せるよ👇' },
+  { id: 'phone-strap', query: 'スマホ ショルダーストラップ', caption: '冬は手がふさがりがち📱 スマホのショルダーストラップ、地味に助かるやつ👇' },
+  { id: 'hair-oil', query: 'ヘアオイル 韓国', caption: '静電気で髪バチバチの季節⚡ 韓国のヘアオイル、値段まとめて見比べよ👇' },
+  { id: 'wearable-blanket', query: '着る毛布', caption: '暖房つけるほどじゃない夜に🛋️ 着る毛布、モールごとに見比べられるよ👇' },
+  { id: 'wireless-earbuds', query: 'ワイヤレスイヤホン ノイズキャンセリング', caption: '通勤の電車、音を消したい人へ🎧 ノイキャンのイヤホン、一気に見比べよ👇', high: true },
+  { id: 'thermo-tumbler', query: 'タンブラー 保温 蓋付き', caption: 'あったかい飲み物、すぐ冷めちゃう問題☕ 蓋付きの保温タンブラー、まとめて探せるよ👇' },
+  { id: 'hand-cream-mini', query: 'ハンドクリーム ミニ', caption: 'バッグに1本入れとくと地味に助かる🧴 ミニのハンドクリーム、値段まとめて見て👇' },
+  { id: 'fleece-leggings', query: '裏起毛 レギンス', caption: 'スカートの日の寒さ対策、これでいける🦵 裏起毛レギンス、モールごとに見比べよ👇' },
+  { id: 'cordless-lap-blanket', query: '電気 ひざ掛け 充電式', caption: 'コードなしで使えるひざ掛けって便利😌 充電式の電気ひざ掛け、まとめて探せるよ👇', high: true },
+  { id: 'electric-toothbrush', query: '電動歯ブラシ 音波', caption: '年末に歯ブラシ新しくしたい人🪥 電動歯ブラシ、替えブラシもいっしょに見ておくと安心👇', high: true },
+  { id: 'sneaker-cleaner', query: 'スニーカー クリーナー', caption: '雪と泥でスニーカー汚れがちな季節👟 クリーナー、どこで買うか迷ったら並べて見て👇' }
+]);
+
+const pad = (value) => String(value).padStart(2, '0');
+
+function jstParts(date) {
+  const shifted = new Date(date.getTime() + JST_OFFSET_MS);
+  return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() };
+}
+
+function inSeason(theme, mmdd) {
+  const from = theme.from || '01-01';
+  const to = theme.to || '12-31';
+  return from <= to ? (mmdd >= from && mmdd <= to) : (mmdd >= from || mmdd <= to);
+}
+
+export function amazonPicksThreadsThemesFor(key) {
+  const mmdd = key.slice(5);
+  return AMAZON_PICKS_THREADS_THEMES.filter((theme) => inSeason(theme, mmdd));
+}
+
+export function amazonPicksThreadsLink(theme, key) {
+  const params = new URLSearchParams({
+    q: theme.query,
+    utm_source: 'threads',
+    utm_medium: 'social',
+    utm_campaign: AMAZON_PICKS_THREADS_CAMPAIGN_ID,
+    utm_content: `${theme.id}_${key.replace(/-/gu, '')}`
+  });
+  return `https://hoshilu.app/?${params}`;
+}
+
+// 1 つでも理由が返れば、その投稿は積まない。
+export function amazonPicksThreadsQa(post) {
+  const reasons = [];
+  const caption = String(post?.caption || '');
+  if (!/^PR[｜|]/u.test(caption)) reasons.push('PR_LABEL_MISSING');
+  if (AMAZON_PICKS_BANNED.test(caption)) reasons.push('BANNED_WORDING');
+  if (post?.affiliate !== true && post?.affiliate !== 1) reasons.push('AFFILIATE_FLAG_MISSING');
+  try {
+    const url = new URL(String(post?.link || ''));
+    if (url.protocol !== 'https:' || url.hostname !== 'hoshilu.app') reasons.push('LINK_HOST_INVALID');
+    if (!url.searchParams.get('q')) reasons.push('LINK_QUERY_MISSING');
+    if (url.searchParams.get('utm_campaign') !== AMAZON_PICKS_THREADS_CAMPAIGN_ID) reasons.push('LINK_CAMPAIGN_INVALID');
+  } catch {
+    reasons.push('LINK_INVALID');
+  }
+  if (post?.platform !== 'THREADS') reasons.push('PLATFORM_INVALID');
+  return reasons;
+}
+
+// 生の投稿（normalizeSocialPost の前）を返す。日付の通し番号で、その日に使えるテーマを順番に回す
+// （約 29 本あるので、同じ紹介がまた出るのは約 4 週間後）。
+export function buildAmazonPicksThreadsDrafts(now = new Date(), days = 14) {
+  const drafts = [];
+  const today = jstParts(now);
+  const startUtc = Date.UTC(today.year, today.month - 1, today.day);
+  for (let offset = 0; offset < days; offset += 1) {
+    const day = new Date(startUtc + offset * DAY_MS);
+    const key = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
+    if (key < AMAZON_PICKS_THREADS_FROM) continue;
+    const themes = amazonPicksThreadsThemesFor(key);
+    if (!themes.length) continue;
+    // 12/12 からの通し番号で回す（季節の物が増減した日に順番が少しずれることはある）。
+    const ordinal = Math.floor((day.getTime() - Date.parse(`${AMAZON_PICKS_THREADS_FROM}T00:00:00Z`)) / DAY_MS);
+    const theme = themes[ordinal % themes.length];
+    const scheduledAt = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), SLOT.hour, SLOT.minute) - JST_OFFSET_MS).toISOString();
+    if (Date.parse(scheduledAt) <= now.getTime()) continue;
+    drafts.push({
+      post_id: `${POST_ID_PREFIX}${key}`,
+      content_id: theme.id,
+      platform: 'THREADS',
+      campaign_id: AMAZON_PICKS_THREADS_CAMPAIGN_ID,
+      caption: `PR｜${theme.caption}`,
+      link: amazonPicksThreadsLink(theme, key),
+      affiliate: true,
+      scheduled_at: scheduledAt,
+      status: 'APPROVED'
+    });
+  }
+  return drafts;
+}

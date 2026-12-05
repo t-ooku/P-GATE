@@ -13,6 +13,7 @@ import { buzzThemeFor } from './buzz-shelf.mjs';
 import { policyV3Allows, seedCarouselQueue, seedMediaQueue, seedReelFallbackQueue } from './social-weekly-plan-v3.mjs';
 import { applyRealScreens, seedDailyDropsPost } from './social-screens.mjs';
 import { loadPriceDrops } from './owned-media.mjs';
+import { amazonPicksThreadsQa, buildAmazonPicksThreadsDrafts } from './amazon-picks-threads.mjs';
 
 const CAMPAIGN_ID = 'hoshilu-official-13mall-v2';
 const NEW_SEARCH_LAUNCH_UTM_CAMPAIGN = 'hoshilu-new-search-launch-20260829';
@@ -1071,6 +1072,13 @@ export async function seedSocialAutopilotQueue(env, now = new Date()) {
     try { mediaFacts = threadsMediaFacts(await loadPriceDrops(env, { now })); } catch { mediaFacts = null; }
   }
   const threadsAmazonBoost = buildThreadsAmazonBoostPosts(now, 14, { mediaFacts }).filter(() => threadsEnabled);
+  // 2026-12-05 大隆さん「Amazon アフィリエイトで稼がせて。全て自動で」: Threads 毎日 21:30 の Amazon 紹介（12/12 分から）。
+  // 自動 QA（PR 表記・禁止語・リンク・affiliate）で 1 つでも落ちた投稿は積まない。
+  const amazonPicksThreads = threadsEnabled
+    ? buildAmazonPicksThreadsDrafts(now, 14)
+      .map((draft) => normalizeSocialPost(draft))
+      .filter((post) => amazonPicksThreadsQa(post).length === 0)
+    : [];
   // 止めた枠で既に積まれている未投稿の行は取り消す（投稿済みの行・他のキャンペーンは触らない）。
   if (threadsEnabled) try {
     await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET status='CANCELLED', last_error='THREADS_HALVED_20261017', updated_at=?2
@@ -1080,7 +1088,7 @@ export async function seedSocialAutopilotQueue(env, now = new Date()) {
   const xPublishingSafety = xPublishingSafetyReadiness(env);
   // 2026-09-17 大隆さん決定（SNS 方針 v3）: 旧方針の投稿（毎日 v2 女優リール・火木土の Instagram 案内・
   // リール日/カルーセル日の X 案内）は投入しない。カルーセルは seedCarouselQueue、リールは auto-runway-reel。
-  const posts = [...approvedModelReel, ...evergreen, ...threadsAmazonBoost]
+  const posts = [...approvedModelReel, ...evergreen, ...threadsAmazonBoost, ...amazonPicksThreads]
     .filter(post => policyV3Allows(post))
     .filter(post => readiness[post.platform]
       && (post.platform !== 'X' || (
