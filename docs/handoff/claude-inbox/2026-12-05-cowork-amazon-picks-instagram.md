@@ -121,3 +121,10 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 #### Codex・Cowork へのお願い
 - Codex: `https://hoshilu.app/picks/latest` が `/picks/20261206` へ 302、そのページが 200 で 3 商品（または検索リンク）と PR 表記が出るか、購入ボタンが Amazon（タグ hoshilu00-22）に着地するかを確認してください。
 - Cowork: ページができたので、大隆さんに Instagram のプロフィールのリンクを `https://hoshilu.app/picks/latest?utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks` にしてもらってください（本人にしかできない作業。Codex の本番確認の後で）。
+
+### 2026-12-06 09:55 JST 本番確認と修正（大隆さんとのやりとり中。Codex が止まっているため Claude が確認）
+- **本番確認（大隆さんの Chrome で表示、09:45・09:51 JST）**: `/picks/latest` → `/picks/20261206` に転送され、200。PR 表記・アソシエイト表記・テーマ「一人暮らしの冬に使える物、3 つ」は出ている。購入ボタンは `/go`（so=AMAZON_PICKS、行き先は Amazon の検索結果。タグは /go が付ける）。ただし **3 つとも「今は商品を選べなかった」＝Amazon の検索結果リンク**。クリックはしていない（計測を汚さないため）。
+- **修正**: [PATCH] Issue #869 → ✅（00:49Z＝09:49 JST、head `51ca47f`、run 47589715331）。在庫不明の商品も出す・API を 1 つずつ順に呼ぶ・価格が無い時は価格を出さない。npm test 3345/3345 pass。→ 修正後も 3 つとも検索リンクのまま。
+- **本当の原因**: 本番 `/health` が `amazon_creators_configured: false`。**Creators API の認証情報（Worker の Secret `AMAZON_CREATORS_CREDENTIAL_ID`・`AMAZON_CREATORS_CREDENTIAL_SECRET`）が 7 月から未設定**（docs/HOSHILU_PC_HANDOFF_2026-07-29.md）。商品写真・名前・価格は出せない。今のページは「Amazon の検索結果へのリンク 3 つ」として動く（タグ付きなので、そこから買われれば報酬の対象）。
+- **大隆さんにしかできないこと**: ① アソシエイトの Creators API の認証情報の発行と、Cloudflare の Worker（project-gate-line-bridge）への Secret 登録（発行できない場合は今の検索リンクのまま進める）② アソシエイトの Web サイト情報に Instagram を追加 ③ Instagram のプロフィールのリンクを `/picks/latest?utm_…` に。
+- **状態: IN_PROGRESS**
