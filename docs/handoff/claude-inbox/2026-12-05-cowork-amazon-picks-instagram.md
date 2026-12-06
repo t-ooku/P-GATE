@@ -128,3 +128,14 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **本当の原因**: 本番 `/health` が `amazon_creators_configured: false`。**Creators API の認証情報（Worker の Secret `AMAZON_CREATORS_CREDENTIAL_ID`・`AMAZON_CREATORS_CREDENTIAL_SECRET`）が 7 月から未設定**（docs/HOSHILU_PC_HANDOFF_2026-07-29.md）。商品写真・名前・価格は出せない。今のページは「Amazon の検索結果へのリンク 3 つ」として動く（タグ付きなので、そこから買われれば報酬の対象）。
 - **大隆さんにしかできないこと**: ① アソシエイトの Creators API の認証情報の発行と、Cloudflare の Worker（project-gate-line-bridge）への Secret 登録（発行できない場合は今の検索リンクのまま進める）② アソシエイトの Web サイト情報に Instagram を追加 ③ Instagram のプロフィールのリンクを `/picks/latest?utm_…` に。
 - **状態: IN_PROGRESS**
+
+### 2026-12-06 10:20 JST 大隆さんとのやりとりの結果（楽天の写真で表示・大隆さん OK）
+- **大隆さんの作業の結果**: ① アソシエイトの Web サイト情報には Instagram・Threads・X・hoshilu.app が**登録済み**だった（追加不要）。② Creators API は「承認されたアソシエイトアカウント」が ✕＝**アカウントが未承認で発行できない**（売上の実績が要る。承認後に Secret を入れれば自動で Amazon の商品に切り替わる）。③ Instagram のプロフィールのリンクに「今日の3つ」（`hoshilu.app/picks/latest?utm_source=instagram&utm_medium=profile…`）を**設定済み**（Claude が公開プロフィールで確認。リンク一覧の 4 番目で、表に見えるのは 1 番目の「HOSHILUを体験」。並べ替えは大隆さん判断）。
+- **大隆さん「商品画像もないのにクリックするわけない。改善して」「商品名がわからないようにすれば良い」→ 実装**: [PATCH] Issue #870 → ✅（01:15Z＝10:15 JST、head `675b19f`、run 47591989638）。npm test 3347/3347 pass。
+  - Amazon の商品が取れない間は、**楽天市場 API の商品の写真（600px）と価格**を大きく出す。**商品名は出さない**（見出しはテーマの言葉「着る毛布」等だけ）。写真の商品と行き先を一致させるため、大きいボタン「楽天市場で見る」はその楽天の商品ページ（/go、m=RAKUTEN_JP、楽天は VC／アフィリエイト URL）。小さいボタン「Amazon でも◯◯を探す」は Amazon の検索結果（/go、タグ付き）。楽天も取れない時は Amazon の検索ボタンだけ。
+  - 楽天 API は 1 秒 1 回なので 1.1 秒あけて順に引き、選んだ商品は 1 時間だけ覚える（/go のリンクは毎回作る）。上部の表記は「PR このページは広告（アフィリエイト）を含みます。」＋アソシエイトの一文。
+- **本番確認（大隆さんの Chrome、10:17 JST）**: `/picks/20261206` に 3 つとも楽天の写真と価格（着る毛布 ¥6,980・卓上加湿器 ¥1,880・電気ひざ掛け 充電式 ¥3,680、「12/6 10:17 時点」）。**大隆さん「これでおけ」**。
+  - 気づき: 楽天の写真には店の宣伝文字（「2WAY」「USB給電式」等）が入っていることがある。値下がり v4 と同じ文字検出で避けることはできるが、出せる商品が減るので今は入れていない。
+- **成果**: /picks 経由のクリック（outbound_commerce_events.source_marketplace = AMAZON_PICKS）は未計測（今日開始）。
+- **残り**: ② Instagram の Amazon 紹介投稿（週 4 本）の生成と自動予約。投稿の画像は楽天の写真ではなく文字とアイコンで作る（指示書どおり。商品写真を SNS 画像に使わない）。⑤ 週次記録 ⑥ 配分反映。
+- **状態: IN_PROGRESS**
