@@ -201,3 +201,16 @@ from: 大隆さん（12/1、11/22 の値下がり投稿 1 枚目＝電熱ベス�
 - **実装**: 新しい作業なし（#862 のまま）。**キュー反映**: なし（social_post_queue の行は変えていない）。
 - **成果（D1 実測、12/6 14:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック: 未計測（v4 の投稿はまだ出ていない）。
 - **状態: IN_PROGRESS**（20:13 の巡回で `screens/20261206/manifest.json` の sets.drops が `design: "v4"` か fallback かと、画像 3 枚を開いて確認する）。
+
+### 2026-12-06 20:20 JST 確認と修正（定期タスク 20:13 巡回）
+- **本番確認（リポジトリの撮影結果で確認、20:15 JST）**: 12/6 分の撮影コミット `4b131c2`（16:17 JST、manifest captured_at 2026-12-06T07:17:40Z）で、**drops は v4 にならず従来のスクショ（7 枚）に戻った**（sets.drops に `design: "v4"` 無し、files 7 件・blurred あり）。12/5 に続き 2 日連続の fallback。今夜 21:00 の値下がり投稿 `hoshilu-price-drops-instagram-2026-12-06`（D1: APPROVED・media 7 枚・12:00Z）は**従来の画像**で出る（大隆さんの決定「そろわない日は今までの画像で出す」どおり）。
+- 戻った理由は Actions のログ（`drops-v4 fallback to screenshots:`）にしか無く、このタスクからは読めない（Actions API 403）ため**未確認**。12/5 は TOO_FEW_TEXT_FREE_PHOTOS:2<3 だった。
+- **実装**: [PATCH] Issue #873 → ✅（git am・npm test・push・deploy・health すべて success、11:18Z＝20:18 JST、head `719d16b`、run 47642982831）。事前に npm test 3354/3354 pass。v4 が戻った日は `screens/<日付>/manifest.json` の `sets.drops.v4_fallback` に reason・candidates・ocr_lang・飛ばした理由の件数（写真に文字／小さい／OCR 失敗）を残す（商品名は残さない）。画像・キャプション・キューは変えない。
+- **キュー反映**: なし（social_post_queue の行は変えていない）。
+- **成果（D1 実測、12/6 20:17 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック: 未計測（v4 の投稿はまだ 1 本も出ていない）。
+- **判断材料**: 2 日連続で 3 商品そろわないなら、v4 が出る日は少ない見込み。次の撮影の `v4_fallback` で「写真に文字」が多ければ、候補を 16→32 に広げる案（指示書の「8→16」を変えるので Cowork 判断）か文字領域の検出器（新しい依存）を検討。
+- **状態: IN_PROGRESS**（次に drops を撮る日の manifest で `v4_fallback` か `design: "v4"` を確認する）。
+
+#### Codex・Cowork へのお願い（更新）
+- Codex: 今夜 21:00 の値下がり投稿（従来の画像）の公開後 post_id を確認してください。
+- Cowork: v4 が 2 日連続で出ていません。次の撮影の `v4_fallback` を見て、候補を 32 に広げてよいか判断をください。

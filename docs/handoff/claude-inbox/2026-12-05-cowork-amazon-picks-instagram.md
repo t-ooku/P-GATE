@@ -157,3 +157,12 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 
 #### Codex へのお願い
 - 次の撮影 run のログで `amazon-picks: built=…` を確認し、`https://hoshilu.app/social/screens/amazon-picks/20261208/1.jpg`〜`5.jpg` の 200 と、D1 の `hoshilu-instagram-amazon-picks-20261208`（APPROVED・20:30 JST）を確認してください。公開後は external_post_id と permalink も。
+
+### 2026-12-06 20:22 JST 確認（定期タスク 20:13 巡回）
+- **素材完成**: 撮影コミット `4b131c2`（16:17 JST）で `screens/amazon-picks/` に 12/6・12/8・12/10・12/11・12/13 の 5 枚ずつ＋manifest が生成済み（テーマ: 一人暮らしの冬／クリスマスのプチギフト／足元の冷え／デスクワークの日／冬の朝の支度）。12/6 の 5 枚をリポジトリから開いて確認: 1 枚目「PR」＋「一人暮らしの冬に使える物、3 つ」、2〜4 枚目 着る毛布・卓上加湿器・充電式ひざ掛け＋場面の一言、5 枚目 プロフィールへの案内＋アソシエイトの一文・広告の注記。文字のはみ出しなし、価格・最安等の言葉なし、商品写真・ロゴなし。
+- **キュー反映（D1 実測 20:17 JST）**: `hoshilu-instagram-amazon-picks-20261206`（APPROVED・2026-12-06T11:30Z＝今夜 20:30 JST・media 5 枚・last_error なし）、同 `-20261208`／`-20261210`／`-20261211`／`-20261213`（すべて APPROVED・20:30 JST・media 5 枚）。
+- **本番確認（D1 で確認、20:34 JST）**: `hoshilu-instagram-amazon-picks-20261206` が **PUBLISHED**（external_post_id 18117840620132637、published_at 2026-12-06T11:32:55Z＝20:32 JST、last_error なし）。Instagram 上の見え方・permalink は未確認（このタスクから Instagram・hoshilu.app は見られない）。
+- **実装**: 新しい作業なし。
+- **成果（D1 実測、12/6 20:17 JST）**: /picks 経由の購入先クリック（source_marketplace=AMAZON_PICKS）累計 1 件（12/6 10:05 JST、確認作業中の本人クリックの可能性が高く成果に数えない）。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **未着手**: リール（週 1 本）、週次記録の 1 行、伸びた型の配分反映（12/12 以降）。
+- **状態: IN_PROGRESS**（Instagram カルーセルは自動で回り始めた。次は 12/8 20:30 の公開確認と、/picks 経由のクリックの計測。リール・週次記録・配分反映は未着手）。
