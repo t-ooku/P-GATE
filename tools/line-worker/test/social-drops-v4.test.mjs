@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   DROPS_V4_LINES, DROPS_V4_SAMPLE_DIR, YOUTH_GENRE_LABELS, dropsV4CardHtml, dropsV4Line, dropsV4Note, dropsV4SampleDue,
   largePhotoUrl, photoTextWords, pickDropsV4Candidates, shortGenre, youthFirst,
-  DROPS_V4_LINE_MAX, buildDropsV4Sample, buildDropsV4Set, dropsV4Enabled, tesseractArgs, PHOTO_VARIANTS_PY, PHOTO_VARIANT_PSM
+  DROPS_V4_LINE_MAX, buildDropsV4Sample, buildDropsV4Set, dropsV4Enabled, dropsV4FallbackSummary, tesseractArgs, PHOTO_VARIANTS_PY, PHOTO_VARIANT_PSM
 } from '../scripts/social-drops-v4.mjs';
 
 // 2026-12-01 大隆さん「これダサいって」（値下がり投稿の 1 枚目）→ 商品が主役の 1 枚（v4）。まずは見本だけ。
@@ -200,4 +200,23 @@ test('v4 見本が作れない日は前回の 1〜3.jpg を消す（古い不良
   await assert.rejects(buildDropsV4Sample({ page: fake(), composer: fake(), base: 'https://example.test', outDir, recognize, ocr: { lang: 'eng', dir: null } }), /TOO_FEW_TEXT_FREE_PHOTOS:0/u);
   for (const n of [1, 2, 3]) await assert.rejects(access(`${outDir}/${n}.jpg`));
   await access(`${outDir}/manifest.json`);
+});
+
+// 2026-12-06 12/5・12/6 の撮影で v4 が従来のスクショに戻ったが、理由は Actions のログにしか無く巡回から確認できなかった。
+test('v4 が戻った理由を manifest に残す（商品名は残さない）', () => {
+  const error = Object.assign(new Error('TOO_FEW_TEXT_FREE_PHOTOS:2<3'), { manifest: {
+    failure: 'TOO_FEW_TEXT_FREE_PHOTOS:2<3', candidates: 16, ocr_lang: 'jpn+eng',
+    skipped: [
+      { focus: 1, genre: 'a', reason: 'text_in_photo', words: ['latin:SALE'] },
+      { focus: 2, genre: 'b', reason: 'text_in_photo' },
+      { focus: 3, genre: 'c', reason: 'image_too_small_146x146' },
+      { focus: 4, genre: 'd', reason: 'ocr_failed:boom' }
+    ] } });
+  const summary = dropsV4FallbackSummary(error);
+  assert.deepEqual(summary, { reason: 'TOO_FEW_TEXT_FREE_PHOTOS:2<3', candidates: 16, ocr_lang: 'jpn+eng',
+    skipped_by_reason: { text_in_photo: 2, image_too_small: 1, ocr_failed: 1 } });
+  assert.equal(dropsV4FallbackSummary(new Error('page timeout')).reason, 'page timeout');
+  const src = readFileSync(new URL('../scripts/build-social-screens.mjs', import.meta.url), 'utf8');
+  assert.match(src, /v4Fallback = dropsV4FallbackSummary\(error\)/u);
+  assert.match(src, /v4_fallback: v4Fallback/u);
 });

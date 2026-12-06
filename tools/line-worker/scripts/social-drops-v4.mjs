@@ -323,6 +323,24 @@ export async function buildDropsV4Sample({ page, composer, base, outDir, now = n
 // 2026-12-05 大隆さん OK（12/4 の見本 3 枚）→ 本番の値下がり投稿（drops）を v4 に切り替える。
 // 文字の無い写真が 3 商品そろわない日（12/3 は 0、12/5 は 2）は、大隆さん決定「今までの画像で出す」= 従来のスクショの drops を撮る。
 // SOCIAL_DROPS_V4=0 で従来のスクショに戻せる。warm（防寒版）は SET_DATES の日だけで今は撮っていないので変えない。
+// 2026-12-06 v4 が従来のスクショに戻った理由を日付フォルダの manifest に残す（Actions のログを読めない巡回でも確認できるように）。
+// 商品名は残さない（focus・ジャンル・飛ばした理由の件数だけ）。
+export function dropsV4FallbackSummary(error) {
+  const manifest = error?.manifest || {};
+  const skipped = Array.isArray(manifest.skipped) ? manifest.skipped : [];
+  const byReason = {};
+  for (const item of skipped) {
+    const key = String(item?.reason || 'unknown').replace(/^(image_too_small)_.*/u, '$1').replace(/^(ocr_failed):.*/u, '$1');
+    byReason[key] = (byReason[key] || 0) + 1;
+  }
+  return {
+    reason: String(manifest.failure || error?.message || error || 'unknown').split('\n')[0].slice(0, 200),
+    candidates: Number.isFinite(manifest.candidates) ? manifest.candidates : null,
+    ocr_lang: manifest.ocr_lang || null,
+    skipped_by_reason: byReason
+  };
+}
+
 export function dropsV4Enabled(env = process.env) {
   return env.SOCIAL_DROPS_V4 !== '0';
 }

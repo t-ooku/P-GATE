@@ -17,7 +17,7 @@ import { mkdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { buildDropsV4Set, dropsV4Enabled } from './social-drops-v4.mjs';
+import { buildDropsV4Set, dropsV4Enabled, dropsV4FallbackSummary } from './social-drops-v4.mjs';
 import { buildAmazonPicksCards } from './social-amazon-picks.mjs';
 
 let outDir = '';
@@ -702,6 +702,7 @@ async function main() {
     const page = await mobile.newPage();
     try {
       // 2026-12-05 大隆さん OK: 値下がり（drops）は v4（商品が主役の 1 枚・文字の無い写真だけ）。3 商品そろわない日は従来のスクショ。
+      let v4Fallback = null;
       if (setId === 'drops' && dropsV4Enabled()) {
         try {
           sets[setId] = await buildDropsV4Set({ page, composer, base: BASE, screensDir: outDir });
@@ -709,11 +710,12 @@ async function main() {
           continue;
         } catch (error) {
           console.log(`drops-v4 fallback to screenshots: ${String(error?.message || error).split('\n')[0].slice(0, 200)}`);
+          v4Fallback = dropsV4FallbackSummary(error);
         } finally {
           await composer.setViewportSize({ width: 1080, height: 1350 }).catch(() => {});
         }
       }
-      sets[setId] = { files: await buildSet(browser, composer, page, setId, slides) };
+      sets[setId] = { files: await buildSet(browser, composer, page, setId, slides), ...(v4Fallback ? { v4_fallback: v4Fallback } : {}) };
     } catch (error) {
       failures[setId] = String(error?.message || error).split('\n')[0].slice(0, 300);
       console.error(`set ${setId} skipped: ${failures[setId]}`);
