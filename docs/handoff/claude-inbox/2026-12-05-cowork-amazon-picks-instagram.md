@@ -139,3 +139,21 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **成果**: /picks 経由のクリック（outbound_commerce_events.source_marketplace = AMAZON_PICKS）は未計測（今日開始）。
 - **残り**: ② Instagram の Amazon 紹介投稿（週 4 本）の生成と自動予約。投稿の画像は楽天の写真ではなく文字とアイコンで作る（指示書どおり。商品写真を SNS 画像に使わない）。⑤ 週次記録 ⑥ 配分反映。
 - **状態: IN_PROGRESS**
+
+### 2026-12-06 14:25 JST 結果（定期タスク 14:13 巡回、② Instagram カルーセルの自動予約）
+- **実装**: [PATCH] Issue #871 → ✅（git am・npm test・push・deploy・health すべて success、05:24Z＝14:24 JST、head `ca37c4f`、run 47612798713）。事前に npm test 3353/3353 pass（新規テスト 6 件）。
+  - 新規 `scripts/social-amazon-picks.mjs`: 毎日の撮影（build-social-screens.mjs）の最初に、今日から 8 日先までの投稿日（火・木・金・日）の 5 枚を `public/social/screens/amazon-picks/<YYYYMMDD>/1〜5.jpg`＋`manifest.json` に作る（既にある日は作り直さない＝予約後に画像が変わらない。14 日より古い日は消す。失敗しても撮影は止めない。ログ `amazon-picks: built=…`）。
+  - 画像は**文字だけ**（値下がり v4 と同じピンク＋黒・淡い単色背景）。Amazon・楽天の商品写真やロゴは使わない。1 枚目: 左上「PR」＋大きく「◯◯に使える物、3 つ」。2〜4 枚目: 番号・物の名前・使う場面の一言（例「着る毛布／ソファから動きたくない夜に」）。5 枚目: 「今の値段は リンクは プロフィールから」＋小さくアソシエイトの一文と「リンク先には広告（アフィリエイト）を含みます」。手元で全 5 日分を描いて確認（文字のはみ出しなし）。
+  - 新規 `src/amazon-picks-instagram.mjs`: SNS の巡回（runSocialAutopilotCycle）で、画像 5 枚がそろい manifest のテーマが当日の `/picks/<日付>` のテーマと一致した日だけ、post_id `hoshilu-instagram-amazon-picks-<YYYYMMDD>`・campaign `amazon_picks_instagram`・20:30 JST・APPROVED・affiliate=1 で `INSERT OR IGNORE`（既存行は変えない。予約の 10 分前を過ぎた日は足さない）。`AMAZON_PICKS_INSTAGRAM_ENABLED=false` で止まる。
+  - キャプション: 1 行目「PR｜◯◯に使える物、3 つ」（今のリンク先は楽天の商品が主なので「Amazon で見つけた」とは書かない）／くだけた一言／3 つの名前と場面／「リンクはプロフィールから👆」／アソシエイトの一文／`#PR #Amazon #HOSHILU #<テーマ>`。コメント→DM の案内は入れない（追記 3）。価格は書かない（値段はリンク先で）。
+  - 自動 QA（1 つでも落ちたら積まない）: 先頭の PR／アソシエイトの一文／書かない言葉（最安・底値・買い時・絶対・No.1・1位・使ってみた・愛用・激安・最高）／価格・割引率なし／コメント→DM なし／プロフィールの案内あり／ハッシュタグ 5 個まで／画像 5 枚・正しい URL／リンク `/picks/<日付>?utm_campaign=amazon_picks`／20:30 JST。
+  - `social-publisher` の自動のハッシュタグ: amazon-picks には `#Qoo10 #SHEIN #購入品紹介`（買った体験に見える）を付けず `#PR` だけ。
+- **素材完成**: 未（画像は次の定時撮影で初めて作られる。Issue パッチの push では撮影 workflow が起動しない）。
+- **キュー反映**: なし（まだ画像が無いので積まれていない）。最初に積まれうるのは、今日の撮影が 20:20 JST までに終わって配信されれば **12/6（日）20:30**、そうでなければ **12/8（火）20:30**（テーマ「クリスマスのプチギフト」）。
+- **本番確認**: 未確認（hoshilu.app はこのタスクから遮断。撮影後に `/social/screens/amazon-picks/<日付>/1.jpg` の 200 と、D1 の行・公開後の external_post_id は次の巡回／Codex で確認）。
+- **成果（D1 実測、12/6 14:20 JST）**: /picks 経由の購入先クリック（outbound_commerce_events.source_marketplace=AMAZON_PICKS）1 件（12/6 10:05 JST・Amazon 検索行き。大隆さんとの確認作業中の時刻なので本人の確認クリックの可能性が高く、成果に数えない）。Threads の Amazon 紹介は 12/5 分 PUBLISHED・12/6 分 APPROVED（21:30）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。
+- **未着手**: リール（週 1 本、文字カードを動かす 8〜12 秒）⑤ 週次記録の 1 行 ⑥ 伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
+- **状態: IN_PROGRESS**
+
+#### Codex へのお願い
+- 次の撮影 run のログで `amazon-picks: built=…` を確認し、`https://hoshilu.app/social/screens/amazon-picks/20261208/1.jpg`〜`5.jpg` の 200 と、D1 の `hoshilu-instagram-amazon-picks-20261208`（APPROVED・20:30 JST）を確認してください。公開後は external_post_id と permalink も。
