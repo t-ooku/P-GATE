@@ -20,6 +20,7 @@ function item(asin, name, { price = 1980, stock = 1, status } = {}) {
   };
 }
 
+const noWait = async () => {};
 const signed = [];
 const sign = async ({ d, a, m }) => {
   signed.push({ d, a, m });
@@ -27,7 +28,7 @@ const sign = async ({ d, a, m }) => {
 };
 
 test('/picks/latest は今日（JST）のページへ 302、utm はそのまま', async () => {
-  const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/latest?utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks'), {}, { sign, now: NOW, search: async () => [] });
+  const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/latest?utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks'), {}, { sign, now: NOW, search: async () => [], rakuten: async () => [], wait: noWait });
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), '/picks/20261206?utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks');
   const bare = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks'), {}, { sign, now: NOW });
@@ -36,7 +37,7 @@ test('/picks/latest は今日（JST）のページへ 302、utm はそのまま'
 
 test('未来の日付・初回より前・形式違いは /picks/latest へ。関係ないパスは null', async () => {
   for (const path of ['/picks/20261207', '/picks/20261205', '/picks/2026120', '/picks/20261340', '/picks/abc']) {
-    const res = await handleAmazonPicksRoutes(new Request(`https://hoshilu.app${path}`), {}, { sign, now: NOW, search: async () => [] });
+    const res = await handleAmazonPicksRoutes(new Request(`https://hoshilu.app${path}`), {}, { sign, now: NOW, search: async () => [], rakuten: async () => [], wait: noWait });
     assert.equal(res.status, 302, path);
     assert.equal(res.headers.get('location'), '/picks/latest', path);
   }
@@ -53,7 +54,7 @@ test('ページ: 3 商品・PR とアソシエイト表記・価格に時刻・A
     [theme.queries[2]]: [item('B000000001', '重複'), item('B000000004', '電気ひざ掛け 充電式', { price: 4980 })]
   };
   const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/20261206'), {}, {
-    sign, now: NOW, search: async (_env, query) => byQuery[query] || []
+    sign, now: NOW, search: async (_env, query) => byQuery[query] || [], rakuten: async () => [], wait: noWait
   });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'private, no-store');
@@ -73,7 +74,7 @@ test('ページ: 3 商品・PR とアソシエイト表記・価格に時刻・A
 test('商品が取れない時（API 未設定・失敗）は Amazon の検索結果へのリンクでページを出す', async () => {
   signed.length = 0;
   const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/20261206'), {}, {
-    sign, now: NOW, search: async () => { throw new Error('AMAZON_CREATORS_SEARCH_FAILED'); }
+    sign, now: NOW, search: async () => { throw new Error('AMAZON_CREATORS_SEARCH_FAILED'); }, rakuten: async () => [], wait: noWait
   });
   assert.equal(res.status, 200);
   const html = await res.text();
@@ -123,10 +124,48 @@ test('自動 QA は表記の欠け・書かない言葉・時刻の無い価格�
 test('価格の無い商品は価格を出さず、ボタンだけ（QA も通る）', async () => {
   signed.length = 0;
   const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/20261206'), {}, {
-    sign, now: NOW, search: async (_env, query) => [item(`B${query.length}X${Math.random().toString(36).slice(2, 6)}`, `${query} 商品`, { price: 0, stock: 0, status: 'UNKNOWN' })]
+    sign, now: NOW, search: async (_env, query) => [item(`B${query.length}X${Math.random().toString(36).slice(2, 6)}`, `${query} 商品`, { price: 0, stock: 0, status: 'UNKNOWN' })], wait: noWait
   });
   const html = await res.text();
   assert.ok(!html.includes('picks-price'));
-  assert.equal((html.match(/Amazon で今の値段を見る/gu) || []).length, 3);
+  assert.equal((html.match(/Amazonで見る/gu) || []).length, 3);
+  assert.equal(amazonPicksPageQa(html).ok, true);
+});
+
+function rakutenItem(code, name, { price = 2980, image = `https://thumbnail.image.rakuten.co.jp/@0_mall/shop/cabinet/${code}.jpg?_ex=128x128` } = {}) {
+  return {
+    record_key: `RAKUTEN:${code}`, product_name: name, description: '', image_url: image,
+    offers: [{ marketplace: 'RAKUTEN_JP', product_url: `https://item.rakuten.co.jp/shop/${code}/`, price, stock_status: 'IN_STOCK' }]
+  };
+}
+
+test('Amazon が取れない時は楽天の写真と価格を大きく出す（商品名は出さない）。ボタンは楽天の商品ページ、Amazon は小さく検索', async () => {
+  signed.length = 0;
+  const waits = [];
+  const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/20261206'), {}, {
+    sign, now: NOW, search: async () => [], wait: async (ms) => { waits.push(ms); },
+    rakuten: async (_env, query) => [rakutenItem(`r${query.length}`, `【送料無料】ひみつの商品名 ${query} 2025年モデル`)]
+  });
+  const html = await res.text();
+  assert.equal(res.status, 200);
+  assert.ok(!html.includes('ひみつの商品名'));
+  assert.equal((html.match(/_ex=600x600/gu) || []).length, 3);
+  assert.equal((html.match(/楽天市場で見る/gu) || []).length, 3);
+  assert.equal((html.match(/class="picks-also"/gu) || []).length, 3);
+  assert.ok(html.includes('¥2,980'));
+  assert.ok(html.includes('このページは広告（アフィリエイト）を含みます。'));
+  assert.deepEqual(signed.filter((s) => s.m === 'RAKUTEN_JP').length, 3);
+  assert.ok(signed.filter((s) => s.m === 'AMAZON_JP').every((s) => s.d.startsWith('https://www.amazon.co.jp/s?k=')));
+  assert.deepEqual(waits, [1100, 1100]); // 楽天 API は 1 秒 1 回
+  assert.equal(amazonPicksPageQa(html).ok, true);
+});
+
+test('楽天も写真・価格が無い・在庫なし・出さない商品なら Amazon の検索ボタンだけ', async () => {
+  const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/20261206'), {}, {
+    sign, now: NOW, search: async () => [], wait: noWait,
+    rakuten: async () => [rakutenItem('a', '毛布', { image: '' }), rakutenItem('b', '毛布', { price: 0 }), rakutenItem('c', '日本酒 毛布')]
+  });
+  const html = await res.text();
+  assert.equal((html.match(/picks-card--search/gu) || []).length, 3);
   assert.equal(amazonPicksPageQa(html).ok, true);
 });

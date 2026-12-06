@@ -8,8 +8,14 @@
 // - /go の event_id は描画ごとに変わる（同じ HTML を共有するとクリックが 1 件に潰れる）ので HTML はキャッシュしない。
 //   商品の取得は amazon-creators-api.mjs の 1 時間キャッシュを使う。
 // - テーマは日付から決まる（Instagram の投稿を作る時も amazonPicksThemeFor で同じテーマを使う）。
+// - 2026-12-06 大隆さん「商品画像もないのにクリックするわけない」「商品名がわからないようにすれば良い」:
+//   Creators API が使えない間（アソシエイト未承認）は、楽天市場 API の商品の写真と価格を大きく出す（商品名は出さず、
+//   テーマの言葉だけ）。写真の商品と行き先を一致させるため、大きいボタンはその楽天の商品ページ（/go、VC で包む）。
+//   Amazon は小さい「Amazon でも探す」（/go、タグ付き）。楽天も取れない時は Amazon の検索ボタンだけ。
 
 import { searchAmazonCreators } from './amazon-creators-api.mjs';
+import { searchRakutenMarketplace } from './rakuten-marketplace-api.mjs';
+import { filterCategoryMismatches } from './knowledge-search.mjs';
 
 export const AMAZON_PICKS_FIRST_DATE = '20261206';
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -116,16 +122,56 @@ export function pickAmazonItem(items = [], usedAsins = new Set()) {
   return null;
 }
 
-export async function loadAmazonPicks(env, theme, { search = searchAmazonCreators } = {}) {
+export function pickRakutenItem(query, items = [], usedKeys = new Set()) {
+  const candidates = (() => { try { return filterCategoryMismatches(query, items); } catch { return items; } })();
+  for (const item of Array.isArray(candidates) ? candidates : []) {
+    const offer = item?.offers?.[0];
+    const key = item?.record_key || offer?.product_url;
+    if (!key || usedKeys.has(key)) continue;
+    if (!item.image_url || !offer?.product_url || !(Number(offer.price) > 0)) continue;
+    if (offer.stock_status === 'OUT_OF_STOCK') continue;
+    if (NOT_FOR_PICKS.test(`${item.product_name} ${item.description || ''}`)) continue;
+    return item;
+  }
+  return null;
+}
+
+// 楽天の写真は大きい版（?_ex=128x128 → 600x600）を使う。
+export function largeRakutenImage(url) {
+  const text = String(url || '');
+  return /thumbnail\.image\.rakuten\.co\.jp/u.test(text) ? text.replace(/\?_ex=\d+x\d+/u, '?_ex=600x600') : text;
+}
+
+const PICKS_CACHE = new Map();
+const PICKS_CACHE_MS = 60 * 60 * 1000;
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function loadAmazonPicks(env, theme, {
+  search = searchAmazonCreators,
+  rakuten = (e, q) => searchRakutenMarketplace(e, q, fetch, 'amazon-picks'),
+  wait = sleepMs
+} = {}) {
   const used = new Set();
-  // 1 つずつ順に引く（Creators API は同時に投げると 429 になりやすい。3 つ同時だと全部落ちることがあった）。
-  const results = [];
-  for (const query of theme.queries) results.push(await search(env, query).catch(() => []));
-  return theme.queries.map((query, index) => {
-    const item = pickAmazonItem(results[index], used);
-    if (item) used.add(item.asin);
-    return { query, item };
-  });
+  const usedRakuten = new Set();
+  // 1 つずつ順に引く（Creators API・楽天 API とも同時に投げると 429 になりやすい）。
+  const picks = [];
+  for (const [index, query] of theme.queries.entries()) {
+    const amazonItem = pickAmazonItem(await search(env, query).catch(() => []), used);
+    if (amazonItem) {
+      used.add(amazonItem.asin);
+      picks.push({ query, item: amazonItem, source: 'AMAZON' });
+      continue;
+    }
+    if (index > 0) await wait(1100); // 楽天 API は 1 秒 1 回
+    const rakutenItem = pickRakutenItem(query, await rakuten(env, query).catch(() => []), usedRakuten);
+    if (rakutenItem) {
+      usedRakuten.add(rakutenItem.record_key || rakutenItem.offers[0].product_url);
+      picks.push({ query, item: rakutenItem, source: 'RAKUTEN' });
+      continue;
+    }
+    picks.push({ query, item: null, source: '' });
+  }
+  return picks;
 }
 
 function esc(value) {
@@ -141,30 +187,35 @@ function compareLink(query) {
   return `/?${params.toString()}`;
 }
 
-// picks: [{ query, item, href }]（href は /go の署名済みリンク）
+// picks: [{ query, item, source, href, amazonHref }]（href・amazonHref は /go の署名済みリンク）
 export function renderAmazonPicksPage({ dateKey, theme, picks, now = new Date() }) {
   const stamp = amazonPicksPriceStamp(now);
   const canonical = `${ORIGIN}/picks/${dateKey}`;
   const title = `${theme.scene}に使える物、3 つ`;
-  const description = `PR｜Amazon で見つけた、${theme.scene}に使える物を 3 つ。価格は${stamp}。`;
-  const cards = picks.map(({ query, item, href }, index) => {
+  const description = `PR｜${theme.scene}に使える物を 3 つ。価格は${stamp}。`;
+  const link = (href, cls, text) => `<a class="${cls}" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank">${text}</a>`;
+  const cards = picks.map(({ query, item, source, href, amazonHref }, index) => {
+    const label = `<p class="picks-num">${index + 1}</p><h2>${esc(query)}</h2>`;
     if (!item) {
-      return `<li class="picks-card picks-card--search"><p class="picks-num">${index + 1}</p><h2>${esc(query)}</h2><p class="picks-note">今は商品を選べなかったので、Amazon の検索結果を開きます。</p><a class="picks-buy" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank">Amazon で「${esc(query)}」を見る</a><a class="picks-compare" href="${esc(compareLink(query))}">ホシルで他のお店とも比べる</a></li>`;
+      return `<li class="picks-card picks-card--search">${label}${link(href, 'picks-buy', `Amazon で「${esc(query)}」を見る`)}<a class="picks-compare" href="${esc(compareLink(query))}">ホシルで他のお店とも比べる</a></li>`;
     }
     const price = Number(item.offers[0].price) || 0;
-    const image = item.image_url
-      ? `<a class="picks-image" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank"><img src="${esc(item.image_url)}" alt="${esc(shortProductName(item.product_name, 60))}" loading="lazy" referrerpolicy="no-referrer"></a>`
-      : '';
-    return `<li class="picks-card"><p class="picks-num">${index + 1}</p>${image}<h2>${esc(shortProductName(item.product_name))}</h2>${price > 0 ? `<p class="picks-price">¥${price.toLocaleString('ja-JP')} <small>（${esc(stamp)}・送料は商品ページで確認）</small></p>` : ''}<a class="picks-buy" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank">Amazon で今の値段を見る</a><a class="picks-compare" href="${esc(compareLink(query))}">ホシルで他のお店とも比べる</a></li>`;
+    const shop = source === 'RAKUTEN' ? '楽天市場' : 'Amazon';
+    const imageUrl = source === 'RAKUTEN' ? largeRakutenImage(item.image_url) : item.image_url;
+    // 商品名は出さない（大隆さん 12/6）。画像の代わりの説明はテーマの言葉だけ。
+    const image = imageUrl ? link(href, 'picks-image', `<img src="${esc(imageUrl)}" alt="${esc(query)}" loading="lazy" referrerpolicy="no-referrer">`) : '';
+    const priceLine = price > 0 ? `<p class="picks-price">¥${price.toLocaleString('ja-JP')} <small>（${esc(shop)}・${esc(stamp)}・送料は商品ページで確認）</small></p>` : '';
+    const amazonAlso = source === 'RAKUTEN' && amazonHref ? link(amazonHref, 'picks-also', `Amazon でも「${esc(query)}」を探す`) : '';
+    return `<li class="picks-card">${label}${image}${priceLine}${link(href, 'picks-buy', `${esc(shop)}で見る`)}${amazonAlso}<a class="picks-compare" href="${esc(compareLink(query))}">ホシルで他のお店とも比べる</a></li>`;
   }).join('');
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} | HOSHILU</title><meta name="description" content="${esc(description)}"><meta name="robots" content="index,follow">
 <link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="HOSHILU"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${ORIGIN}/og-hoshilu.png">
-<link rel="stylesheet" href="/seo-article.css"><link rel="stylesheet" href="/amazon-picks.css"></head>
+<link rel="stylesheet" href="/seo-article.css"><link rel="stylesheet" href="/amazon-picks.css?v=2"></head>
 <body class="picks-page"><header class="seo-header"><a href="/" aria-label="HOSHILUホーム">HOSHILU <small>ホシル</small></a></header>
-<main class="seo-shell"><p class="picks-pr"><span class="picks-pr-label">PR</span>${AMAZON_ASSOCIATE_NOTE}</p>
-<h1>${esc(theme.scene)}に使える物、3 つ</h1><p class="picks-lead">Amazon で見つけた物です。価格は${esc(stamp)}の Amazon の表示で、変わることがあります。</p>
+<main class="seo-shell"><p class="picks-pr"><span class="picks-pr-label">PR</span>このページは広告（アフィリエイト）を含みます。${AMAZON_ASSOCIATE_NOTE}</p>
+<h1>${esc(theme.scene)}に使える物、3 つ</h1><p class="picks-lead">価格は${esc(stamp)}の各お店の表示で、変わることがあります。</p>
 <ol class="picks-list">${cards}</ol>
 <p class="picks-pr picks-pr--bottom">${AMAZON_ASSOCIATE_NOTE}</p>
 <p class="picks-more"><a href="/media">ホシルの買い物ノート</a>・<a href="/">ホシルでまとめて探す</a></p></main>
@@ -186,7 +237,7 @@ export function amazonPicksPageQa(html) {
 
 // GET /picks・/picks/latest → /picks/<今日（JST）>（クエリ＝utm はそのまま）。
 // GET /picks/<YYYYMMDD>（初回〜今日）→ ページ。範囲外・形式違いは /picks/latest へ。
-export async function handleAmazonPicksRoutes(request, env, { sign, now = new Date(), search, headers = {} } = {}) {
+export async function handleAmazonPicksRoutes(request, env, { sign, now = new Date(), search, rakuten, wait, headers = {} } = {}) {
   if (!['GET', 'HEAD'].includes(request.method)) return null;
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/u, '');
@@ -202,16 +253,21 @@ export async function handleAmazonPicksRoutes(request, env, { sign, now = new Da
     return new Response(null, { status: 302, headers: { location: `/picks/latest${url.search}`, 'cache-control': 'no-store' } });
   }
   const theme = amazonPicksThemeFor(rest);
-  const loaded = await loadAmazonPicks(env, theme, search ? { search } : {});
-  const picks = await Promise.all(loaded.map(async ({ query, item }) => ({
-    query,
-    item,
-    href: await sign({
-      d: item ? item.offers[0].product_url : amazonSearchUrl(query),
-      a: item ? item.asin : '',
-      m: 'AMAZON_JP'
-    })
-  })));
+  // 選んだ商品は 1 時間だけ覚える（楽天 API は 1 秒 1 回で、毎回 3 つ引くと表示に数秒かかるため）。/go のリンクは毎回作る。
+  const cached = PICKS_CACHE.get(rest);
+  let loaded = cached && now.getTime() - cached.at < PICKS_CACHE_MS ? cached.loaded : null;
+  if (!loaded) {
+    loaded = await loadAmazonPicks(env, theme, { ...(search ? { search } : {}), ...(rakuten ? { rakuten } : {}), ...(wait ? { wait } : {}) });
+    if (!search && !rakuten && loaded.some((pick) => pick.item)) PICKS_CACHE.set(rest, { at: now.getTime(), loaded });
+  }
+  const picks = await Promise.all(loaded.map(async ({ query, item, source }) => {
+    const amazonSearch = () => sign({ d: amazonSearchUrl(query), a: '', m: 'AMAZON_JP' });
+    if (!item) return { query, item, source, href: await amazonSearch() };
+    if (source === 'RAKUTEN') {
+      return { query, item, source, href: await sign({ d: item.offers[0].product_url, a: '', m: 'RAKUTEN_JP' }), amazonHref: await amazonSearch() };
+    }
+    return { query, item, source, href: await sign({ d: item.offers[0].product_url, a: item.asin, m: 'AMAZON_JP' }) };
+  }));
   const html = renderAmazonPicksPage({ dateKey: rest, theme, picks, now });
   return new Response(request.method === 'HEAD' ? null : html, {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', ...headers }
