@@ -12,11 +12,11 @@ import {
 
 const NOW = new Date('2026-12-06T00:15:00Z'); // 12/6 09:15 JST
 
-function item(asin, name, { price = 1980, stock = 1 } = {}) {
+function item(asin, name, { price = 1980, stock = 1, status } = {}) {
   return {
     asin, product_name: name, description: '', stock,
     image_url: `https://m.media-amazon.com/images/I/${asin}.jpg`,
-    offers: [{ marketplace: 'AMAZON_JP', product_url: `https://www.amazon.co.jp/dp/${asin}`, price }]
+    offers: [{ marketplace: 'AMAZON_JP', product_url: `https://www.amazon.co.jp/dp/${asin}`, price, stock_status: status || (stock ? 'IN_STOCK' : 'OUT_OF_STOCK') }]
   };
 }
 
@@ -86,7 +86,9 @@ test('商品が取れない時（API 未設定・失敗）は Amazon の検索�
 test('出さない商品（酒・サプリ・医薬品など）と、書かない言葉の残る商品名は選ばない', () => {
   assert.equal(pickAmazonItem([item('B1', 'ビタミン サプリメント'), item('B2', '日本酒 ギフト'), item('B3', '第2類医薬品 かぜ薬')]), null);
   assert.equal(pickAmazonItem([item('B4', 'No.1 加湿器')]), null);
-  assert.equal(pickAmazonItem([item('B5', '加湿器', { price: 0 })]), null);
+  // 在庫が分からない（UNKNOWN）・価格が無い商品は出す（本番の API は在庫を返さないことが多い）。在庫なしは出さない。
+  assert.equal(pickAmazonItem([item('B5', '加湿器', { price: 0, stock: 0, status: 'UNKNOWN' })]).asin, 'B5');
+  assert.equal(pickAmazonItem([item('B7', '加湿器', { stock: 0 })]), null);
   assert.equal(pickAmazonItem([item('B6', '【送料無料】加湿器')]).asin, 'B6');
   assert.equal(shortProductName('【楽天1位】 加湿器  小型'), '加湿器 小型');
   assert.equal(shortProductName('あ'.repeat(60)).length, 48);
@@ -116,4 +118,15 @@ test('自動 QA は表記の欠け・書かない言葉・時刻の無い価格�
   assert.deepEqual(amazonPicksPageQa(`${ok}最安`).reasons, ['BANNED_WORD']);
   assert.deepEqual(amazonPicksPageQa(ok.replace('12/6 09:15 時点', '')).reasons, ['PRICE_WITHOUT_TIME']);
   assert.deepEqual(amazonPicksPageQa(ok.replace('https://hoshilu.app/go?token=a', 'https://www.amazon.co.jp/dp/X')).reasons, ['BUY_LINK_INVALID']);
+});
+
+test('価格の無い商品は価格を出さず、ボタンだけ（QA も通る）', async () => {
+  signed.length = 0;
+  const res = await handleAmazonPicksRoutes(new Request('https://hoshilu.app/picks/20261206'), {}, {
+    sign, now: NOW, search: async (_env, query) => [item(`B${query.length}X${Math.random().toString(36).slice(2, 6)}`, `${query} 商品`, { price: 0, stock: 0, status: 'UNKNOWN' })]
+  });
+  const html = await res.text();
+  assert.ok(!html.includes('picks-price'));
+  assert.equal((html.match(/Amazon で今の値段を見る/gu) || []).length, 3);
+  assert.equal(amazonPicksPageQa(html).ok, true);
 });

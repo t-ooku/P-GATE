@@ -102,13 +102,13 @@ export function shortProductName(name, max = 48) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-// API の結果から 1 つ選ぶ: 在庫あり・価格あり・出さない商品でない・同じ ASIN を使っていない。
+// API の結果から 1 つ選ぶ: 在庫なしでない・出さない商品でない・同じ ASIN を使っていない（価格が無ければ価格を出さず「今の値段を見る」だけ）。
 export function pickAmazonItem(items = [], usedAsins = new Set()) {
   for (const item of Array.isArray(items) ? items : []) {
     const offer = item?.offers?.[0];
     if (!item?.asin || usedAsins.has(item.asin)) continue;
-    if (Number(item.stock) !== 1) continue;
-    if (!offer?.product_url || !(Number(offer.price) > 0)) continue;
+    // 在庫は「在庫なし」と分かる物だけ外す（API が在庫を返さない＝UNKNOWN の商品が多く、全部外すと 1 つも出なかった。12/6 本番）。
+    if (!offer?.product_url || offer.stock_status === 'OUT_OF_STOCK') continue;
     if (NOT_FOR_PICKS.test(`${item.product_name} ${item.description || ''}`)) continue;
     if (AMAZON_PICKS_PAGE_BANNED.test(shortProductName(item.product_name))) continue;
     return item;
@@ -118,7 +118,9 @@ export function pickAmazonItem(items = [], usedAsins = new Set()) {
 
 export async function loadAmazonPicks(env, theme, { search = searchAmazonCreators } = {}) {
   const used = new Set();
-  const results = await Promise.all(theme.queries.map((query) => search(env, query).catch(() => [])));
+  // 1 つずつ順に引く（Creators API は同時に投げると 429 になりやすい。3 つ同時だと全部落ちることがあった）。
+  const results = [];
+  for (const query of theme.queries) results.push(await search(env, query).catch(() => []));
   return theme.queries.map((query, index) => {
     const item = pickAmazonItem(results[index], used);
     if (item) used.add(item.asin);
@@ -149,11 +151,11 @@ export function renderAmazonPicksPage({ dateKey, theme, picks, now = new Date() 
     if (!item) {
       return `<li class="picks-card picks-card--search"><p class="picks-num">${index + 1}</p><h2>${esc(query)}</h2><p class="picks-note">今は商品を選べなかったので、Amazon の検索結果を開きます。</p><a class="picks-buy" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank">Amazon で「${esc(query)}」を見る</a><a class="picks-compare" href="${esc(compareLink(query))}">ホシルで他のお店とも比べる</a></li>`;
     }
-    const price = Number(item.offers[0].price);
+    const price = Number(item.offers[0].price) || 0;
     const image = item.image_url
       ? `<a class="picks-image" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank"><img src="${esc(item.image_url)}" alt="${esc(shortProductName(item.product_name, 60))}" loading="lazy" referrerpolicy="no-referrer"></a>`
       : '';
-    return `<li class="picks-card"><p class="picks-num">${index + 1}</p>${image}<h2>${esc(shortProductName(item.product_name))}</h2><p class="picks-price">¥${price.toLocaleString('ja-JP')} <small>（${esc(stamp)}・送料は商品ページで確認）</small></p><a class="picks-buy" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank">Amazon で今の値段を見る</a><a class="picks-compare" href="${esc(compareLink(query))}">ホシルで他のお店とも比べる</a></li>`;
+    return `<li class="picks-card"><p class="picks-num">${index + 1}</p>${image}<h2>${esc(shortProductName(item.product_name))}</h2>${price > 0 ? `<p class="picks-price">¥${price.toLocaleString('ja-JP')} <small>（${esc(stamp)}・送料は商品ページで確認）</small></p>` : ''}<a class="picks-buy" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank">Amazon で今の値段を見る</a><a class="picks-compare" href="${esc(compareLink(query))}">ホシルで他のお店とも比べる</a></li>`;
   }).join('');
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
