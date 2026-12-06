@@ -98,6 +98,8 @@ function youthSearchHashtags(value, platform, contentId = '') {
   // 「横断していないモール名は書かない」決まりに反する（プライム感謝祭は Amazon だけの話）。
   // 内容ごとに合う札だけを付ける。メガ割は Qoo10 のセールなので #Qoo10 は正しい。
   const promoId = String(contentId || '');
+  // 2026-12-06 Amazon 紹介（PR）: モール名の札（#Qoo10 #SHEIN）や「購入品紹介」（買った体験に見える）を付けない。札は本文の 4 個＋#PR で 5 個まで。
+  if (/^amazon-picks-/u.test(promoId)) return ['#PR'];
   if (/^prime-/u.test(promoId)) return platform === 'X' ? ['#プライム感謝祭', '#HOSHILU'] : ['#HOSHILU', '#プライム感謝祭', '#Amazonセール', '#セール情報'];
   if (/^mega-/u.test(promoId)) return platform === 'X' ? ['#メガ割', '#Qoo10'] : ['#HOSHILU', '#メガ割', '#Qoo10', '#韓国コスメ'];
   if (/^usual-/u.test(promoId)) return platform === 'X' ? ['#いつものホシル', '#HOSHILU'] : ['#HOSHILU', '#いつものホシル', '#日用品', '#買い忘れ防止'];

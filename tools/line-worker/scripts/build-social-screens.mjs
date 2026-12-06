@@ -18,6 +18,7 @@ import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { buildDropsV4Set, dropsV4Enabled } from './social-drops-v4.mjs';
+import { buildAmazonPicksCards } from './social-amazon-picks.mjs';
 
 let outDir = '';
 let BASE = 'https://hoshilu.app';
@@ -684,6 +685,16 @@ async function main() {
   await blockAffiliateTracking(mobile);
   const composer = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
   await mkdir(outDir, { recursive: true });
+  // 2026-12-06 Amazon 紹介（Instagram 火・木・金・日 20:30）の画像。文字だけで本番の画面を使わないので、先の投稿日の分もここで作る。
+  // 失敗しても日々の撮影は止めない（その日の Amazon 紹介は積まれないだけ）。SOCIAL_AMAZON_PICKS_CARDS=0 で止まる。
+  if (process.env.SOCIAL_AMAZON_PICKS_CARDS !== '0') {
+    try {
+      const picks = await buildAmazonPicksCards({ composer, screensDir: path.dirname(path.resolve(outDir)) });
+      console.log(`amazon-picks: built=${picks.built.join(',') || '-'} removed=${picks.removed}`);
+    } catch (error) {
+      console.log(`amazon-picks skipped: ${String(error?.message || error).split('\n')[0].slice(0, 200)}`);
+    }
+  }
   const sets = {};
   const failures = {};
   for (const [setId, slides] of Object.entries(SCREEN_SETS)) {
