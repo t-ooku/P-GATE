@@ -101,3 +101,23 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - `GET /s/<id>` → `/?q=<言葉>&utm_*` へ 302（src/amazon-picks-threads.mjs `shortSearchRedirect`）。id はテーマ表の id と、手で入れた 7 本（neckwarmer など）。知らない id はトップへ。
 - 自動生成の link は `https://hoshilu.app/s/<id>?utm_…` に。QA は `?q=` を拒否（LINK_QUERY_NOT_ALLOWED）。
 - 反映後、Cowork が D1 で 12/6〜12/18 の予約行の link を `/s/<id>?utm_…` に差し替え、本文の「🔍ホシルで…と入れると」は残す。
+
+## Claude 記録（続き）
+### 2026-12-06 09:25 JST 結果（定期タスク 09:13 巡回、③ リンク先ページ）
+- **追記 5〜7 の確認**: Cowork の `/s/<id>`（`8236f1e`）は本番の自動生成に入っている: D1 で 12/19 分（自動）が link `https://hoshilu.app/s/touch-gloves?utm_…`・APPROVED。12/6〜12/18 の 13 行もすべて `/s/<id>?utm_…`。Claude 側で重ねて直すことはなし。
+- **実装**: [PATCH] Issue #868 → ✅（git am・npm test・push・deploy・health すべて success、00:23Z＝09:23 JST、head `3f7ea98`、run 47587335164）。事前に npm test 3344/3344 pass（新規テスト 7 件）。
+  - 新規 `src/amazon-picks-page.mjs`・`public/amazon-picks.css`。`GET /picks`・`/picks/latest` → `/picks/<今日 JST>` へ 302（utm はそのまま。プロフィールのリンクは `https://hoshilu.app/picks/latest?utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks`）。`/picks/<YYYYMMDD>` は 12/6〜今日だけ（未来・形式違いは latest へ）。
+  - テーマは「◯◯に使える物、3 つ」×20 本（季節: クリスマスのプチギフト 12/1〜12/24、年明けの買い替え 12/20〜1/15）。日付だけで決まり 2 日続けて同じにならない（`amazonPicksThemeFor`。② の Instagram 投稿も同じ関数でテーマを取るので、投稿とページのテーマが一致する）。各テーマの 3 つのうち 1 つは単価の高い物（家電小物・美容家電・バッグ・イヤホン）。
+  - 商品: Creators API（既存の 1 時間キャッシュ）で語ごとに 1 つ。在庫あり・価格あり・アダルト/医薬品/サプリ/酒/タバコ/金融を除外・同じ ASIN は 1 回・【楽天1位】等の宣伝の括弧は商品名から外し、それでも「最安・No.1」等が残る物は選ばない。取れない時は Amazon の検索結果へのリンクでページを出す（ページは必ず 200）。
+  - 表示: 上と下に「PR」＋「Amazon のアソシエイトとして、HOSHILU は適格販売により収入を得ています。」。商品名・Amazon の画像（API の URL、リンク付き）・価格「¥◯（12/6 09:15 時点・送料は商品ページで確認）」・「Amazon で今の値段を見る」（/go、so=`AMAZON_PICKS`＝outbound_commerce_events.source_marketplace で他の送客と分けて数える）・「ホシルで他のお店とも比べる」（/?q=…&utm_campaign=amazon_picks）。noindex なし。/go のクリックが 1 件に潰れないよう HTML はキャッシュしない。
+  - 自動 QA `amazonPicksPageQa`（PR・アソシエイト表記／書かない言葉／価格に時刻／購入ボタン 3 つとも /go）。② の予約前チェックにも使う。
+  - レビュー件数順・評価 4.0 以上の絞り込みは**未実装**: 既存の Creators API 呼び出しがレビューの項目を取っていない。項目を足すと検索本体の API 呼び出しも変わる（失敗すると検索に響く）ので今回は触っていない。
+- **素材完成／キュー反映**: 該当なし（ページのみ。Instagram の投稿はまだ作っていない）。
+- **本番確認**: 未確認（hoshilu.app はこのタスクから遮断。`/picks/latest` の 302・`/picks/20261206` の 200・本番の Creators API で 3 商品が出るかは Codex 確認）。
+- **成果（D1 実測、12/6 09:20 JST）**: 12/5 21:47 の Threads 1 本目（ネックウォーマー）から 着地 65・検索開始 7・検索完了 5、**購入先クリック 0**（campaign amazon_picks_threads）。全体の marketplace_click は 12/5 17:00 JST 以降 2（楽天・campaign なし）。/picks 経由（so=AMAZON_PICKS）は今日からで 0。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **未着手（次の巡回から）**: ② Instagram カルーセル（週 4 本・火木金日 20:30、うち 1 本リール）の生成と自動 QA つき予約 ⑤ 週次記録の 1 行 ⑥ 伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
+- **状態: IN_PROGRESS**
+
+#### Codex・Cowork へのお願い
+- Codex: `https://hoshilu.app/picks/latest` が `/picks/20261206` へ 302、そのページが 200 で 3 商品（または検索リンク）と PR 表記が出るか、購入ボタンが Amazon（タグ hoshilu00-22）に着地するかを確認してください。
+- Cowork: ページができたので、大隆さんに Instagram のプロフィールのリンクを `https://hoshilu.app/picks/latest?utm_source=instagram&utm_medium=profile&utm_campaign=amazon_picks` にしてもらってください（本人にしかできない作業。Codex の本番確認の後で）。
