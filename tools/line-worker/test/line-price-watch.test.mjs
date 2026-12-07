@@ -56,7 +56,7 @@ test('入口: 記録のある商品だけ、LINE を「見張る：番号」入�
   const page = await response.text();
   assert.match(page, /LINE が開いたら『送信』を押すと見張りが始まります（友だち追加がまだなら追加も）/u);
   assert.match(page, /<a class="line-watch-open" id="lineWatchOpen" href="\/line\/watch\/open\?key=RAKUTEN%3Ashop%3Aitem-1" rel="nofollow">LINE を開く<\/a>/u);
-  assert.match(page, /<script type="module" src="\/line-watch\.mjs\?v=2"><\/script>/u);
+  assert.match(page, /<script type="module" src="\/line-watch\.mjs\?v=3"><\/script>/u);
   assert.doesNotMatch(page, /買い時|底値/u);
   const code = await watchCode(KEY);
   assert.match(code, /^[0-9a-f]{10}$/u);
@@ -232,8 +232,8 @@ test('LIFF: LIFF ID があれば /line/watch/open から LIFF へ。無ければ
   const page = await (await handleLineWatchStart(new Request(`https://hoshilu.app/line/watch?key=${encodeURIComponent(KEY)}&from=drops`), liffEnv, { fetchImpl, now: NOW })).text();
   assert.match(page, /LINE が開くと、そのまま見張りが始まります（送信はいりません）/u);
   const opened = await handleLineWatchOpen(new Request(`https://hoshilu.app/line/watch/open?key=${encodeURIComponent(KEY)}&from=drops`), liffEnv, { fetchImpl, now: NOW });
-  assert.equal(opened.headers.get('location'), `https://liff.line.me/${LIFF_ID}?key=RAKUTEN%3Ashop%3Aitem-1&from=drops`);
-  assert.equal(liffWatchUrl(LIFF_ID, { recordKey: KEY, from: 'x', sessionId: 'bad' }), `https://liff.line.me/${LIFF_ID}?key=RAKUTEN%3Ashop%3Aitem-1`);
+  assert.equal(opened.headers.get('location'), `https://line.me/R/app/${LIFF_ID}?key=RAKUTEN%3Ashop%3Aitem-1&from=drops`);
+  assert.equal(liffWatchUrl(LIFF_ID, { recordKey: KEY, from: 'x', sessionId: 'bad' }), `https://line.me/R/app/${LIFF_ID}?key=RAKUTEN%3Ashop%3Aitem-1`);
   // LIFF で失敗した時の戻り道（via=message）は oaMessage
   const back = await handleLineWatchOpen(new Request(`https://hoshilu.app/line/watch/open?key=${encodeURIComponent(KEY)}&via=message`), liffEnv, { fetchImpl, now: NOW });
   assert.match(back.headers.get('location'), /^https:\/\/line\.me\/R\/oaMessage\//u);
@@ -257,7 +257,7 @@ test('LIFF のページ: key のある表示だけ line_watch_liff_opened に数
   const page = await response.text();
   assert.match(page, new RegExp(`data-liff-id="${LIFF_ID}"`, 'u'));
   assert.match(page, /<script charset="utf-8" src="https:\/\/static\.line-scdn\.net\/liff\/edge\/2\/sdk\.js"><\/script>/u);
-  assert.match(page, /<script type="module" src="\/line-liff-watch\.mjs\?v=1"><\/script>/u);
+  assert.match(page, /<script type="module" src="\/line-liff-watch\.mjs\?v=2"><\/script>/u);
   assert.match(page, /href="\/line\/watch\/open\?key=RAKUTEN%3Ashop%3Aitem-1&amp;from=product&amp;s=[0-9a-f]+&amp;via=message"/u);
   assert.doesNotMatch(page, /買い時|底値/u);
   await handleLiffWatchPage(new Request(`https://hoshilu.app/line/liff-watch?liff.state=${encodeURIComponent(`?key=${KEY}`)}`), liffEnv, { now: NOW });
@@ -326,4 +326,17 @@ test('LIFF の開始: 検証できないトークン・別のチャネル・別�
   const limit = await (await handleLiffWatchStart(startRequest({ idToken: 'h.p.s', key: KEY }), liffEnv, { fetchImpl: lineApi().fetchImpl, now: NOW })).json();
   assert.equal(limit.status, 'limit');
   assert.equal(database.prepare("SELECT COUNT(*) n FROM growth_events WHERE event_type='line_watch_started'").get().n, 0);
+});
+
+test('LIFF: LINE の外のブラウザ用に、LIFF のページへ「LINE アプリで開く」と「送信して始める」を持たせる（2026-12-07）', async () => {
+  const { observe, env } = setup();
+  observe(KEY, '2026-11-07', 4980);
+  const liffEnv = { ...env, LINE_LIFF_WATCH_ID: LIFF_ID };
+  const page = await (await handleLiffWatchPage(new Request(`https://hoshilu.app/line/liff-watch?key=${encodeURIComponent(KEY)}&from=drops`), liffEnv, { now: NOW })).text();
+  assert.match(page, new RegExp(`data-app="https://line\\.me/R/app/${LIFF_ID}\\?key=RAKUTEN%3Ashop%3Aitem-1&amp;from=drops"`, 'u'));
+  assert.match(page, /id="liffWatchApp"[^>]*hidden>LINE アプリで開く</u);
+  assert.match(page, /id="liffWatchFallback"[^>]*hidden>LINE で『送信』して始める</u);
+  const fetchImpl = async () => new Response(JSON.stringify({ basicId: '@hoshilu' }), { status: 200 });
+  const step = await (await handleLineWatchStart(new Request(`https://hoshilu.app/line/watch?key=${encodeURIComponent(KEY)}&from=drops`), liffEnv, { fetchImpl, now: NOW })).text();
+  assert.match(step, /id="lineWatchFallback" href="\/line\/watch\/open\?[^"]*&amp;via=message"[^>]*hidden>LINE で『送信』して始める</u);
 });

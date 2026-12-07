@@ -71,7 +71,7 @@ test('/product は noindex の HTML、/api/product は不正キーを 400 にす
   assert.equal(page.headers.get('x-robots-tag'), 'noindex');
   const html = await page.text();
   assert.match(html, /data-key="RAKUTEN:shop-a:item-1"/u);
-  assert.match(html, /product-detail\.mjs\?v=6/u);
+  assert.match(html, /product-detail\.mjs\?v=7/u);
   const bad = await handleProductDetailRoutes(new Request('https://hoshilu.app/api/product?key=AMAZON:B000'), rakutenEnv, {}, {});
   assert.equal(bad.status, 400);
   assert.equal((await handleProductDetailRoutes(new Request('https://hoshilu.app/product'), rakutenEnv, {}, {})).status, 404);
@@ -148,7 +148,7 @@ test('記録 14 日以上の商品ページは index・本文つき（D1 だけ�
   assert.match(html, /"@type":"Product"[\s\S]*"price":"2480","priceCurrency":"JPY"/u);
   assert.doesNotMatch(html, /今が底値|買い時|必ず/u);
   for (const marker of ['product-head', 'product-now', 'product-history', 'product-offers']) assert.ok(html.includes(`class="${marker}"`), marker);
-  assert.match(html, /product-detail\.mjs\?v=6/u, '開いたあとは最新の価格に差し替える');
+  assert.match(html, /product-detail\.mjs\?v=7/u, '開いたあとは最新の価格に差し替える');
   // 2026-11-22 大隆さん「ok」: 記録が直近にある商品は、グラフのすぐ下に LINE の値下がり見張り（入口 from=product）
   assert.match(html, /<svg class="product-chart"[\s\S]*?<\/svg><p class="product-line-watch-row"><a class="product-line-watch" href="\/line\/watch\?key=RAKUTEN%3Ashop-a%3Aitem-1&amp;from=product" rel="nofollow">この値段より下がったらLINEで知らせる<\/a><\/p><\/section>/u);
   // 記録が古い（最後の記録が 3 日より前）商品には出さない
@@ -278,4 +278,22 @@ test('開いたあとの商品ページ: line_watch の時だけグラフの下�
   assert.match(client, /new URLSearchParams\(\{ key, from: 'product' \}\)/u);
   assert.ok(client.indexOf('const svg = chart(history.series)') < client.indexOf('if (data.line_watch)'), 'グラフの後に置く');
   assert.ok(client.indexOf('if (data.line_watch)') < client.indexOf('// 5・6 購入先と購入ボタン'), '購入先より前（価格グラフのすぐ下）');
+});
+
+test('最初の画面に販売先のボタンを横並び（1 販売先 1 つ・最大 3 つ・在庫未確認は「今の値段を見る」）2026-12-07', () => {
+  const ui = read('public/product-detail.mjs');
+  const source = ui.match(/export function quickBuyOffers\(offers = \[\]\) \{[\s\S]*?\n\}\n/u)?.[0];
+  assert.ok(source, 'quickBuyOffers がある');
+  const quickBuyOffers = new Function(`${source.replace('export ', '')}; return quickBuyOffers;`)();
+  const offer = (marketplace, label, stock, url = `https://example.test/${marketplace}`) => ({ marketplace, marketplace_label: label, stock_status: stock, tracking_url: url });
+  const picked = quickBuyOffers([
+    offer('RAKUTEN_JP', '楽天', 'IN_STOCK'), offer('RAKUTEN_JP', '楽天', 'IN_STOCK'), offer('AMAZON_JP', 'Amazon', 'UNKNOWN'),
+    offer('YAHOO_JP', 'Yahoo!ショッピング', 'IN_STOCK', ''), offer('QOO10_JP', 'Qoo10', 'OUT_OF_STOCK'), offer('ZOZOTOWN_JP', 'ZOZOTOWN', 'IN_STOCK')
+  ]);
+  assert.deepEqual(picked.map((p) => p.label), ['楽天で見る', 'Amazonで今の値段を見る', 'Qoo10で今の値段を見る']);
+  assert.deepEqual(quickBuyOffers([]), []);
+  // 「今いくら？」の中（価格グラフより前）に置き、上のボタン経由を分けて数える。最安・底値は言わない。
+  assert.ok(ui.indexOf('now.append(quick)') < ui.indexOf("el('section', 'product-history')"));
+  assert.match(ui, /content: 'product_detail_top'/u);
+  for (const banned of ['最安で買う', '底値', '今が買い時']) assert.ok(!source.includes(banned), banned);
 });

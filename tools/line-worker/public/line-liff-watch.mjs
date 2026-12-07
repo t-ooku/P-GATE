@@ -25,7 +25,18 @@ async function main() {
   const query = params();
   const key = query.get('key') || '';
   if (!key) return; // liff.state の段階。liff.init が key 付きの URL へ移す
-  if (!window.liff.isLoggedIn()) { window.liff.login({ redirectUri: location.href }); return; }
+  if (!window.liff.isLoggedIn()) {
+    // 2026-12-07 指示書 2026-12-07-cowork-weekly-product-page-and-line.md（Do 2）: LINE の外のブラウザでは、
+    // LINE のログイン画面（メール・パスワード）に送らず、LINE アプリで開くボタンと今の「送信して始める」を出す。
+    if (!window.liff.isInClient()) {
+      $('liffWatchTitle').textContent = 'LINE アプリで開くと、そのまま見張りが始まります';
+      if (root?.dataset.app) show('liffWatchApp');
+      show('liffWatchFallback');
+      return;
+    }
+    window.liff.login({ redirectUri: location.href });
+    return;
+  }
   const idToken = window.liff.getIDToken();
   if (!idToken) return fallback('LINE のログインを確かめられませんでした');
   const response = await fetch('/line/liff-watch/start', {

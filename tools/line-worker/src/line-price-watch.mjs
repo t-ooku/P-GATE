@@ -161,9 +161,10 @@ export function renderLineWatchPage({ recordKey, productName = '', from = '', se
 ${name ? `<p class="line-watch-product">${esc(name)}</p>` : ''}
 <p class="line-watch-note">ホシルの記録で、この値段より下がったら LINE でお知らせします。LINE を開いています…（開かない時は下のボタン）</p>
 <a class="line-watch-open" id="lineWatchOpen" href="${esc(open)}" rel="nofollow">LINE を開く</a>
+<a class="line-watch-open line-watch-fallback" id="lineWatchFallback" href="${esc(`${open}&via=message`)}" rel="nofollow" hidden>LINE で『送信』して始める</a>
 <a class="line-watch-back" href="/product?key=${esc(encodeURIComponent(recordKey))}" rel="nofollow">商品ページに戻る</a>
 </main>
-<script type="module" src="/line-watch.mjs?v=2"></script>
+<script type="module" src="/line-watch.mjs?v=3"></script>
 </body></html>`;
 }
 
@@ -222,11 +223,16 @@ export function liffChannelId(env = {}) {
   const match = liffWatchId(env).match(LIFF_ID_PATTERN);
   return match ? match[1] : '';
 }
+// 2026-12-07 指示書 docs/handoff/claude-inbox/2026-12-07-cowork-weekly-product-page-and-line.md（Do 2）:
+// 7 日で line_opened 35 → liff_opened 4。liff.line.me は LINE の外（Safari・Instagram/Threads のアプリ内ブラウザ）で開くと
+// そのブラウザの中で LIFF を開き、LINE のログイン画面（メール・パスワード）で止まる（LIFF の仕様）。
+// LINE アプリを直接開く line.me/R/app/<LIFF ID> に切り替える（LINE の中で開けばログインはいらない）。
+// ブラウザで開いてしまった時は、LIFF のページがログインを求めず「LINE アプリで開く」と今の「LINE で『送信』して始める」を出す。
 export function liffWatchUrl(liffId, { recordKey, from = '', sessionId = '' }) {
   const params = new URLSearchParams({ key: recordKey });
   if (watchEntry(from)) params.set('from', watchEntry(from));
   if (watchSessionId(sessionId)) params.set('s', watchSessionId(sessionId));
-  return `https://liff.line.me/${liffId}?${params.toString()}`;
+  return `https://line.me/R/app/${liffId}?${params.toString()}`;
 }
 
 const LIFF_PAGE_HEADERS = Object.freeze({
@@ -237,18 +243,20 @@ const LIFF_PAGE_HEADERS = Object.freeze({
 export function renderLiffWatchPage({ liffId, recordKey = '', from = '', sessionId = '' }) {
   const fallback = recordKey ? `${lineWatchOpenPath({ recordKey, from, sessionId })}&via=message` : '/media/price-drops';
   const back = recordKey ? `/product?key=${encodeURIComponent(recordKey)}` : '/media/price-drops';
+  const app = recordKey ? liffWatchUrl(liffId, { recordKey, from, sessionId }) : '';
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/line-watch.css?v=2"><link rel="icon" href="/icons/icon.svg"><title>見張りを始める｜ホシル</title></head><body>
-<main class="line-watch-step" id="liffWatch" data-liff-id="${esc(liffId)}" data-fallback="${esc(fallback)}">
+<main class="line-watch-step" id="liffWatch" data-liff-id="${esc(liffId)}" data-fallback="${esc(fallback)}" data-app="${esc(app)}">
 <p class="line-watch-brand">HOSHILU</p>
 <h1 class="line-watch-title" id="liffWatchTitle">見張りを始めています…</h1>
 <p class="line-watch-product" id="liffWatchProduct" hidden></p>
 <p class="line-watch-note" id="liffWatchNote">ホシルの記録で、今の値段より下がったら LINE でお知らせします。</p>
 <a class="line-watch-open" id="liffWatchFriend" href="#" rel="nofollow" hidden>友だち追加する</a>
+<a class="line-watch-open" id="liffWatchApp" href="${esc(app || fallback)}" rel="nofollow" hidden>LINE アプリで開く</a>
 <a class="line-watch-open line-watch-fallback" id="liffWatchFallback" href="${esc(fallback)}" rel="nofollow" hidden>LINE で『送信』して始める</a>
 <a class="line-watch-back" id="liffWatchBack" href="${esc(back)}" rel="nofollow">商品ページを見る</a>
 </main>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script type="module" src="/line-liff-watch.mjs?v=1"></script>
+<script type="module" src="/line-liff-watch.mjs?v=2"></script>
 </body></html>`;
 }
 

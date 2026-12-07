@@ -119,6 +119,32 @@ function chart(series) {
   return svg;
 }
 
+export function quickBuyOffers(offers = []) {
+  const seen = new Set();
+  const picked = [];
+  for (const offer of offers) {
+    if (!offer?.tracking_url || !offer.marketplace || seen.has(offer.marketplace)) continue;
+    seen.add(offer.marketplace);
+    picked.push({ offer, label: offer.stock_status === 'IN_STOCK' ? `${offer.marketplace_label}で見る` : `${offer.marketplace_label}で今の値段を見る` });
+    if (picked.length >= 3) break;
+  }
+  return picked;
+}
+
+function quickBuyRow(offers) {
+  const picked = quickBuyOffers(offers);
+  if (!picked.length) return null;
+  const row = el('p', 'product-quick-buy');
+  for (const { offer, label } of picked) {
+    const a = el('a', 'product-buy', label);
+    a.href = offer.tracking_url; a.target = '_blank'; a.rel = 'noopener noreferrer sponsored';
+    // 上のボタン経由を下の表と分けて数える（marketplace_click の content=product_detail_top）。
+    a.addEventListener('click', () => send('marketplace_click', { marketplace: offer.marketplace, content: 'product_detail_top' }));
+    row.append(a);
+  }
+  return row;
+}
+
 function render(data) {
   root.replaceChildren();
   const product = data.product;
@@ -150,6 +176,12 @@ function render(data) {
   } else {
     now.append(el('p', 'product-now-missing', data.current?.status === 'API_FAILURE' ? '販売先の価格をいま確認できませんでした。少し待って開き直してください。' : 'この商品の現在価格は取得できませんでした（販売終了か、販売先で商品コードが変わった可能性があります）。'));
   }
+  // 2026-12-07 指示書 docs/handoff/claude-inbox/2026-12-07-cowork-weekly-product-page-and-line.md（Do 1）:
+  // サーバーが先に出す本文では「今いくら？」の直下に買うボタンがあるが、ここで描き直すと購入先は価格グラフ・LINE 見張りの
+  // 下（スマホでは 2〜3 画面下）に移っていた。最初の画面内に、販売先ごとのボタンを横並びで出す（1 販売先 1 つ、最大 3 つ）。
+  // 文言は「◯◯で見る」。在庫ありと確かめられない物は「◯◯で今の値段を見る」。価格・最安は言い切らない。
+  const quick = quickBuyRow(offers);
+  if (quick) now.append(quick);
   root.append(now);
 
   // 3 過去との比較

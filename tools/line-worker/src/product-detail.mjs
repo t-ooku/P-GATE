@@ -122,8 +122,8 @@ export const LINE_WATCH_LABEL = 'この値段より下がったらLINEで知ら�
 export const productLineWatchHref = (key) => `/line/watch?key=${encodeURIComponent(key)}&from=product`;
 
 const PAGE_HEAD_START = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`;
-const PAGE_HEAD_END = `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/product-detail.css?v=5"><link rel="icon" href="/icons/icon.svg">`;
-const PAGE_SCRIPTS = `<script type="module" src="/growth-analytics.mjs?v=22"></script><script type="module" src="/product-detail.mjs?v=6"></script>`;
+const PAGE_HEAD_END = `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/product-detail.css?v=6"><link rel="icon" href="/icons/icon.svg">`;
+const PAGE_SCRIPTS = `<script type="module" src="/growth-analytics.mjs?v=22"></script><script type="module" src="/product-detail.mjs?v=7"></script>`;
 const PAGE_FOOTER = `<footer><span>© HOSHILU</span><span class="associate-disclosure">楽天アフィリエイト、およびバリューコマース（Yahoo!ショッピング等）のリンクから収入を得る場合があります。価格・送料・在庫は取得時点の確認値で、購入前に販売先でご確認ください。</span></footer>`;
 const PAGE_HEADER = `<header class="topbar"><a class="brand" href="/"><img src="/icons/icon.svg" width="40" height="40" alt=""><span>HOSHILU</span></a></header>`;
 export const SEO_MIN_DAYS = 14;
