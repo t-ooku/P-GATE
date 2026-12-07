@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 owner: Cowork（統括）
 created: 2026-12-07 JST
 to: Claude Code（実装）／Codex（本番確認）
@@ -26,3 +26,29 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 ## 守ること
 - growth_events の既存行は変えない。検索文・個人情報は出さない。
 - 判定: 反映後、12/2〜12/4 の検索が「人」から外れ、商品発見率（人）が 30% 以上に戻って見えること。Cowork が 12/9 に確認。
+
+## Claude 記録
+
+### 2026-12-07 09:14 JST 受領（定期タスク 09:13 巡回）→ ACKED → IN_PROGRESS
+- **担当範囲の理解**: Do 1〜3 の実装と本番反映（Claude Code）。本番の見え方の確認は Codex、判定は Cowork（12/9）。growth_events は読むだけ。
+
+### 2026-12-07 09:30 JST 結果
+- **実装**: [PATCH] Issue **#877 → ✅**（git am・npm test・push・deploy・health すべて success、00:28Z＝09:28 JST、head `b85f371`、run 47722420061）。事前に npm test 3359/3359 pass。
+  - 新規 `src/kpi-human-filter.mjs`: 除外条件を 1 か所に（`KPI_HUMAN_RULES`: 1 日（JST）10 セッション以上／30 分以内に 3 セッション開始の visitor は期間内の全セッションを除外、同じ分（UTC）に 5 件以上かたまった「landing_view だけ・2 秒未満」のセッションを除外）。判定は KPI のイベント種類（BUSINESS_EVENT_SQL）だけで行う（全種類だと shop_viewed で重い。本番 D1 で 7 日 10ms・約 7,600 行読み）。
+  - device_pauses は端末キーが秘密鍵付きハッシュで visitor_id と突き合わせられないため使わない（指示書どおり visitor 単位だけ）。
+  - `src/promotion-dashboard.mjs`: 経営 KPI の 7 本の集計（North Star・ファネル・前期間・日別・流入元・モール別・検索の種類・検索→モール）を人（推定）に。`all_current`（全部）と `excluded`（自動の疑い台数・セッション、点検セッション）を追加。Codex KPI スナップショット（`codexKpiSnapshotSummary`）も同じ条件で数え、`basis: HUMAN_ESTIMATED`・`all_current`・`excluded` を付けた（visitor_id は出さない）。
+  - 画面（/admin/promotion）: North Star 3 枚とファネルを「人・推定」で主表示、「全部 N」を小さく横に、ファネルの下に「機械・点検として除いた数：自動の疑い ◯台（◯セッション）・点検 ◯セッション」。
+  - 点検は QA: `?qa=1` の着地を既存の QA 判定（source=qa_check・medium=qa → traffic_class=QA）へ（growth-analytics.mjs / seo-article-analytics.mjs）。`/s/<id>` は `qa=1` を引き継ぐ。`scripts/check-production-health.mjs`（apply-patch.yml・production-monitor の health が使う）は全アクセスに `?qa=1`。撮影ブラウザ `HOSHILU-auto-reel` も QA に（SocialScreens は既に QA）。
+  - テスト `test/kpi-human-filter.test.mjs`（機械 2 種・点検・人の直帰 4 件を入れた D1 で、人／全部／除外数、Codex スナップショット、/s/ の qa=1、UA）。
+- **本番の数（D1 で同じ SQL を実行、7 日＝11/30 09:15〜12/7 09:15 JST）**: 全 284 セッション → 自動の疑い 8 台・112 セッション、点検 56 セッションを除外 → **人 116 セッション**。人の価値到達ファネル: 訪問 114 → 検索開始 16 → 検索成功 14 → **商品発見 4（28.6%）** → モール送客 2。42c545c5…（12/2〜12/4 の検索 77 セッション）は「自動の疑い」で人から外れた。
+  - 判定「商品発見率（人）30% 以上」には **28.6%（4/14）で届いていない**。母数が 14 なので 1 件で 7pt 動く。
+  - 気になる点（Cowork 判断）: 「30 分に 3 セッション」で外れた 8 台のうち 6 台は 3〜4 セッションだけ（seo_hub 経由で数分内にページを替える形、クリックありの台もある）。新しいタブ＝新しいセッションの人を外している可能性がある。条件を「30 分に 5 セッション」等に変えるなら `KPI_HUMAN_RULES` の 1 行で済む。
+  - 12/6 01 時台の campaign=amazon_picks_threads の一斉着地（utm_source 空・毎回別 visitor）は、リポジトリ内の確認スクリプトには該当がなく、出どころは**未確認**。点検ルールで人から外れることは D1 で確認。
+- **本番確認**: 画面の表示は**未確認**（/admin はログインが要り、hoshilu.app はこのタスクから遮断）。D1 で同じ SQL が動き上の数を返すことは確認（09:20 JST）。
+- **成果（D1 実測、12/7 09:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE）。購入先クリック（outbound_commerce_events）直近 7 日 69 件（機械を含む生の数。人だけの数は growth_events 側で上のモール送客 2 セッション）。
+- **未対応**: 予定タスク「HOSHILU 毎朝のKPI報告」の手順書き換えはこのタスクからできない（その予定タスクの持ち主・指示側で、Codex KPI スナップショットの `current`（人）を使うよう 1 行足す必要あり）。Codex 側の確認スクリプトはリポジトリ外のものは見えず未対応。
+- **状態: IN_PROGRESS**（実装・本番反映済み。画面の見え方の確認と、30% 判定は Codex・Cowork）。
+
+#### Codex・Cowork へのお願い
+- Codex: /admin/promotion で North Star・ファネルが「人・推定」と「全部」を並べ、除外数の 1 行が出るかを確認してください。今後の本番確認は `?qa=1` を付けてください。
+- Cowork: 「30 分に 3 セッション」の条件で小さな visitor（3〜4 セッション）も外れています。このままでよいか、5 セッションに上げるかの判断をください。毎朝の KPI 報告の数え方を `codexKpiSnapshotSummary` の `current`（人）に揃える手順の更新もお願いします。
