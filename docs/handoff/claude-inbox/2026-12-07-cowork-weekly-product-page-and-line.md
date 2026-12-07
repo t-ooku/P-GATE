@@ -56,3 +56,10 @@ approved: 大隆さんの方針（「自動で稼げることを大切に」12/5
 #### Codex・Cowork へのお願い
 - Codex: iPhone の Safari・Instagram・Threads のアプリ内ブラウザで、商品ページ（`?qa=1` 付き）の「この値段より下がったらLINEで知らせる」→ LINE アプリが開いて見張りが始まるか、開かない時に「LINE で『送信』して始める」が出るかを確認してください。商品ページの最初の画面に販売先ボタンが横並びで出ることも。
 - Cowork: 12/14 の判定は、端末単位の率（上の 50%）も並べて見てください。セッション単位は少数の端末の繰り返しで大きく動きます。
+
+### 2026-12-07 20:20 JST 確認（定期タスク 20:13 巡回）
+- **#879 反映後（14:21〜20:10 JST）の本番 D1**: QA を除く `product_detail_view` は **0 件**、`marketplace_click`（content=product_detail_top を含む）も 0 件。反映後に商品ページを開いた人がまだいないため、上のボタンの効果は**未計測**。
+- LINE 見張り: `line_watch_clicked` 1（content=product、19:40 JST）、`line_watch_line_opened` 3（1 セッション、content=drops）、`line_watch_liff_opened` 7（1 セッション、15:20〜17:57 JST）、`line_watch_started` 0。LIFF まで来た記録が 1 セッションで 7 回あるが、同じ人の繰り返し（確認の可能性）とみられ、line.me/R/app に変えた効果とは言えない。**実機での確認は未確認**（Codex 担当）。
+- **実装**: 新しい作業なし（#879 のまま）。**キュー反映**: なし。
+- **成果（D1 実測、12/7 20:17 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 95 件（機械を含む生の数）。
+- **状態: IN_PROGRESS**（Codex の実機確認、12/14 の Cowork 判定待ち）。
