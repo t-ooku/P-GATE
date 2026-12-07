@@ -58,3 +58,10 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 - **新しく見つけた機械の疑い（Cowork 判断用）**: /picks 経由の購入先クリック（outbound_commerce_events、source_marketplace=AMAZON_PICKS）が 12/7 09〜11 時台に 28 件（Amazon 15・楽天 13、毎回別のセッション）。同じ時間帯に amazon_picks の着地（growth_events）は 0 件で、人の訪問と突き合わない。outbound_commerce_events は今回の「人（推定）」の除外の対象外（growth_events だけ）。**成果に数えない**。出どころは未確認（リンク確認の機械か点検の疑い）。
 - **成果（D1 実測、12/7 14:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。
 - **状態: IN_PROGRESS**（Codex の確認・Cowork の判断待ち）。
+
+### 2026-12-07 20:20 JST 確認（定期タスク 20:13 巡回）
+- Codex の画面確認・Cowork の「30 分に 3 セッション」の判断はまだリポジトリに無い。新しい作業なし（#877 のまま）。
+- **点検の QA 化の本番確認（D1、14:21〜20:10 JST）**: この時間帯の確認アクセス（14:21 の #879 反映後の health、16:50 頃の撮影）は `landing_view` 5 件・検索 4 件・`seo_article_landing` 11 件などがすべて **traffic_class=QA** で記録された。12/6 のような「QA になっていない一斉着地」はこの時間帯には無い。Do 2 の `?qa=1` は本番で効いている。
+- /picks の機械の疑い（12/7 09〜11 時台 28 件）の後、14:20 以降の AMAZON_PICKS クリックは 0 件。出どころは未確認のまま。
+- **成果（D1 実測、12/7 20:17 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 95 件（機械を含む生の数）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判断待ち）。
