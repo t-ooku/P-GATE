@@ -102,6 +102,8 @@ export function shortSearchRedirect(requestUrl) {
   for (const [key, value] of url.searchParams) {
     if (/^utm_(?:source|medium|campaign|content)$/u.test(key)) target.searchParams.set(key, value.slice(0, 120));
   }
+  // 2026-12-07: 点検で /s/ を開く時の ?qa=1 も引き継ぐ（KPI から QA として外れる）。
+  if (url.searchParams.get('qa') === '1') target.searchParams.set('qa', '1');
   return Response.redirect(target.toString(), 302);
 }
 

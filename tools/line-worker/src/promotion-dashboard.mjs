@@ -1,5 +1,6 @@
 import { authorizeAdminRequest } from './admin-auth.mjs';
 import { socialPublisherReadiness } from './social-publisher.mjs';
+import { kpiExclusionSummarySql, kpiSql, normalizeKpiExclusion } from './kpi-human-filter.mjs';
 
 const PLATFORMS = ['X', 'INSTAGRAM', 'TIKTOK'];
 const SCHEDULES = Object.freeze({
@@ -104,7 +105,7 @@ const SESSION_METRICS_SQL = `WITH base AS (
   SELECT visitor_id,session_id,event_type,traffic_class,occurred_at
   FROM growth_events
   WHERE event_type IN (${BUSINESS_EVENT_SQL})
-    AND occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA'
+    AND occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' /*HUMAN*/
 ), session_flags AS (
   SELECT session_id,
     MAX(CASE WHEN event_type='landing_view' THEN 1 ELSE 0 END) AS landed,
@@ -161,7 +162,7 @@ FROM session_flags`;
 const SOURCE_BREAKDOWN_SQL = `WITH base AS (
   SELECT visitor_id,session_id,event_type,source,medium
   FROM growth_events WHERE event_type IN (${BUSINESS_EVENT_SQL})
-    AND occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' AND session_id<>''
+    AND occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' /*HUMAN*/ AND session_id<>''
 ), sessions AS (
   SELECT session_id,MAX(visitor_id) AS visitor_id,
     COALESCE(NULLIF(MAX(source),''),'DIRECT') AS source,
@@ -192,7 +193,7 @@ const MARKETPLACE_BREAKDOWN_SQL = `SELECT marketplace,
     COUNT(DISTINCT CASE WHEN event_type='marketplace_shown' THEN session_id END) AS shown_sessions,
     SUM(CASE WHEN event_type='marketplace_click' THEN 1 ELSE 0 END) AS clicks,
     SUM(CASE WHEN event_type='marketplace_shown' THEN 1 ELSE 0 END) AS impressions
-  FROM growth_events WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA'
+  FROM growth_events WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' /*HUMAN*/
   AND event_type IN ('marketplace_click','marketplace_shown') AND marketplace<>'' AND session_id<>''
   GROUP BY marketplace ORDER BY outbound_sessions DESC,impressions DESC,marketplace ASC LIMIT 15`;
 
@@ -203,7 +204,7 @@ const DAILY_SQL = `WITH sessions AS (
     MAX(CASE WHEN event_type IN (${VALUE_EVENT_SQL}) THEN 1 ELSE 0 END) AS valued,
     MAX(CASE WHEN event_type='marketplace_click' THEN 1 ELSE 0 END) AS outbound
   FROM growth_events WHERE event_type IN (${BUSINESS_EVENT_SQL})
-    AND occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' AND session_id<>''
+    AND occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' /*HUMAN*/ AND session_id<>''
   GROUP BY substr(occurred_at,1,10),session_id
 )
 SELECT day,COUNT(DISTINCT CASE WHEN visitor_id<>'' THEN visitor_id END) AS visitors,
@@ -218,7 +219,7 @@ FROM sessions GROUP BY day ORDER BY day`;
 // タップ1回 = 本命候補の直下の導線からそのままモールへ(P0-1 の実測)。
 const SEARCH_TO_MALL_SQL = `WITH base AS (
   SELECT session_id,event_type,occurred_at FROM growth_events
-  WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' AND session_id<>''
+  WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' /*HUMAN*/ AND session_id<>''
     AND event_type IN ('search_started','marketplace_click','ai_result_clicked','price_comparison_opened')
 ), anchors AS (
   SELECT session_id,
@@ -239,7 +240,7 @@ FROM reached ORDER BY reached.mall_at DESC LIMIT 2000`;
 
 const SEARCH_INPUT_MIX_SQL = `WITH typed AS (
     SELECT event_type,SUBSTR(event_id,1,71) AS execution_key
-    FROM growth_events WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA'
+    FROM growth_events WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' /*HUMAN*/
       AND event_type IN (${SEARCH_INPUT_EVENT_SQL})
       AND event_id LIKE 'search_%'
   ), attempts AS (
@@ -418,18 +419,22 @@ async function periodSummary(env, now, days) {
   const end = new Date(now);
   const start = shiftDays(end, -days);
   const previousStart = shiftDays(start, -days);
+  // 2026-12-07: 主表示は「人（推定）」（src/kpi-human-filter.mjs の条件で機械・点検を除外）。今の値（全部）は all_current に残す。
+  const human = sql => kpiSql(sql, BUSINESS_EVENT_SQL);
   const statements = [
-    env.PRODUCT_DB.prepare(SESSION_METRICS_SQL).bind(iso(start), iso(end)),
-    env.PRODUCT_DB.prepare(SESSION_METRICS_SQL).bind(iso(previousStart), iso(start)),
-    env.PRODUCT_DB.prepare(SOURCE_BREAKDOWN_SQL).bind(iso(start), iso(end)),
-    env.PRODUCT_DB.prepare(MARKETPLACE_BREAKDOWN_SQL).bind(iso(start), iso(end)),
-    env.PRODUCT_DB.prepare(DAILY_SQL).bind(iso(start), iso(end)),
-    env.PRODUCT_DB.prepare(SEARCH_INPUT_MIX_SQL).bind(iso(start), iso(end)),
-    env.PRODUCT_DB.prepare(SEARCH_TO_MALL_SQL).bind(iso(start), iso(end))
+    env.PRODUCT_DB.prepare(human(SESSION_METRICS_SQL)).bind(iso(start), iso(end)),
+    env.PRODUCT_DB.prepare(human(SESSION_METRICS_SQL)).bind(iso(previousStart), iso(start)),
+    env.PRODUCT_DB.prepare(human(SOURCE_BREAKDOWN_SQL)).bind(iso(start), iso(end)),
+    env.PRODUCT_DB.prepare(human(MARKETPLACE_BREAKDOWN_SQL)).bind(iso(start), iso(end)),
+    env.PRODUCT_DB.prepare(human(DAILY_SQL)).bind(iso(start), iso(end)),
+    env.PRODUCT_DB.prepare(human(SEARCH_INPUT_MIX_SQL)).bind(iso(start), iso(end)),
+    env.PRODUCT_DB.prepare(human(SEARCH_TO_MALL_SQL)).bind(iso(start), iso(end)),
+    env.PRODUCT_DB.prepare(kpiSql(SESSION_METRICS_SQL, BUSINESS_EVENT_SQL, { human: false })).bind(iso(start), iso(end)),
+    env.PRODUCT_DB.prepare(kpiExclusionSummarySql(BUSINESS_EVENT_SQL)).bind(iso(start), iso(end))
   ];
   const results = typeof env.PRODUCT_DB.batch === 'function'
     ? await env.PRODUCT_DB.batch(statements)
-    : await Promise.all([statements[0].first(), statements[1].first(), statements[2].all(), statements[3].all(), statements[4].all(), statements[5].all(), statements[6].all()]);
+    : await Promise.all([statements[0].first(), statements[1].first(), statements[2].all(), statements[3].all(), statements[4].all(), statements[5].all(), statements[6].all(), statements[7].first(), statements[8].first()]);
   const first = result => Array.isArray(result?.results) ? result.results[0] || {} : result || {};
   const rows = result => Array.isArray(result?.results) ? result.results : [];
   const current = normalizedMetrics(first(results[0]));
@@ -438,6 +443,9 @@ async function periodSummary(env, now, days) {
   const marketplaces = marketplaceRows(rows(results[3]));
   return {
     days, start_at: iso(start), end_at: iso(end), current, previous,
+    basis: 'HUMAN_ESTIMATED',
+    all_current: normalizedMetrics(first(results[7])),
+    excluded: normalizeKpiExclusion(first(results[8])),
     comparison: comparison(current, previous),
     daily: fillDaily(start, end, rows(results[4])), sources, marketplaces,
     search_input_mix: searchInputMix(rows(results[5])),
@@ -503,8 +511,16 @@ function codexPeriod(period = {}) {
   return {
     start_at: String(period.start_at || ''),
     end_at: String(period.end_at || ''),
+    // 2026-12-07: current/previous は「人（推定）」。全部（機械・点検を含む今までの値）と除いた件数を並べる。
+    basis: String(period.basis || 'HUMAN_ESTIMATED'),
     current: codexMetricSet(period.current),
     previous: codexMetricSet(period.previous),
+    all_current: codexMetricSet(period.all_current),
+    excluded: {
+      auto_visitors: safeCount(period.excluded?.auto_visitors),
+      auto_sessions: safeCount(period.excluded?.auto_sessions),
+      probe_sessions: safeCount(period.excluded?.probe_sessions)
+    },
     change_percent: {
       counts: Object.fromEntries(CODEX_KPI_COUNT_KEYS
         .filter(key => Object.hasOwn(period.comparison?.counts || {}, key))

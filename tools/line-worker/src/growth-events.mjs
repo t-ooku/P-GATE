@@ -220,7 +220,7 @@ export function isCrawlerUserAgent(value) {
   // Our own screenshot browsers deliberately identify themselves. Exclude
   // their future events from acquisition KPIs without retaining the UA or
   // rewriting historical visits. Ordinary Safari/in-app browsers stay intact.
-  return ua ? CRAWLER_USER_AGENT_PATTERN.test(ua) || /\bHOSHILU-SocialScreens\/[0-9.]+/iu.test(ua) : false;
+  return ua ? CRAWLER_USER_AGENT_PATTERN.test(ua) || /\bHOSHILU-(?:SocialScreens\/[0-9.]+|auto-reel\b)/iu.test(ua) : false;
 }
 
 // 2026-09-22: shop_viewed が 9/19〜9/21 で 2,859 → 4,264 → 5,242 件に増え続けた。

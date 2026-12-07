@@ -244,7 +244,8 @@ export async function inspectProduction({
   const warnings = [];
   assert(['source', 'live'].includes(assetPolicy), `ASSET_POLICY_INVALID:${assetPolicy}`);
 
-  const cacheBust = `monitor=${Date.now()}`;
+  // 2026-12-07: 点検のアクセスは ?qa=1 を付けて KPI（人の数）から外す。
+  const cacheBust = `qa=1&monitor=${Date.now()}`;
   const nonce = `${Date.now().toString(36)}-${crypto.randomUUID()}`;
   await checkCanonicalHttpRedirect(fetcher, origin, checks, warnings, fetchTimeoutMs);
   await checkOptionalWww(fetcher, origin, checks, warnings, fetchTimeoutMs);

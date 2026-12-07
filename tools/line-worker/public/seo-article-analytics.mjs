@@ -13,7 +13,8 @@ const requestedMedium = String(queryParams.get('utm_medium') || '').trim().toLow
 const isQaVisit = requestedSource.startsWith('codex')
   || requestedSource.startsWith('test')
   || requestedSource.startsWith('qa')
-  || requestedMedium === 'qa';
+  || requestedMedium === 'qa'
+  || queryParams.get('qa') === '1'; // 2026-12-07: 本番確認・ヘルスチェックは ?qa=1 を付ける
 const eventSource = isQaVisit ? (requestedSource || 'qa') : (contentKind === 'hub' ? 'seo_hub' : 'seo_article');
 const eventMedium = isQaVisit ? 'qa' : 'internal';
 

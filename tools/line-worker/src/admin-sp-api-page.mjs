@@ -38,7 +38,7 @@ export function adminPromotionPageResponse() {
   return new Response(`<!doctype html><html lang="ja"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
   <link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/admin-sp-api.css">
-  <link rel="stylesheet" href="/admin-promotion.css?v=3"><title>経営KPI | HOSHILU</title></head><body>
+  <link rel="stylesheet" href="/admin-promotion.css?v=4"><title>経営KPI | HOSHILU</title></head><body>
   <main class="admin-shell promotion-shell"><section class="auth-card"><div class="admin-head"><div>
   <p class="eyebrow">BUSINESS KPI</p><h1>HOSHILU 経営ダッシュボード</h1></div>
   <button id="adminLogout" class="ghost-button" type="button">ログアウト</button></div>
@@ -52,12 +52,12 @@ export function adminPromotionPageResponse() {
   <div class="kpi-tab-panel" data-kpi-panel="business">
   <section class="auth-card kpi-overview"><div class="kpi-period-head"><div><p class="eyebrow">NORTH STAR &amp; GROWTH</p><h2>事業の現在地</h2></div>
   <div class="kpi-period-switch" role="group" aria-label="集計期間"><button type="button" data-kpi-period="7d" class="active">7日</button><button type="button" data-kpi-period="30d">30日</button></div></div>
-  <p class="funnel-note">QAを除外し、ブラウザ生成の匿名IDで重複を除外。個人情報・検索文は保存しません。</p>
+  <p class="funnel-note">主表示は「人（推定）」：QAと、機械（1日10セッション以上／30分に3セッション以上の端末）・点検（同じ分に5件以上の2秒未満の着地だけのセッション）を除外。「全部」は除外前の値。個人情報・検索文は保存しません。</p>
   <div id="northStarGrid" class="north-star-grid" aria-live="polite"></div>
   <div id="kpiUnavailable" class="kpi-unavailable" hidden></div></section>
   <section class="auth-card"><div class="section-head"><div><p class="eyebrow">DECISION SUPPORT</p><h2>今やること</h2></div><span class="section-note">直前の同期間と比較</span></div>
   <div id="insightGrid" class="insight-grid" aria-live="polite"></div></section>
-  <section class="auth-card"><div class="section-head"><div><p class="eyebrow">VALUE FUNNEL</p><h2>価値到達ファネル</h2></div><span class="section-note">ユニークセッション</span></div>
+  <section class="auth-card"><div class="section-head"><div><p class="eyebrow">VALUE FUNNEL</p><h2>価値到達ファネル</h2></div><span class="section-note">ユニークセッション（人・推定）</span></div>
   <div id="valueFunnel" class="value-funnel" aria-live="polite"></div></section>
   <section class="dashboard-split">
   <article class="auth-card"><div class="section-head"><div><p class="eyebrow">TREND</p><h2>日別推移</h2></div></div><div id="trendChart" class="trend-chart" aria-live="polite"></div></article>
@@ -95,7 +95,7 @@ export function adminPromotionPageResponse() {
   <div class="section-head social-section-head"><div><p class="eyebrow">SOCIAL OPERATIONS</p><h2>SNS投稿運用</h2></div></div>
   <section id="channelGrid" class="promotion-channel-grid" aria-live="polite"></section>
   </div>
-  </main><script type="module" src="/admin-promotion.js?v=6"></script></body></html>`, { headers });
+  </main><script type="module" src="/admin-promotion.js?v=7"></script></body></html>`, { headers });
 }
 
 export function adminReelsPageResponse() {

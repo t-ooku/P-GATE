@@ -66,23 +66,37 @@ function deltaText(value, unit = '%') {
   return `直前期間より${value > 0 ? '+' : ''}${value}${unit}`;
 }
 
-function northStarCard(label, value, delta, tone, definition) {
+function northStarCard(label, value, delta, tone, definition, allValue = '') {
   const card = element('article', '', `north-star-card ${tone}`.trim());
   card.append(element('p', label, 'north-star-label'), element('strong', value, 'north-star-value'),
-    element('span', delta, 'north-star-delta'), element('small', definition, 'north-star-definition'));
+    element('span', delta, 'north-star-delta'));
+  if (allValue) card.append(element('small', allValue, 'north-star-all'));
+  card.append(element('small', definition, 'north-star-definition'));
   return card;
+}
+
+// 2026-12-07: 主表示は「人（推定）」。今の値（機械・点検を含む全部）は小さく横に。
+const allText = (data, key) => data.all_current ? `全部 ${formatNumber(data.all_current[key])}` : '';
+const allRateText = (data, key) => data.all_current ? `全部 ${rate(data.all_current.rates?.[key])}` : '';
+function exclusionText(data) {
+  const excluded = data.excluded;
+  if (!excluded) return '';
+  return `機械・点検として除いた数：自動の疑い ${formatNumber(excluded.auto_visitors)}台（${formatNumber(excluded.auto_sessions)}セッション）・点検 ${formatNumber(excluded.probe_sessions)}セッション`;
 }
 
 function renderNorthStar(data) {
   const current = data.current;
   const compared = data.comparison;
   northStarGrid.replaceChildren(
-    northStarCard('North Star｜商品発見（送客含む）', formatNumber(current.value_sessions),
-      deltaText(compared.counts.value_sessions), 'primary', '検索成功と価値行動が同一セッションにある件数。モール送客を含み、発生順序は未保証'),
-    northStarCard('検索成功との併有率', rate(current.rates.value_realization),
-      deltaText(compared.rates.value_realization, 'pt'), 'success', '商品発見セッション ÷ 検索成功セッション（順序CVRではない）'),
-    northStarCard('モール送客', formatNumber(current.outbound_sessions),
-      deltaText(compared.counts.outbound_sessions), 'commerce', '検索成功と購入先クリックが同一セッションにある件数。注文数ではない'),
+    northStarCard('North Star｜商品発見（人・推定）', formatNumber(current.value_sessions),
+      deltaText(compared.counts.value_sessions), 'primary', '検索成功と価値行動が同一セッションにある件数。モール送客を含み、発生順序は未保証',
+      allText(data, 'value_sessions')),
+    northStarCard('検索成功との併有率（人・推定）', rate(current.rates.value_realization),
+      deltaText(compared.rates.value_realization, 'pt'), 'success', '商品発見セッション ÷ 検索成功セッション（順序CVRではない）',
+      allRateText(data, 'value_realization')),
+    northStarCard('モール送客（人・推定）', formatNumber(current.outbound_sessions),
+      deltaText(compared.counts.outbound_sessions), 'commerce', '検索成功と購入先クリックが同一セッションにある件数。注文数ではない',
+      allText(data, 'outbound_sessions')),
     northStarCard('登録者（累計）', formatNumber(businessKpis.registered_members),
       '本人確認済み通知先で重複除外', 'member', 'LINE・メールの登録者数')
   );
@@ -100,18 +114,19 @@ function renderInsights(data) {
 function renderFunnel(data) {
   const current = data.current;
   const stages = [
-    ['訪問', current.landing_sessions, null],
-    ['検索開始', current.search_sessions, current.rates.visit_to_search],
-    ['検索成功', current.completed_search_sessions, current.rates.search_completion],
-    ['商品発見', current.value_sessions, current.rates.value_realization],
+    ['訪問', current.landing_sessions, null, 'landing_sessions'],
+    ['検索開始', current.search_sessions, current.rates.visit_to_search, 'search_sessions'],
+    ['検索成功', current.completed_search_sessions, current.rates.search_completion, 'completed_search_sessions'],
+    ['商品発見', current.value_sessions, current.rates.value_realization, 'value_sessions'],
     ['モール送客', current.outbound_sessions,
-      current.value_sessions > 0 ? Math.round(current.outbound_sessions / current.value_sessions * 1000) / 10 : null]
+      current.value_sessions > 0 ? Math.round(current.outbound_sessions / current.value_sessions * 1000) / 10 : null, 'outbound_sessions']
   ];
   const maximum = Math.max(1, ...stages.map(([, value]) => value));
-  const rows = stages.map(([label, value, conversion], index) => {
+  const rows = stages.map(([label, value, conversion, key], index) => {
     const row = element('div', '', 'funnel-row');
     const heading = element('div', '', 'funnel-row-head');
     heading.append(element('strong', label), element('span', formatNumber(value)));
+    if (data.all_current) heading.append(element('small', allText(data, key), 'funnel-all'));
     const track = element('div', '', 'funnel-track');
     const fill = element('div', '', `funnel-fill stage-${index + 1}`);
     fill.style.width = `${Math.max(value ? 4 : 0, value / maximum * 100)}%`;
@@ -119,9 +134,11 @@ function renderFunnel(data) {
     row.append(heading, track, element('small', conversion === null ? '起点' : `前段階との同一セッション併有率 ${rate(conversion)}`));
     return row;
   });
+  const excludedLine = exclusionText(data);
   valueFunnel.replaceChildren(
-    element('p', '各段階は同一期間・同一セッションの併有です。時系列CVR・離脱人数・購入数ではありません。', 'funnel-note'),
-    ...rows
+    element('p', '人（推定）の数。各段階は同一期間・同一セッションの併有です。時系列CVR・離脱人数・購入数ではありません。', 'funnel-note'),
+    ...rows,
+    ...(excludedLine ? [element('p', excludedLine, 'funnel-note funnel-excluded')] : [])
   );
 }
 

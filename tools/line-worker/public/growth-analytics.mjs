@@ -19,6 +19,12 @@ const urlAttribution = {
   campaign: params.get('utm_campaign') || params.get('campaign') || (!hasUrlAttribution && seoContext ? String(seoContext.search_intent || '').slice(0, 80) : ''),
   content: params.get('utm_content') || (!hasUrlAttribution && seoContext ? String(seoContext.article_id).slice(0, 64) : '')
 };
+// 2026-12-07 指示書 2026-12-07-cowork-kpi-exclude-bots-and-tests.md: 本番確認・ヘルスチェック・/s/ の確認は ?qa=1 を付けて開く。
+// サーバーの既存 QA 判定（source が qa で始まる・medium=qa → traffic_class='QA'）に載せ、セッション中は引き継ぐ（下の保存）。
+if (params.get('qa') === '1') {
+  urlAttribution.source = 'qa_check';
+  urlAttribution.medium = 'qa';
+}
 
 // 流入元はセッションが続く限り引き継ぐ。
 //

@@ -26,3 +26,4 @@
 
 /* 2026-10-24 日別推移の折れ線（SVG） */
 .trend-frame{overflow-x:auto}.trend-svg{display:block;width:100%;min-width:320px;height:auto}.trend-grid{stroke:#e6e2f3;stroke-width:1}.trend-tick{font-size:9px;fill:#77738d}.trend-day{font-size:9px;fill:#77738d}.trend-bar{opacity:.28}.trend-bar.search{fill:#9a86f2}.trend-bar.value{fill:#6245db}.trend-bar.outbound{fill:#22a863}.trend-dot{stroke:#fff;stroke-width:1}
+.north-star-all{font-size:11px;font-weight:700;opacity:.75}.funnel-all{margin-left:8px;color:#8a879b;font-size:11px;font-weight:700}.funnel-excluded{margin-top:10px;color:#69667b}

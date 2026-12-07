@@ -383,7 +383,7 @@ test('ダッシュボードは検索品質と SHOP・Seller の集計を返し�
   // 2026-10-02 指示書「今ほしい人が買うためのサービス」§12: 5 つ目のタブ「購入導線」
   for (const tab of ['business', 'search', 'shop', 'acquisition', 'buy']) assert.ok(html.includes(`data-kpi-tab="${tab}"`) && html.includes(`data-kpi-panel="${tab}"`), tab);
   for (const label of ['経営KPI', '検索品質', 'SHOP・Seller', '流入・販促', '購入導線']) assert.ok(html.includes(`>${label}</button>`), label);
-  assert.match(html, /admin-promotion\.js\?v=6/);
+  assert.match(html, /admin-promotion\.js\?v=7/);
   const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
   assert.match(client, /前段階との同一セッション併有率/);
   assert.doesNotMatch(client, /前段階から/);
@@ -399,7 +399,7 @@ test('ダッシュボードは検索品質と SHOP・Seller の集計を返し�
   assert.match(client, /svgNode\('circle', \{ cx:/);
   assert.match(client, /class: 'trend-tick'/);
   assert.doesNotMatch(client.slice(client.indexOf('function renderTrend('), client.indexOf('function renderQuality(')), /\.style\./, '折れ線の描画で style を使わない');
-  assert.match(html, /admin-promotion\.css\?v=3/);
+  assert.match(html, /admin-promotion\.css\?v=4/);
   const css = readFileSync(new URL('../public/admin-promotion.css', import.meta.url), 'utf8');
   assert.match(css, /\.trend-svg\{display:block;width:100%/);
   assert.match(client, /function renderShopSeller\(\)/);
