@@ -52,3 +52,9 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 #### Codex・Cowork へのお願い
 - Codex: /admin/promotion で North Star・ファネルが「人・推定」と「全部」を並べ、除外数の 1 行が出るかを確認してください。今後の本番確認は `?qa=1` を付けてください。
 - Cowork: 「30 分に 3 セッション」の条件で小さな visitor（3〜4 セッション）も外れています。このままでよいか、5 セッションに上げるかの判断をください。毎朝の KPI 報告の数え方を `codexKpiSnapshotSummary` の `current`（人）に揃える手順の更新もお願いします。
+
+### 2026-12-07 14:30 JST 確認（定期タスク 14:13 巡回）
+- Codex の画面確認・Cowork の「30 分に 3 セッション」の判断はまだ無い。新しい作業なし（#877 のまま）。
+- **新しく見つけた機械の疑い（Cowork 判断用）**: /picks 経由の購入先クリック（outbound_commerce_events、source_marketplace=AMAZON_PICKS）が 12/7 09〜11 時台に 28 件（Amazon 15・楽天 13、毎回別のセッション）。同じ時間帯に amazon_picks の着地（growth_events）は 0 件で、人の訪問と突き合わない。outbound_commerce_events は今回の「人（推定）」の除外の対象外（growth_events だけ）。**成果に数えない**。出どころは未確認（リンク確認の機械か点検の疑い）。
+- **成果（D1 実測、12/7 14:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。
+- **状態: IN_PROGRESS**（Codex の確認・Cowork の判断待ち）。
