@@ -174,3 +174,18 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **成果（D1 実測、12/7 20:17 JST）**: /picks 経由の購入先クリック（source_marketplace=AMAZON_PICKS）累計 29 件。うち 28 件は 12/7 09〜11 時台の機械の疑い（KPI の件の 14:30 記録）、1 件は 12/6 の確認作業中のもので、**人の成果としては 0 件**。14:20 JST 以降の新しいクリックは 0。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
 - **未着手**: リール（週 1 本）、週次記録の 1 行、伸びた型の配分反映（12/12 以降）。
 - **状態: IN_PROGRESS**
+
+### 2026-12-08 09:25 JST 結果（定期タスク 09:13 巡回、リール）
+- **実装**: [PATCH] Issue **#880 → ✅**（git am・npm test・push・deploy・health すべて success、00:22Z＝09:22 JST、head `a1c5d82`、run 47952860743）。事前に npm test 3364/3364 pass（新規テスト 3 件）。
+  - 追記 1「週 4 本のうち 1 本は同じ内容のリール」: **日曜の回（12/20 から）** は、撮影が同じ 5 枚から `screens/amazon-picks/<日付>/reel.mp4`（1080×1920・9 秒・0.3 秒で切り替え・既存の音源 `hoshilu-reel-9malls-pop-v1.mp4`・ffmpeg だけで費用 0・Runway なし）を作る。1 枚目の「スワイプして見てね」はリールでは「3 つ続けて見せるね ↓」。
+  - 予約は manifest に `reel` がある日曜だけ REEL（media_url=reel.mp4）で積む。ffmpeg が無い・失敗した日は manifest に `reel_skipped` を残してカルーセルのまま。自動 QA（PR・アソシエイトの一文・プロフィールの案内・書かない言葉・価格なし）はリールにも同じに掛ける。12/13 までの予約済みの行は変えない。
+  - 撮影 CI に ffmpeg が無い場合は、その場で 1 回だけ apt で入れてみる（3 分で諦める。workflow は変えていない）。
+- **素材完成**: 未（12/20 分は 8 日先の範囲に入る **12/13 の撮影**で作られる見込み）。手元で 12/20 のテーマ（年末の歯みがき）を作って確認: 9 秒・1080×1920・音あり、PR が全画面に、アソシエイトの一文が最後の画面に出る。
+- **キュー反映（D1 実測 09:15 JST）**: Instagram `hoshilu-instagram-amazon-picks-20261208`（今夜 20:30 JST）APPROVED・last_error なし。Threads `hoshilu-threads-amazon-picks-2026-12-07` は **PUBLISHED**（external_post_id 18489128002114689、21:32 JST）。12/8 分 APPROVED（21:30 JST）。
+- **本番確認**: リールは未確認（最初の動画は 12/13 の撮影、最初の投稿は 12/20 20:30）。permalink は未確認（このタスクから Instagram は見られない）。
+- **成果（D1 実測、12/8 09:15 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）は 12/7 20:20 以降 **0 件**、人の成果は累計 0 件のまま。12/7 21:34 JST に Threads の 12/7 投稿（thin-battery）からの検索の着地が 1 セッションあったが、購入先クリックは記録されていない。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
+- **状態: IN_PROGRESS**
+
+#### Codex へのお願い
+- 12/13 の撮影 run のログで `amazon-picks reel 20261220: built`（または `skipped <理由>`）を確認し、`https://hoshilu.app/social/screens/amazon-picks/20261220/reel.mp4` の 200 を確認してください。12/20 の行が `content_format=REEL` で積まれたかは Claude が D1 で見ます。
