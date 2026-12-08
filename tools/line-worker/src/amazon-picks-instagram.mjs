@@ -7,7 +7,8 @@
 // - 自動 QA を 1 つでも落ちたら積まない: 先頭の PR／アソシエイトの一文／書かない言葉（最安・底値・買い時・絶対・No.1・使ってみた 等）／
 //   価格（円・¥）・割引率を書かない／コメント→DM の案内を書かない（追記 3 で取り消し）／ハッシュタグ 5 個まで／画像 5 枚／リンク。
 // - 既存の行は変えない（INSERT OR IGNORE。決まった post_id で 1 日 1 本）。予約の 10 分前を過ぎた日は足さない。
-// - リール（週 1 本）は未実装（このカルーセルだけ）。
+// - リール（追記 1「うち 1 本は同じ内容のリール」）: 日曜の回は、撮影が同じ 5 枚から reel.mp4（9 秒・既存の音源・費用 0）を作れた時だけ
+//   REEL で積む（manifest.reel）。作れなかった日はカルーセルのまま。最初は 12/20（12/13 は既にカルーセルで予約済み＝行は変えない）。
 // - 1 行目は「PR｜◯◯に使える物、3 つ」。Creators API が使えない間（アソシエイト未承認）はリンク先の主な商品が楽天なので
 //   「Amazon で見つけた」とは書かない（ページと食い違わせない）。
 
@@ -23,8 +24,22 @@ export const AMAZON_PICKS_IG = Object.freeze({
   publish_utc: '11:30', // 20:30 JST
   slides: 5,
   dir: 'amazon-picks',
-  lookahead_days: 8
+  lookahead_days: 8,
+  reel_weekday: 0, // 日（JST）
+  reel_from: '20261220',
+  reel_file: 'reel.mp4'
 });
+
+// その日の回をリールにするか（曜日と開始日だけで決める。動画ができたかは manifest で見る）。
+export function isAmazonPicksReelDay(dateKey) {
+  if (!/^\d{8}$/u.test(String(dateKey || '')) || dateKey < AMAZON_PICKS_IG.reel_from) return false;
+  const d = new Date(Date.UTC(Number(dateKey.slice(0, 4)), Number(dateKey.slice(4, 6)) - 1, Number(dateKey.slice(6, 8))));
+  return d.getUTCDay() === AMAZON_PICKS_IG.reel_weekday;
+}
+
+export function amazonPicksReelUrl(dateKey) {
+  return `https://hoshilu.app/social/screens/${AMAZON_PICKS_IG.dir}/${dateKey}/${AMAZON_PICKS_IG.reel_file}`;
+}
 
 // 書かない言葉（体験・断定・最安の主張）。価格と割引率も書かない（時刻つきで書けないため。値段はリンク先で）。
 export const AMAZON_PICKS_IG_BANNED = /最安|底値|買い時|絶対|No\.?\s*1|ナンバーワン|１位|1位|使ってみた|使ってみて|愛用|激安|最高/iu;
@@ -156,9 +171,10 @@ export function amazonPicksInstagramScheduledAt(dateKey) {
   return `${dateKey.slice(0, 4)}-${dateKey.slice(4, 6)}-${dateKey.slice(6, 8)}T${AMAZON_PICKS_IG.publish_utc}:00.000Z`;
 }
 
-export function buildAmazonPicksInstagramPost(dateKey) {
+export function buildAmazonPicksInstagramPost(dateKey, { reel = false } = {}) {
   const slides = amazonPicksSlides(dateKey);
   if (!slides) return null;
+  const asReel = Boolean(reel) && isAmazonPicksReelDay(dateKey);
   return normalizeSocialPost({
     post_id: `hoshilu-instagram-amazon-picks-${dateKey}`,
     platform: 'INSTAGRAM',
@@ -166,11 +182,11 @@ export function buildAmazonPicksInstagramPost(dateKey) {
     content_id: `amazon-picks-${slides.theme_id}`,
     caption: amazonPicksInstagramCaption(dateKey),
     link: amazonPicksInstagramLink(dateKey),
-    media_url: '',
-    media_urls: amazonPicksInstagramMediaUrls(dateKey),
+    media_url: asReel ? amazonPicksReelUrl(dateKey) : '',
+    media_urls: asReel ? [] : amazonPicksInstagramMediaUrls(dateKey),
     scheduled_at: amazonPicksInstagramScheduledAt(dateKey),
     status: 'APPROVED',
-    content_format: 'IMAGE',
+    content_format: asReel ? 'REEL' : 'IMAGE',
     affiliate: true
   });
 }
@@ -194,7 +210,9 @@ export function amazonPicksInstagramQa(post, dateKey) {
   if (tags.length > 5) reasons.push('TOO_MANY_HASHTAGS');
   const media = mediaList(post);
   const prefix = `https://hoshilu.app/social/screens/${AMAZON_PICKS_IG.dir}/${dateKey}/`;
-  if (media.length !== AMAZON_PICKS_IG.slides || media.some((url) => !String(url).startsWith(prefix))) reasons.push('MEDIA_INVALID');
+  if (post?.content_format === 'REEL') {
+    if (!isAmazonPicksReelDay(dateKey) || post?.media_url !== amazonPicksReelUrl(dateKey) || media.length) reasons.push('MEDIA_INVALID');
+  } else if (post?.media_url || media.length !== AMAZON_PICKS_IG.slides || media.some((url) => !String(url).startsWith(prefix))) reasons.push('MEDIA_INVALID');
   try {
     const link = new URL(post?.link || '');
     if (link.hostname !== 'hoshilu.app' || link.pathname !== `/picks/${dateKey}` || link.searchParams.get('utm_campaign') !== 'amazon_picks') reasons.push('LINK_INVALID');
@@ -226,7 +244,8 @@ export async function seedAmazonPicksInstagram(env, now = new Date()) {
     const slides = amazonPicksSlides(dateKey);
     if (!manifest || !Array.isArray(manifest.files) || manifest.files.length !== AMAZON_PICKS_IG.slides) { results.push({ date: dateKey, reason: 'no_images' }); continue; }
     if (manifest.theme_id !== slides?.theme_id) { results.push({ date: dateKey, reason: 'theme_mismatch' }); continue; }
-    const post = buildAmazonPicksInstagramPost(dateKey);
+    const reel = isAmazonPicksReelDay(dateKey) && manifest.reel === AMAZON_PICKS_IG.reel_file;
+    const post = buildAmazonPicksInstagramPost(dateKey, { reel });
     const qa = amazonPicksInstagramQa(post, dateKey);
     if (qa.length) { results.push({ date: dateKey, reason: `qa:${qa.join(',')}` }); continue; }
     const at = now.toISOString();
@@ -234,12 +253,13 @@ export async function seedAmazonPicksInstagram(env, now = new Date()) {
     const result = await env.PRODUCT_DB.prepare(`INSERT OR IGNORE INTO social_post_queue
         (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
          created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
-        VALUES (?1,'INSTAGRAM',?2,?3,?4,?5,'',?6,'APPROVED',1,'','',?7,'',?7,?7,'','','IMAGE','',?8,0,'',?9)`)
+        VALUES (?1,'INSTAGRAM',?2,?3,?4,?5,?10,?6,'APPROVED',1,'','',?7,'',?7,?7,'','',?11,'',?8,0,'',?9)`)
       .bind(post.post_id, post.campaign_id, post.content_id, post.caption, post.link, scheduledAt, at, jstDate,
-        Array.isArray(post.media_urls) ? JSON.stringify(post.media_urls) : String(post.media_urls || '')).run();
+        reel ? '' : (Array.isArray(post.media_urls) ? JSON.stringify(post.media_urls) : String(post.media_urls || '')),
+        reel ? post.media_url : '', reel ? 'REEL' : 'IMAGE').run();
     const changes = Number(result?.meta?.changes || 0);
     inserted += changes;
-    results.push({ date: dateKey, post_id: post.post_id, inserted: changes });
+    results.push({ date: dateKey, post_id: post.post_id, inserted: changes, format: reel ? 'REEL' : 'IMAGE' });
   }
   return { enabled: true, inserted, results };
 }

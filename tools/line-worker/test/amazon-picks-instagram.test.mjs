@@ -7,10 +7,11 @@ import {
   amazonPicksInstagramQa,
   amazonPicksSlides,
   buildAmazonPicksInstagramPost,
+  isAmazonPicksReelDay,
   seedAmazonPicksInstagram
 } from '../src/amazon-picks-instagram.mjs';
 import { AMAZON_ASSOCIATE_NOTE, AMAZON_PICKS_THEMES } from '../src/amazon-picks-page.mjs';
-import { amazonPicksSlideHtml } from '../scripts/social-amazon-picks.mjs';
+import { amazonPicksReelFfmpegArgs, amazonPicksSlideHtml } from '../scripts/social-amazon-picks.mjs';
 
 const NOW = new Date('2026-12-06T05:00:00Z'); // 12/6（日）14:00 JST
 
@@ -108,4 +109,56 @@ test('画像（5 枚・同じテーマ）がある日だけ APPROVED で積む�
   assert.match(env.runs[0].sql, /INSERT OR IGNORE INTO social_post_queue/u);
   assert.equal(env.runs[0].args[0], 'hoshilu-instagram-amazon-picks-20261208');
   assert.equal(await seedAmazonPicksInstagram({ ...env, AMAZON_PICKS_INSTAGRAM_ENABLED: 'false' }, late).then((r) => r.enabled), false);
+});
+
+test('リール: 日曜（12/20 から）で reel.mp4 ができた日だけ REEL で積み、できなかった日・リールの日でない日はカルーセル', async () => {
+  assert.equal(isAmazonPicksReelDay('20261213'), false); // 既にカルーセルで予約済みの回は変えない
+  assert.equal(isAmazonPicksReelDay('20261220'), true);
+  assert.equal(isAmazonPicksReelDay('20261218'), false);
+  const files = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'];
+  const env = fakeEnv({
+    20261218: { theme_id: amazonPicksSlides('20261218').theme_id, files, reel: 'reel.mp4' },
+    20261220: { theme_id: amazonPicksSlides('20261220').theme_id, files, reel: 'reel.mp4' },
+    20261222: { theme_id: amazonPicksSlides('20261222').theme_id, files }
+  });
+  const now = new Date('2026-12-17T00:00:00Z');
+  const result = await seedAmazonPicksInstagram(env, now);
+  const byDate = Object.fromEntries(result.results.map((r) => [r.date, r]));
+  assert.equal(byDate['20261218'].format, 'IMAGE');
+  assert.equal(byDate['20261220'].format, 'REEL');
+  const reelRun = env.runs.find((r) => r.args[0] === 'hoshilu-instagram-amazon-picks-20261220');
+  assert.equal(reelRun.args[8], '');
+  assert.equal(reelRun.args[9], 'https://hoshilu.app/social/screens/amazon-picks/20261220/reel.mp4');
+  assert.equal(reelRun.args[10], 'REEL');
+  const imageRun = env.runs.find((r) => r.args[0] === 'hoshilu-instagram-amazon-picks-20261218');
+  assert.equal(JSON.parse(imageRun.args[8]).length, 5);
+  assert.equal(imageRun.args[9], '');
+  assert.equal(imageRun.args[10], 'IMAGE');
+  // 動画が無い日曜はカルーセル
+  const env2 = fakeEnv({ 20261220: { theme_id: amazonPicksSlides('20261220').theme_id, files, reel_skipped: 'FFMPEG_UNAVAILABLE' } });
+  const r2 = await seedAmazonPicksInstagram(env2, now);
+  assert.equal(r2.results.find((r) => r.date === '20261220').format, 'IMAGE');
+});
+
+test('リールの投稿も同じ QA（PR・アソシエイト・プロフィール）に通り、動画の URL 違い・画像との混在は落とす', () => {
+  const post = buildAmazonPicksInstagramPost('20261220', { reel: true });
+  assert.equal(post.content_format, 'REEL');
+  assert.deepEqual(amazonPicksInstagramQa(post, '20261220'), []);
+  assert.deepEqual(amazonPicksInstagramQa({ ...post, media_url: 'https://hoshilu.app/x.mp4' }, '20261220'), ['MEDIA_INVALID']);
+  assert.deepEqual(amazonPicksInstagramQa({ ...post, media_urls: JSON.stringify(['a.jpg']) }, '20261220'), ['MEDIA_INVALID']);
+  // リールの日でない日に reel を頼んでもカルーセル
+  assert.equal(buildAmazonPicksInstagramPost('20261218', { reel: true }).content_format, 'IMAGE');
+});
+
+test('リールの画像 1 枚目は「スワイプ」ではなく続けて見せる言い方、ffmpeg は 9 秒・1080×1920・音つき', () => {
+  const slides = amazonPicksSlides('20261220');
+  assert.match(amazonPicksSlideHtml(slides, 0), /スワイプ/u);
+  assert.doesNotMatch(amazonPicksSlideHtml(slides, 0, { reel: true }), /スワイプ/u);
+  const args = amazonPicksReelFfmpegArgs(['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'], 'm.mp4', 'out.mp4');
+  const filter = args[args.indexOf('-filter_complex') + 1];
+  assert.match(filter, /pad=1080:1920/u);
+  assert.equal((filter.match(/xfade/gu) || []).length, 4);
+  assert.match(filter, /\[5:a\]atrim=0:9/u);
+  assert.equal(args[args.indexOf('-t', args.indexOf('-filter_complex')) + 1], '9');
+  assert.equal(args.at(-1), 'out.mp4');
 });
