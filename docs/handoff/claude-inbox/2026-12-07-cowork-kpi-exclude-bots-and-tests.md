@@ -72,3 +72,10 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 - /picks（AMAZON_PICKS）の購入先クリックは 12/7 20:20 以降 0 件（12/7 09〜11 時台の 28 件の出どころは未確認のまま）。
 - **成果（D1 実測、12/8 09:15 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 103 件（機械を含む生の数）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判断待ち）。
+
+### 2026-12-08 20:20 JST 確認（定期タスク 20:13 巡回）
+- Codex の画面確認・Cowork の「30 分に 3 セッション」の判断はまだリポジトリに無い。新しい作業なし（#877 のまま）。
+- **点検の QA 化（D1、12/8 14:15〜20:14 JST）**: 確認アクセスの `landing_view` 2 件（16:32・19:52 JST、1 セッション）は **traffic_class=QA**。QA でない一斉着地は無く、QA 以外の `landing_view` は 2 件・2 台だけ。
+- /picks（AMAZON_PICKS）の購入先クリックは 14:15 JST 以降 0 件（12/7 09〜11 時台の 28 件の出どころは未確認のまま）。
+- **成果（D1 実測、12/8 20:14 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 108 件（機械を含む生の数）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判断待ち。判定は 12/9 Cowork）。
