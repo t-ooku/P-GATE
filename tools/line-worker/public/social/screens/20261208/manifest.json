@@ -1,6 +1,6 @@
 {
   "base": "https://hoshilu.app",
-  "captured_at": "2026-11-23T07:25:01.507Z",
+  "captured_at": "2026-12-08T10:51:18.243Z",
   "size": [
     1080,
     1350
@@ -12,7 +12,7 @@
           "file": "notes/1.jpg",
           "id": "notes-top",
           "items": 1,
-          "blurred": 123,
+          "blurred": 125,
           "photos": 19,
           "photo_band_masked": 19,
           "photo_ocr": "tesseract",
@@ -22,7 +22,7 @@
         {
           "file": "notes/2.jpg",
           "id": "price-drops",
-          "items": 25,
+          "items": 24,
           "blurred": 212,
           "photos": 20,
           "photo_band_masked": 20,
@@ -34,9 +34,9 @@
           "file": "notes/3.jpg",
           "id": "ranking-price",
           "items": 6,
-          "blurred": 123,
-          "photos": 33,
-          "photo_band_masked": 33,
+          "blurred": 125,
+          "photos": 32,
+          "photo_band_masked": 32,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -44,8 +44,8 @@
         {
           "file": "notes/4.jpg",
           "id": "buzz",
-          "items": 24,
-          "blurred": 673,
+          "items": 23,
+          "blurred": 650,
           "photos": 84,
           "photo_band_masked": 84,
           "photo_ocr": "tesseract",
@@ -56,9 +56,9 @@
           "file": "notes/5.jpg",
           "id": "search",
           "items": 1,
-          "blurred": 673,
-          "photos": 26,
-          "photo_band_masked": 26,
+          "blurred": 650,
+          "photos": 22,
+          "photo_band_masked": 22,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -70,8 +70,8 @@
         {
           "file": "buzz/1.jpg",
           "id": "buzz-1",
-          "items": 24,
-          "blurred": 673,
+          "items": 23,
+          "blurred": 650,
           "photos": 84,
           "photo_band_masked": 84,
           "photo_ocr": "tesseract",
@@ -81,43 +81,43 @@
         {
           "file": "buzz/2.jpg",
           "id": "buzz-2",
-          "items": 24,
-          "blurred": 238,
-          "photos": 90,
-          "photo_band_masked": 90,
+          "items": 23,
+          "blurred": 228,
+          "photos": 94,
+          "photo_band_masked": 94,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": "❤️ 韓国コスメ"
+        },
+        {
+          "file": "buzz/3.jpg",
+          "id": "buzz-3",
+          "items": 23,
+          "blurred": 228,
+          "photos": 104,
+          "photo_band_masked": 104,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": "👗 レディースファッション"
         },
         {
-          "file": "buzz/3.jpg",
-          "id": "buzz-3",
-          "items": 24,
-          "blurred": 238,
-          "photos": 100,
-          "photo_band_masked": 100,
+          "file": "buzz/4.jpg",
+          "id": "buzz-4",
+          "items": 23,
+          "blurred": 228,
+          "photos": 114,
+          "photo_band_masked": 114,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": "👕 メンズファッション"
         },
         {
-          "file": "buzz/4.jpg",
-          "id": "buzz-4",
-          "items": 24,
-          "blurred": 238,
-          "photos": 110,
-          "photo_band_masked": 110,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": "👟 靴・スニーカー"
-        },
-        {
           "file": "buzz/5.jpg",
           "id": "search",
           "items": 1,
-          "blurred": 673,
-          "photos": 26,
-          "photo_band_masked": 26,
+          "blurred": 650,
+          "photos": 22,
+          "photo_band_masked": 22,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -135,26 +135,26 @@
           "photo_band_masked": 26,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
-          "label": "バッグ・小物・ブランド雑貨"
+          "label": "靴（総合）"
         },
         {
           "file": "drops/2.jpg",
           "id": "drop-2",
           "items": 1,
           "blurred": 92,
-          "photos": 18,
-          "photo_band_masked": 18,
+          "photos": 21,
+          "photo_band_masked": 21,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
-          "label": "レディースファッション"
+          "label": "バッグ・小物・ブランド雑貨"
         },
         {
           "file": "drops/3.jpg",
           "id": "drop-3",
           "items": 1,
           "blurred": 92,
-          "photos": 21,
-          "photo_band_masked": 21,
+          "photos": 25,
+          "photo_band_masked": 25,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": "洗顔料"
@@ -164,8 +164,8 @@
           "id": "drop-4",
           "items": 1,
           "blurred": 92,
-          "photos": 19,
-          "photo_band_masked": 19,
+          "photos": 31,
+          "photo_band_masked": 31,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": "靴（総合）"
@@ -175,35 +175,43 @@
           "id": "drop-5",
           "items": 1,
           "blurred": 92,
-          "photos": 26,
-          "photo_band_masked": 26,
+          "photos": 18,
+          "photo_band_masked": 18,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
-          "label": "韓国ファッション"
+          "label": "レディースファッション"
         },
         {
           "file": "drops/6.jpg",
           "id": "drop-6",
           "items": 1,
           "blurred": 92,
-          "photos": 25,
-          "photo_band_masked": 25,
+          "photos": 22,
+          "photo_band_masked": 22,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
-          "label": "韓国コスメ"
+          "label": "インテリア・寝具・収納"
         },
         {
           "file": "drops/7.jpg",
           "id": "drops-search",
           "items": 1,
-          "blurred": 673,
-          "photos": 26,
-          "photo_band_masked": 26,
+          "blurred": 650,
+          "photos": 22,
+          "photo_band_masked": 22,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
         }
-      ]
+      ],
+      "v4_fallback": {
+        "reason": "TOO_FEW_TEXT_FREE_PHOTOS:2<3",
+        "candidates": 16,
+        "ocr_lang": "jpn+eng",
+        "skipped_by_reason": {
+          "text_in_photo": 14
+        }
+      }
     },
     "seller": {
       "files": [
@@ -211,9 +219,9 @@
           "file": "seller/1.jpg",
           "id": "seller-hero",
           "items": 2,
-          "blurred": 810,
-          "photos": 38,
-          "photo_band_masked": 38,
+          "blurred": 742,
+          "photos": 26,
+          "photo_band_masked": 26,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -222,9 +230,9 @@
           "file": "seller/2.jpg",
           "id": "seller-real-results",
           "items": 1,
-          "blurred": 816,
-          "photos": 36,
-          "photo_band_masked": 36,
+          "blurred": 740,
+          "photos": 25,
+          "photo_band_masked": 25,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -233,9 +241,9 @@
           "file": "seller/3.jpg",
           "id": "seller-real-search",
           "items": 1,
-          "blurred": 673,
-          "photos": 26,
-          "photo_band_masked": 26,
+          "blurred": 650,
+          "photos": 22,
+          "photo_band_masked": 22,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -243,8 +251,8 @@
         {
           "file": "seller/4.jpg",
           "id": "seller-real-buzz",
-          "items": 24,
-          "blurred": 238,
+          "items": 23,
+          "blurred": 228,
           "photos": 84,
           "photo_band_masked": 84,
           "photo_ocr": "tesseract",
