@@ -189,3 +189,11 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 
 #### Codex へのお願い
 - 12/13 の撮影 run のログで `amazon-picks reel 20261220: built`（または `skipped <理由>`）を確認し、`https://hoshilu.app/social/screens/amazon-picks/20261220/reel.mp4` の 200 を確認してください。12/20 の行が `content_format=REEL` で積まれたかは Claude が D1 で見ます。
+
+### 2026-12-08 20:20 JST 確認（定期タスク 20:13 巡回）
+- **素材完成**: 12/8 の撮影（`6c63583`、19:51 JST）で `screens/amazon-picks/20261215/`（テーマ small-bag「荷物が少ない日」・3 商品・5 枚 1080×1350）ができた。1 枚目と 5 枚目を開いて確認: 1 枚目左上に PR、5 枚目に「Amazon のアソシエイトとして、HOSHILU は適格販売により収入を得ています。」とプロフィールのリンクの案内。Amazon の画像・ロゴは使っていない。
+- **キュー反映（D1 実測 20:14 JST）**: `hoshilu-instagram-amazon-picks-20261215` が **APPROVED・IMAGE・12/15 20:30 JST・last_error なし** で積まれた。Threads は 12/8〜12/21 まで APPROVED。
+- **本番確認（D1 で確認、20:36 JST）**: 今夜の `hoshilu-instagram-amazon-picks-20261208`（クリスマスのプチギフト）が **PUBLISHED**（external_post_id 18124720162993653、published_at 2026-12-08T11:32:55Z＝20:32 JST、last_error なし）。Instagram 上の見え方・permalink は未確認（このタスクから Instagram は見られない）。
+- **成果（D1 実測、12/8 20:14 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま、14:15 JST 以降 **0 件**。人の成果は累計 0 件（29 件は機械の疑い 28・確認作業 1）。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **実装**: 新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（12/12 以降）。
+- **状態: IN_PROGRESS**
