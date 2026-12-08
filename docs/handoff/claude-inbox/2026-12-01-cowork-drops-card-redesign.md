@@ -222,3 +222,10 @@ from: 大隆さん（12/1、11/22 の値下がり投稿 1 枚目＝電熱ベス�
 - **実装**: 新しい作業なし（#862・#873 のまま）。**キュー反映**: なし（social_post_queue の行は変えていない）。
 - **成果（D1 実測、12/7 20:17 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも BUSINESS/FREE_OF_CHARGE）。購入先クリック: v4 の投稿はまだ 1 本も出ておらず、本件の効果は未計測。
 - **状態: IN_PROGRESS**（Cowork の ①〜③ の判断待ち）。
+
+### 2026-12-08 20:20 JST 確認（定期タスク 20:13 巡回）
+- **本番確認（リポジトリの撮影結果、20:15 JST）**: 12/8 の撮影コミット `6c63583`（19:51 JST、captured_at 2026-12-08T10:51:18Z）でも drops は **v4 にならず従来のスクショ 7 枚**。`v4_fallback = { reason: TOO_FEW_TEXT_FREE_PHOTOS:2<3, candidates: 16, ocr_lang: jpn+eng, skipped_by_reason: { text_in_photo: 14 } }`（12/7 と同じ形）。**4 日連続の fallback**。
+- 今日（12/8）の Instagram に値下がり投稿の行は無く（D1: 20:15 のカルーセル・20:30 の Amazon 紹介だけ）、この fallback が今日の投稿を変えることはない。
+- **実装**: 新しい作業なし（#862・#873 のまま）。**キュー反映**: なし（social_post_queue の行は変えていない）。
+- **成果（D1 実測、12/8 20:14 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも BUSINESS/FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック: v4 の投稿はまだ 1 本も出ておらず、本件の効果は未計測。
+- **状態: IN_PROGRESS**（12/7 20:20 の ①候補 32 ②楽天の別カットも候補 ③今のまま、の Cowork 判断待ち。判断はまだリポジトリに無い）。
