@@ -88,3 +88,9 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
   - 外すなら条件の追加が要る（例「同じ source・同じ時間帯に、別 visitor の短いセッション（10 秒未満）が N 件以上」）。条件を変えるのは Cowork 判断なので今回は入れていない。
 - **成果（D1 実測、12/9 09:15 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも ACTIVE/FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 113 件（機械を含む生の数）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の 12/9 判定待ち。判定で条件の変更が決まれば `KPI_HUMAN_RULES` か条件 1 つの追加で対応する）。
+
+### 2026-12-09 20:25 JST 確認（定期タスク 20:13 巡回）
+- Codex の画面確認・Cowork の 12/9 判定（「30 分に 3 セッション」・threads 別 visitor の条件追加）はまだリポジトリに無い。新しい実装なし（#877 のまま）。
+- **点検の QA 化（D1、12/9 14:14〜20:15 JST）**: 確認アクセス（14:31 の landing_view、20:04〜20:07 の landing_view・検索 2 回）は **traffic_class=QA**。QA でない一斉着地は無く、QA 以外の landing_view は 4 件・4 台（18:50〜19:28 JST）。
+- **成果（D1 実測、12/9 20:15 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 115 件（機械を含む生の数）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち。条件の変更が決まれば `KPI_HUMAN_RULES` か条件 1 つの追加で対応する）。
