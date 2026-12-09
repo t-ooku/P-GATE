@@ -99,3 +99,10 @@ approved: 大隆さんの方針（「自動で稼げることを大切に」12/5
 - **実装**: 新しい作業なし（#879 のまま）。**キュー反映**: なし。
 - **成果（D1 実測、12/9 14:14 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも ACTIVE/FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 114 件（機械を含む生の数）。
 - **状態: IN_PROGRESS**（Codex の実機確認、12/14 の Cowork 判定待ち）。
+
+### 2026-12-09 20:25 JST 確認（定期タスク 20:13 巡回）
+- **#879 反映後の続き（12/9 14:14〜20:15 JST、本番 D1）**: 商品ページ 1 セッション・1 台（19:09 JST）→ **モールへ進んだ**（同じセッション、下の表 content=product_detail）。この台は今日 1 セッションだけで自動の疑いには入らない。反映後の人（推定）の累計は **5 セッション・5 台、うち 4 がモールへ**（上のボタン 1・下の表 3）。母数 5 で**効果は未判定**（判定は 12/14、Cowork）。
+- LINE 見張り（同時間帯）: `line_watch_clicked` 1（content=drops、14:37 JST）、`line_watch_line_opened` 0、`line_watch_liff_opened` 0、`line_watch_started` 0。**実機確認は未確認**（Codex 担当。リポジトリに Codex の確認記録はまだ無い）。
+- **実装**: 新しい作業なし（#879 のまま）。**キュー反映**: なし。
+- **成果（D1 実測、12/9 20:15 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 115 件（機械を含む生の数）、14:14 以降 2 件。
+- **状態: IN_PROGRESS**（Codex の実機確認、12/14 の Cowork 判定待ち）。
