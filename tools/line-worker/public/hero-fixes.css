@@ -1,0 +1,261 @@
+.hero h1 {
+  font-size: clamp(28px, 6.5vw, 64px);
+  line-height: 1.08;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* 2026-09-08: ヘッダーはスマホでも指で押せる44pxの操作領域を保つ。 */
+.topbar .brand,
+.topbar .header-language select,
+.topbar .account-nav a,
+.topbar .account-nav button {
+  min-height: 44px;
+}
+
+.topbar .account-nav a,
+.topbar .account-nav button {
+  display: inline-flex;
+  align-items: center;
+}
+
+#heroEyebrow {
+  margin-bottom: 14px;
+  font-size: clamp(15px, 1.7vw, 19px);
+  letter-spacing: .07em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* 2026-09-08 最新実行指示: トップのキャッチは1行。
+   「欲しい価格になったら、教えます。」を2行に割らず、見出し全体を折り返さずに
+   字を縮めて収める。アクセント色は後半だけに残す。 */
+#heroTitle .hero-title-line { display: inline; }
+#heroTitle .hero-title-line:not(.hero-title-accent) { color: var(--ink); background: none; }
+html:lang(ja) #heroTitle {
+  white-space: nowrap;
+  font-size: clamp(19px, 6.2vw, 34px);
+  letter-spacing: -0.03em;
+}
+
+.search-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 560px);
+}
+
+.search-mode-switch span {
+  display: grid;
+  min-height: 38px;
+  place-items: center;
+  padding-inline: 12px;
+  text-align: center;
+}
+
+#searchTitle {
+  font-size: clamp(12px, 2.4vw, 23px);
+  line-height: 1.65;
+}
+
+#searchTitle span {
+  display: block;
+  white-space: nowrap;
+}
+
+.mywish-copy {
+  font-size: clamp(14px, 1.8vw, 16px);
+  line-height: 1.8;
+}
+
+.mywish-copy span {
+  display: block;
+  white-space: nowrap;
+}
+
+.search-journey {
+  display: grid;
+  grid-template-columns: minmax(220px, .8fr) minmax(0, 1.7fr);
+  gap: clamp(20px, 4vw, 48px);
+  margin: 24px 0;
+  scroll-margin-top: var(--topbar-height, 74px);
+  padding: clamp(22px, 4vw, 34px);
+  border: 1px solid #e2dcff;
+  border-radius: 26px;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.94), rgba(248,245,255,.88)),
+    url('/hoshilu-search-agent-products-v1.webp') center / cover no-repeat;
+  box-shadow: 0 20px 60px #30236610;
+}
+
+.journey-heading { min-width: 0; max-width: 100%; }
+.journey-heading h2 {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.24;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.journey-heading h2 span,
+.journey-heading > p:last-child span { display: block; }
+.journey-heading h2 span { width: 100%; max-width: 100%; white-space: normal; }
+.journey-heading > p:last-child { color: var(--muted); line-height: 1.7; }
+.journey-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.journey-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; padding: 13px; border-radius: 16px; background: #ffffffc7; }
+.journey-steps li > span { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(135deg, var(--pink), var(--violet)); font-size: 12px; font-weight: 900; }
+.journey-steps strong { display: block; margin: 1px 0 4px; font-size: 13px; }
+.journey-steps p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+
+@media (max-width: 420px) {
+  /* 2026-09-03: 1行のまま最小画面でも溢れないよう、さらに字を詰める。 */
+  html:lang(ja) #heroTitle {
+    font-size: clamp(17px, 5.9vw, 26px);
+    letter-spacing: -0.05em;
+  }
+
+  .hero h1 {
+    font-size: clamp(25px, 7vw, 30px);
+    letter-spacing: -0.06em;
+  }
+
+  .hero-copy .hero-promise {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .search-panel h2 {
+    font-size: clamp(11px, 3.05vw, 13px);
+    line-height: 1.75;
+    letter-spacing: -0.035em;
+  }
+
+  .mywish-copy {
+    font-size: clamp(11px, 3.05vw, 13px);
+    letter-spacing: -0.035em;
+  }
+
+  .seller-hero h1 {
+    font-size: clamp(27px, 7.6vw, 32px);
+  }
+}
+
+@media (max-width: 760px) {
+  .search-journey,
+  .journey-heading,
+  .journey-steps,
+  .journey-steps li,
+  .journey-steps li > div {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .hero h1 {
+    white-space: normal;
+  }
+
+  /* jaの見出しは1行。溢れないよう字を縮める。 */
+  html:lang(ja) #heroTitle {
+    font-size: clamp(18px, 6vw, 30px);
+    letter-spacing: -0.04em;
+  }
+
+  .mywish-copy span {
+    white-space: normal;
+  }
+
+  .search-journey {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin-bottom: 16px;
+    padding: 12px;
+    border-radius: 20px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.9), rgba(248,245,255,.86)),
+      url('/hoshilu-search-agent-products-v1.webp') center / cover no-repeat;
+  }
+  .journey-heading h2 { font-size: clamp(22px, 6.5vw, 32px); white-space: normal; }
+  .journey-heading h2 span {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .journey-heading > p:last-child {
+    margin: 6px 0 0;
+    font-size: clamp(11px, 3.15vw, 14px);
+    white-space: normal;
+  }
+  html:lang(ja) .journey-heading h2 { white-space: normal; }
+  html:lang(ja) .journey-heading > p:last-child { white-space: normal; }
+  .journey-heading > p:last-child span { display: inline; }
+  .journey-steps { gap: 4px; }
+  .journey-steps li { grid-template-columns: 23px 1fr; gap: 7px; padding: 6px 8px; border-radius: 11px; }
+  .journey-steps li > span { width: 23px; height: 23px; font-size: 10px; }
+  .journey-steps strong { margin: 0 0 2px; font-size: 11px; }
+  .journey-steps p { font-size: 9px; line-height: 1.35; }
+  html:lang(ja) #journeyStep1Body {
+    font-size: clamp(8px, 2.25vw, 9px);
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  #searchTitle {
+    font-size: clamp(10px, 2.75vw, 12px);
+    line-height: 1.65;
+    letter-spacing: -0.08em;
+  }
+  #searchTitle span {
+    display: block;
+    white-space: normal;
+  }
+  html:lang(ja) #searchTitle span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .search-panel .panel-heading {
+    margin-bottom: 14px;
+    min-width: 0;
+    width: 100%;
+  }
+  .search-panel .panel-heading > div {
+    min-width: 0;
+    width: 100%;
+  }
+  #insightTitle { font-size: clamp(21px, 6vw, 30px); white-space: normal; }
+  html:lang(ja) #insightTitle { white-space: nowrap; }
+}
+
+/* 2026-10-03 大隆さん指摘「トップ画面の文字線が細すぎる。もっと濃ゆくおしゃれに」。
+   端末の標準フォントは日本語の Black（900）を持たないことが多く、見出しが細く出ていた。
+   トップの見出し・説明文に使う字だけを Noto Sans CJK JP Black から切り出した 15KB の
+   自前フォント（/fonts/hoshilu-hero.woff2、SIL OFL 1.1）を読み、無い字は元の書体で出す。 */
+@font-face {
+  font-family: "HOSHILU Hero";
+  src: url("/fonts/hoshilu-hero.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+#heroTitle,
+.hero-sub {
+  font-family: "HOSHILU Hero", Inter, "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+#heroTitle {
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+html:lang(ja) #heroTitle { font-size: clamp(22px, 7.2vw, 38px); }
+#heroTitle .hero-title-line:not(.hero-title-accent) { color: #14142a; }
+.hero-sub {
+  font-weight: 900;
+  color: #2b2a44;
+  font-size: clamp(14px, 3.9vw, 18px);
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}

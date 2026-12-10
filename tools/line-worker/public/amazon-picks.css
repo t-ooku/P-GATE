@@ -1,0 +1,21 @@
+/* 2026-12-06 Amazon 紹介ページ /picks/<YYYYMMDD>（src/amazon-picks-page.mjs） */
+.picks-page .picks-pr { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.picks-page .picks-pr-label { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 4px; background: #111; color: #fff; font-weight: 700; font-size: 12px; }
+.picks-page .picks-pr--bottom { margin-top: 24px; }
+.picks-page h1 { margin: 8px 0 8px; font-size: 26px; line-height: 1.35; }
+.picks-page .picks-lead { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+.picks-page .picks-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.picks-page .picks-card { position: relative; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.picks-page .picks-num { position: absolute; top: 12px; left: 12px; margin: 0; width: 28px; height: 28px; border-radius: 50%; background: #ff3d8b; color: #fff; font-weight: 800; text-align: center; line-height: 28px; }
+.picks-page .picks-image { display: block; text-align: center; }
+.picks-page .picks-image { margin: 8px -4px 12px; border-radius: 12px; overflow: hidden; background: #fff; }
+.picks-page .picks-image img { display: block; width: 100%; max-width: 480px; aspect-ratio: 1 / 1; margin: 0 auto; object-fit: contain; }
+.picks-page .picks-card h2 { margin: 2px 0 6px 40px; font-size: 18px; line-height: 1.5; }
+.picks-page .picks-card--search h2 { margin-bottom: 14px; }
+.picks-page .picks-price { margin: 0 0 12px; font-size: 20px; font-weight: 800; }
+.picks-page .picks-price small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.picks-page .picks-note { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.picks-page .picks-buy { display: block; padding: 14px; border-radius: 999px; background: #ff3d8b; color: #fff; font-weight: 800; text-align: center; text-decoration: none; }
+.picks-page .picks-compare { display: block; margin-top: 10px; font-size: 13px; text-align: center; color: var(--brand-dark); }
+.picks-page .picks-more { margin-top: 16px; font-size: 13px; }
+.picks-page .picks-also { display: block; margin-top: 10px; padding: 10px; border: 1px solid #ff3d8b; border-radius: 999px; color: #ff3d8b; font-weight: 700; font-size: 14px; text-align: center; text-decoration: none; }

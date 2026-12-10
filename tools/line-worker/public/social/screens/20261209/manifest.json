@@ -1,0 +1,250 @@
+{
+  "base": "https://hoshilu.app",
+  "captured_at": "2026-12-09T11:05:29.849Z",
+  "size": [
+    1080,
+    1350
+  ],
+  "sets": {
+    "notes": {
+      "files": [
+        {
+          "file": "notes/1.jpg",
+          "id": "notes-top",
+          "items": 1,
+          "blurred": 135,
+          "photos": 19,
+          "photo_band_masked": 19,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "notes/2.jpg",
+          "id": "price-drops",
+          "items": 26,
+          "blurred": 219,
+          "photos": 20,
+          "photo_band_masked": 20,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "notes/3.jpg",
+          "id": "ranking-price",
+          "items": 6,
+          "blurred": 135,
+          "photos": 32,
+          "photo_band_masked": 32,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "notes/4.jpg",
+          "id": "buzz",
+          "items": 24,
+          "blurred": 705,
+          "photos": 84,
+          "photo_band_masked": 84,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 1,
+          "label": ""
+        },
+        {
+          "file": "notes/5.jpg",
+          "id": "search",
+          "items": 1,
+          "blurred": 705,
+          "photos": 26,
+          "photo_band_masked": 26,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        }
+      ]
+    },
+    "buzz": {
+      "files": [
+        {
+          "file": "buzz/1.jpg",
+          "id": "buzz-1",
+          "items": 24,
+          "blurred": 705,
+          "photos": 85,
+          "photo_band_masked": 85,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": "🧖‍♀️ 韓国スキンケア"
+        },
+        {
+          "file": "buzz/2.jpg",
+          "id": "buzz-2",
+          "items": 24,
+          "blurred": 242,
+          "photos": 95,
+          "photo_band_masked": 95,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 1,
+          "label": "👗 レディースファッション"
+        },
+        {
+          "file": "buzz/3.jpg",
+          "id": "buzz-3",
+          "items": 24,
+          "blurred": 242,
+          "photos": 105,
+          "photo_band_masked": 105,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": "👕 メンズファッション"
+        },
+        {
+          "file": "buzz/4.jpg",
+          "id": "buzz-4",
+          "items": 24,
+          "blurred": 242,
+          "photos": 115,
+          "photo_band_masked": 115,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": "👟 靴・スニーカー"
+        },
+        {
+          "file": "buzz/5.jpg",
+          "id": "search",
+          "items": 1,
+          "blurred": 705,
+          "photos": 26,
+          "photo_band_masked": 26,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        }
+      ]
+    },
+    "drops": {
+      "design": "v4",
+      "files": [
+        {
+          "file": "drops/1.jpg",
+          "focus": 3,
+          "genre": "韓国コスメ",
+          "rate": 46,
+          "line": "これ、最近安くなってた",
+          "note": false,
+          "photo": "600x600",
+          "id": "drop-v4-3"
+        },
+        {
+          "file": "drops/2.jpg",
+          "focus": 5,
+          "genre": "レディーススニーカー",
+          "rate": 30,
+          "line": "レディーススニーカー、下がり中",
+          "note": false,
+          "photo": "666x800",
+          "id": "drop-v4-5"
+        },
+        {
+          "file": "drops/3.jpg",
+          "focus": 0,
+          "genre": "モバイルバッテリー",
+          "rate": 38,
+          "line": "ちょっと前より、安くなってる",
+          "note": true,
+          "photo": "800x800",
+          "id": "drop-v4-more"
+        }
+      ],
+      "v4": {
+        "ocr_lang": "jpn+eng",
+        "candidates": 16,
+        "skipped": 12
+      }
+    },
+    "seller": {
+      "files": [
+        {
+          "file": "seller/1.jpg",
+          "id": "seller-hero",
+          "items": 2,
+          "blurred": 789,
+          "photos": 31,
+          "photo_band_masked": 31,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "seller/2.jpg",
+          "id": "seller-real-results",
+          "items": 1,
+          "blurred": 795,
+          "photos": 29,
+          "photo_band_masked": 29,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "seller/3.jpg",
+          "id": "seller-real-search",
+          "items": 1,
+          "blurred": 705,
+          "photos": 26,
+          "photo_band_masked": 26,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "seller/4.jpg",
+          "id": "seller-real-buzz",
+          "items": 24,
+          "blurred": 242,
+          "photos": 85,
+          "photo_band_masked": 85,
+          "photo_ocr": "tesseract",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "seller/5.jpg",
+          "id": "seller-demand",
+          "items": 1,
+          "blurred": 0,
+          "photos": 0,
+          "photo_band_masked": 0,
+          "photo_ocr": "skipped",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "seller/6.jpg",
+          "id": "seller-pricing",
+          "items": 1,
+          "blurred": 0,
+          "photos": 0,
+          "photo_band_masked": 0,
+          "photo_ocr": "skipped",
+          "photo_full_blur": 0,
+          "label": ""
+        },
+        {
+          "file": "seller/7.jpg",
+          "id": "seller-form",
+          "items": 1,
+          "blurred": 0,
+          "photos": 0,
+          "photo_band_masked": 0,
+          "photo_ocr": "skipped",
+          "photo_full_blur": 0,
+          "label": ""
+        }
+      ]
+    }
+  },
+  "failures": {}
+}

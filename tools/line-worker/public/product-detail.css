@@ -1,0 +1,47 @@
+/* 2026-10-02 商品詳細（指示書「今ほしい人が買うためのサービス」§9）。スマホ最優先、順序は固定。 */
+.product-detail{width:min(100% - 32px,760px);margin:20px auto 64px;display:grid;gap:14px}
+.product-detail section{padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.product-detail h2{margin:0 0 10px;font-size:15px;letter-spacing:0;color:#5140ba}
+.product-detail-loading{color:var(--muted);text-align:center;padding:40px 0}
+.product-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+.product-head img{width:96px;height:96px;object-fit:contain;border-radius:12px;background:#fafafa}
+.product-name{margin:0;font-size:16px;line-height:1.5;letter-spacing:0}
+.product-mall{margin:6px 0 0;color:var(--muted);font-size:11px}
+.product-now-price{margin:0;font-size:36px;font-weight:950;letter-spacing:-.03em}
+.product-now-note,.product-now-missing,.product-history-since,.product-offer-note,.product-later-note{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.product-history-list{margin:0;padding-left:18px;font-size:13px;line-height:1.8}
+.product-history-none{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.product-chart{display:block;width:100%;height:auto;margin-top:12px}
+.product-chart-line{fill:none;stroke:var(--violet);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.product-chart-dot{fill:var(--violet)}
+.product-chart-label{fill:var(--muted);font-size:9px;font-weight:700}
+.product-offer-table{width:100%;border-collapse:collapse;font-size:12px}
+.product-offer-table th,.product-offer-table td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.product-offer-table th{color:var(--muted);font-size:10px;font-weight:800}
+.product-buy{display:inline-block;padding:9px 12px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:850;font-size:12px;white-space:nowrap}
+.product-later-link{display:block;padding:12px;border:1px solid #ded7ff;border-radius:12px;background:var(--soft);color:#5140ba;text-decoration:none;font-weight:850;font-size:13px;text-align:center}
+@media(max-width:480px){.product-offer-table thead{display:none}.product-offer-table tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.product-offer-table td{padding:0;border:0}.product-offer-table td[data-label]:not(:first-child)::before{content:attr(data-label) ' ';color:var(--muted);font-size:10px}.product-offer-table td:first-child{grid-column:1/-1;font-weight:800}.product-offer-table td:last-child{grid-column:1/-1;margin-top:4px}.product-buy{display:block;text-align:center}}
+/* 2026-10-09 大隆さん報告「グラフが表示されてないよ」: 記録1日分でも枠と今日の点を出す */
+.product-chart-guide{stroke:#d9d2f5;stroke-width:1;stroke-dasharray:4 4}
+.product-chart-single .product-chart-dot{fill:var(--violet)}
+.product-chart-note{margin:6px 0 0;color:var(--muted);font-size:12px}
+
+/* 2026-10-25 検索エンジン向けにサーバーで組み立てた本文: 今いくら？の直下に買うボタン */
+.product-buy-row{margin:10px 0 0}.product-buy-row .product-buy{font-size:14px;padding:11px 16px}
+/* 2026-11-14 商品を 1 つに決められない鍵のとき: 行き止まりにせず、探し直す入口を出す */
+.product-again-lead{margin:8px 0 14px;color:var(--muted);font-size:14px;line-height:1.7}
+.product-again-form{display:grid;gap:10px}
+.product-again-label{font-size:12px;font-weight:800;color:#5140ba}
+.product-again-input{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:16px}
+.product-again-input:focus{outline:2px solid #5140ba;outline-offset:1px}
+.product-again-button{display:block;width:100%;border:0;cursor:pointer;font-size:15px;padding:13px 16px;text-align:center}
+.product-again-link{color:#5140ba;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+
+/* 2026-11-22 大隆さん「ok」: 価格グラフのすぐ下の LINE 値下がり見張り（記録が直近にある商品だけ） */
+.product-line-watch-row{margin:12px 0 0}
+.product-line-watch{display:block;padding:12px;border-radius:12px;background:#06c755;color:#fff;text-decoration:none;font-weight:850;font-size:13px;text-align:center}
+.product-line-watch:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+
+/* 2026-12-07 最初の画面内に販売先のボタンを横並び（指示書 2026-12-07-cowork-weekly-product-page-and-line.md Do 1） */
+.product-quick-buy{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.product-quick-buy .product-buy{flex:1 1 0;min-width:0;text-align:center;font-size:14px;padding:11px 10px;white-space:normal}

@@ -1,0 +1,97 @@
+name: Compile teacher-dataset rules
+
+# Auto-recompiles src/search-quality/teacher-dataset-rules.generated.json
+# whenever a new teacher-dataset batch JSON lands on feature/ui-search-v2.
+#
+# Why this exists: daily teacher-dataset batches (evaluation/teacher-dataset/
+# *-batch-*.json) are small (tens of KB) and easy to push directly, but the
+# compiled artifact that the search pipeline actually reads grows every day
+# and eventually becomes too large for some push paths to handle in one
+# shot. Compiling on GitHub's own runner removes that size ceiling entirely
+# - the large file is produced and committed here, never round-tripped
+# through anything else. See claude/hoshilu_teacher_dataset_daily_ops_guide.md
+# in the HOSHILU.APP project for the day this was added (2026-09-02) and why.
+#
+# 2026-09-05: 機能語→売り手の語の展開規則（src/query-expansion-feature-rules.mjs）から
+# 教師データ batch-019 を生成する工程を追加。規則ファイルの push でも起動し、生成した
+# バッチ JSON と再コンパイル結果をまとめてコミットする（規則が唯一の元）。
+
+on:
+  push:
+    branches: [feature/ui-search-v2]
+    paths:
+      - 'tools/line-worker/evaluation/teacher-dataset/*.json'
+      - 'tools/line-worker/src/query-expansion-feature-rules.mjs'
+      - 'tools/line-worker/scripts/build-feature-teacher-batch.mjs'
+      - '.github/workflows/compile-teacher-dataset-rules.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compile-teacher-dataset-rules-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/ui-search-v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install line-worker dependencies
+        working-directory: tools/line-worker
+        run: npm ci
+
+      - name: Build feature-rule teacher batch (batch-019) from the expansion rules
+        working-directory: tools/line-worker
+        run: node scripts/build-feature-teacher-batch.mjs
+
+      - name: Compile teacher-dataset rules
+        run: node tools/line-worker/scripts/compile-teacher-dataset-rules.mjs
+
+      - name: Run line-worker regression tests (must be green before committing)
+        working-directory: tools/line-worker
+        run: npm test
+
+      - name: Block deterministic search-quality regressions
+        working-directory: tools/line-worker
+        run: npm run check:search-quality
+
+      - name: Commit generated batch and recompiled rules if changed
+        run: |
+          git add tools/line-worker/evaluation/teacher-dataset/2026-09-05-claude-batch-019.json tools/line-worker/src/search-quality/teacher-dataset-rules.generated.json
+          if git diff --cached --quiet; then
+            echo "No changes to the generated batch or teacher-dataset-rules.generated.json; nothing to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(teacher): auto-generate batch-019 from feature rules and recompile teacher-dataset-rules.generated.json"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:feature/ui-search-v2; then
+                exit 0
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::Generated rules could not be pushed after 3 fast-forward attempts"
+                exit 1
+              fi
+              echo "::warning::Branch advanced during compilation; rebasing and revalidating generated rules"
+              git fetch origin feature/ui-search-v2
+              git rebase origin/feature/ui-search-v2
+              node tools/line-worker/scripts/build-feature-teacher-batch.mjs
+              node tools/line-worker/scripts/compile-teacher-dataset-rules.mjs
+              git add tools/line-worker/evaluation/teacher-dataset/2026-09-05-claude-batch-019.json tools/line-worker/src/search-quality/teacher-dataset-rules.generated.json
+              if ! git diff --cached --quiet; then
+                git commit --amend --no-edit
+              fi
+              npm test --prefix tools/line-worker
+              npm run check:search-quality --prefix tools/line-worker
+            done
+          fi
