@@ -225,3 +225,13 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **成果（D1 実測、12/10 14:20 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま（最新 12/7 11:08 JST、機械の疑い）、**人の成果は累計 0 件**。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
 - **実装**: 新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
 - **状態: IN_PROGRESS**
+
+### 2026-12-10 20:40 JST 確認（定期タスク 20:13 巡回）
+- **別セッションの変更（大隆さんとのやりとり中、このタスクの作業ではない）を記録**: [PATCH] Issue **#882 → ✅**（git am・npm test・push・deploy・health すべて success、10:45Z＝19:45 JST、head `43edaa7`、run 48528087991）。Instagram の Amazon 紹介の曜日を **火・木・金・日 → 月・水・木・日** に（火・金は自動リール 20:15 の枠。12/8 のリールが `AUTO_REEL_COMPETING_SLOT_PRECHECK`＝同じ時間帯の Amazon 紹介の行で作られなかったため。大隆さん「リール動画制作が止まってると思う」）。予約済みの 12/11（金）・12/15（火）の行は同じセッションで **21:00 JST にずらされた**（D1: `hoshilu-instagram-amazon-picks-20261211`・`-20261215` とも scheduled_at 12:00Z・APPROVED・updated_at 19:43 JST）。このタスクからは行を変えていない。
+  - 影響: 週 4 本は変わらない。12/20（日）のリールの回（#880）は日曜のままで影響なし。
+- **本番確認（D1、20:35 JST）**: 今夜の `hoshilu-instagram-amazon-picks-20261210` が **PUBLISHED**（external_post_id 18276275623305719、published_at 2026-12-10T11:32:55Z＝20:32 JST、last_error なし）。permalink・見え方は未確認（このタスクから Instagram は見られない）。Threads `hoshilu-threads-amazon-picks-2026-12-10`（21:30 JST）は公開前・APPROVED。
+- **キュー反映（D1 実測）**: Instagram 12/11（21:00）・12/13（20:30）・12/15（21:00）APPROVED・last_error なし。Threads 12/11〜12/16 APPROVED。
+- **14:15〜20:35 JST の着地**: `amazon_picks*` の campaign は 0 件。source=threads は 20:08 JST の値下がり記事への着地 1 件だけ（Amazon 紹介ではない）。
+- **成果（D1 実測、12/10 20:35 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま（最新 12/7 11:08 JST、機械の疑い）、**人の成果は累計 0 件**。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **実装**: このタスクの新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
+- **状態: IN_PROGRESS**
