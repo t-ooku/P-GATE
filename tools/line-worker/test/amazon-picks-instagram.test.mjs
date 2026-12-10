@@ -15,8 +15,12 @@ import { amazonPicksReelFfmpegArgs, amazonPicksSlideHtml } from '../scripts/soci
 
 const NOW = new Date('2026-12-06T05:00:00Z'); // 12/6（日）14:00 JST
 
-test('投稿日は 火・木・金・日（JST）だけ、初回の日より前は作らない', () => {
-  assert.deepEqual(amazonPicksIgDateKeys(NOW), ['20261206', '20261208', '20261210', '20261211', '20261213']);
+test('投稿日は 月・水・木・日（JST）だけ（火・金はリールの枠）、初回の日より前は作らない', () => {
+  assert.deepEqual(amazonPicksIgDateKeys(NOW), ['20261206', '20261207', '20261209', '20261210', '20261213']);
+  for (const key of amazonPicksIgDateKeys(NOW, 28)) {
+    const day = new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8)))).getUTCDay();
+    assert.ok(day !== 2 && day !== 5, `${key} は自動リールの枠（火・金）と重なる`);
+  }
   assert.deepEqual(amazonPicksIgDateKeys(new Date('2026-12-01T00:00:00Z'), 3), []);
 });
 
@@ -93,44 +97,44 @@ test('画像（5 枚・同じテーマ）がある日だけ APPROVED で積む�
   const files = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'];
   const env = fakeEnv({
     20261206: { theme_id: amazonPicksSlides('20261206').theme_id, files },
-    20261208: { theme_id: amazonPicksSlides('20261208').theme_id, files },
+    20261207: { theme_id: amazonPicksSlides('20261207').theme_id, files },
     20261210: { theme_id: 'other', files },
-    20261211: { theme_id: amazonPicksSlides('20261211').theme_id, files: files.slice(0, 4) }
+    20261209: { theme_id: amazonPicksSlides('20261209').theme_id, files: files.slice(0, 4) }
   });
   const late = new Date('2026-12-06T11:25:00Z'); // 12/6 20:25 JST
   const result = await seedAmazonPicksInstagram(env, late);
   const byDate = Object.fromEntries(result.results.map((r) => [r.date, r]));
   assert.equal(byDate['20261206'].reason, 'too_late');
-  assert.equal(byDate['20261208'].inserted, 1);
+  assert.equal(byDate['20261207'].inserted, 1);
   assert.equal(byDate['20261210'].reason, 'theme_mismatch');
-  assert.equal(byDate['20261211'].reason, 'no_images');
+  assert.equal(byDate['20261209'].reason, 'no_images');
   assert.equal(byDate['20261213'].reason, 'no_images');
   assert.equal(env.runs.length, 1);
   assert.match(env.runs[0].sql, /INSERT OR IGNORE INTO social_post_queue/u);
-  assert.equal(env.runs[0].args[0], 'hoshilu-instagram-amazon-picks-20261208');
+  assert.equal(env.runs[0].args[0], 'hoshilu-instagram-amazon-picks-20261207');
   assert.equal(await seedAmazonPicksInstagram({ ...env, AMAZON_PICKS_INSTAGRAM_ENABLED: 'false' }, late).then((r) => r.enabled), false);
 });
 
 test('リール: 日曜（12/20 から）で reel.mp4 ができた日だけ REEL で積み、できなかった日・リールの日でない日はカルーセル', async () => {
   assert.equal(isAmazonPicksReelDay('20261213'), false); // 既にカルーセルで予約済みの回は変えない
   assert.equal(isAmazonPicksReelDay('20261220'), true);
-  assert.equal(isAmazonPicksReelDay('20261218'), false);
+  assert.equal(isAmazonPicksReelDay('20261217'), false);
   const files = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'];
   const env = fakeEnv({
-    20261218: { theme_id: amazonPicksSlides('20261218').theme_id, files, reel: 'reel.mp4' },
+    20261217: { theme_id: amazonPicksSlides('20261217').theme_id, files, reel: 'reel.mp4' },
     20261220: { theme_id: amazonPicksSlides('20261220').theme_id, files, reel: 'reel.mp4' },
-    20261222: { theme_id: amazonPicksSlides('20261222').theme_id, files }
+    20261221: { theme_id: amazonPicksSlides('20261221').theme_id, files }
   });
   const now = new Date('2026-12-17T00:00:00Z');
   const result = await seedAmazonPicksInstagram(env, now);
   const byDate = Object.fromEntries(result.results.map((r) => [r.date, r]));
-  assert.equal(byDate['20261218'].format, 'IMAGE');
+  assert.equal(byDate['20261217'].format, 'IMAGE');
   assert.equal(byDate['20261220'].format, 'REEL');
   const reelRun = env.runs.find((r) => r.args[0] === 'hoshilu-instagram-amazon-picks-20261220');
   assert.equal(reelRun.args[8], '');
   assert.equal(reelRun.args[9], 'https://hoshilu.app/social/screens/amazon-picks/20261220/reel.mp4');
   assert.equal(reelRun.args[10], 'REEL');
-  const imageRun = env.runs.find((r) => r.args[0] === 'hoshilu-instagram-amazon-picks-20261218');
+  const imageRun = env.runs.find((r) => r.args[0] === 'hoshilu-instagram-amazon-picks-20261217');
   assert.equal(JSON.parse(imageRun.args[8]).length, 5);
   assert.equal(imageRun.args[9], '');
   assert.equal(imageRun.args[10], 'IMAGE');

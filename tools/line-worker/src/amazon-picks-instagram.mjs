@@ -1,6 +1,8 @@
 // 2026-12-05 大隆さん「Amazon アフィリエイトで僕のこと稼がせて。君に全て自動で任せた」
 // （docs/handoff/claude-inbox/2026-12-05-cowork-amazon-picks-instagram.md の 3・5・6 と追記 1・3）。
-// Instagram の「◯◯に使える物、3 つ」カルーセル（5 枚・1080×1350）を 火・木・金・日 20:30 JST に自動で予約する。
+// Instagram の「◯◯に使える物、3 つ」カルーセル（5 枚・1080×1350）を 月・水・木・日 20:30 JST に自動で予約する。
+// 2026-12-10: 火・金は自動リール（auto-runway-reel、20:15）の枠。同じ時間帯に Instagram の行があるとリールが
+// AUTO_REEL_COMPETING_SLOT_PRECHECK で止まる（12/8 のリールが作られなかった）。大隆さん「リール動画制作が止まってると思う」。
 // - 画像は毎日の撮影（scripts/build-social-screens.mjs → scripts/social-amazon-picks.mjs）が、先の投稿日の分を
 //   public/social/screens/amazon-picks/<YYYYMMDD>/1〜5.jpg と manifest.json に作る（文字だけ。Amazon・楽天の商品写真やロゴは使わない）。
 // - テーマは amazonPicksThemeFor（/picks/<日付> のページと同じ）。投稿の日のページ＝プロフィールのリンク先（/picks/latest）の中身。
@@ -20,7 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const AMAZON_PICKS_IG = Object.freeze({
   campaign_id: 'amazon_picks_instagram',
-  weekdays: Object.freeze([2, 4, 5, 0]), // 火・木・金・日（JST）
+  weekdays: Object.freeze([1, 3, 4, 0]), // 月・水・木・日（JST）。火・金はリールの枠なので使わない
   publish_utc: '11:30', // 20:30 JST
   slides: 5,
   dir: 'amazon-picks',
