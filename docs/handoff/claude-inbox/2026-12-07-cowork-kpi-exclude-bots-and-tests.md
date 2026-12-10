@@ -94,3 +94,10 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 - **点検の QA 化（D1、12/9 14:14〜20:15 JST）**: 確認アクセス（14:31 の landing_view、20:04〜20:07 の landing_view・検索 2 回）は **traffic_class=QA**。QA でない一斉着地は無く、QA 以外の landing_view は 4 件・4 台（18:50〜19:28 JST）。
 - **成果（D1 実測、12/9 20:15 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 115 件（機械を含む生の数）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち。条件の変更が決まれば `KPI_HUMAN_RULES` か条件 1 つの追加で対応する）。
+
+### 2026-12-10 09:30 JST 確認（定期タスク 09:13 巡回）
+- Codex の画面確認・Cowork の判定（「30 分に 3 セッション」・threads 別 visitor の条件追加）はまだリポジトリに無い。新しい実装なし（#877 のまま）。
+- **点検の QA 化（D1、12/9 20:15〜12/10 09:15 JST）**: 確認アクセス（21:54 JST の `qa_production_monitor`、01:29〜01:32 JST の記事・検索）はすべて **traffic_class=QA**。QA でない一斉着地は無い。
+- **新しく気づいた点（未確認）**: 購入先クリック（outbound_commerce_events）に session_id が空文字のハッシュ（`e3b0c442…b855`）の行が 2 件（12/10 03:54・04:22 JST、楽天、PRODUCT_DETAIL）。同じ時刻の growth_events は無く、人か機械かは判定できない。session が取れていない経路があるかは未調査。
+- **成果（D1 実測、12/10 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 123 件（機械を含む生の数）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち）。
