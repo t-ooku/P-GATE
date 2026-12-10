@@ -1,0 +1,259 @@
+/* 2026-09-22 大隆さん指示書「検索結果UI統合改修」→ 2026-10-27 大隆さん決定「検索結果は縦」。
+   スマホは縦 2 列グリッド、PCは楽天市場のような複数列グリッド。どちらも縦スクロール。
+   カードの高さをそろえ、商品名が長くてもレイアウトを崩さない（§2）。 */
+#unifiedResults{margin:14px 0 18px}
+#unifiedResults[hidden]{display:none}
+.unified-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.unified-title{margin:0;font-size:18px;line-height:1.3}
+.unified-count{color:var(--muted,#6d6b80);font-size:12px}
+/* 2026-09-24 並び順の切り替え（おすすめ順／安い順）。小さく、件数の右に置く。 */
+.unified-sort{display:inline-flex;margin-left:auto;border:1px solid var(--line,#e6e0f7);border-radius:999px;overflow:hidden;background:#fff}
+.unified-sort-button{appearance:none;border:0;background:transparent;color:var(--muted,#6d6b80);font:inherit;font-size:12px;line-height:1;padding:7px 12px;min-height:32px;cursor:pointer}
+.unified-sort-button[aria-pressed="true"]{background:var(--ink,#1f1d2b);color:#fff;font-weight:700}
+.unified-sort-button:focus-visible{outline:2px solid var(--violet,#7357ff);outline-offset:-2px}
+.unified-note{margin:10px 0 0;color:var(--muted,#6d6b80);font-size:12px;line-height:1.6}
+
+.unified-card{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  border:1px solid var(--line,#e6e0f7);
+  border-radius:12px;
+  background:#fff;
+  overflow:hidden;
+}
+.unified-card-link{display:flex;flex-direction:column;gap:8px;padding:10px;color:inherit;text-decoration:none;flex:1 1 auto}
+.unified-card-image{
+  aspect-ratio:1/1;
+  display:grid;
+  place-items:center;
+  border-radius:10px;
+  background:#fafafa;
+  overflow:hidden;
+}
+.unified-card-image img{width:100%;height:100%;object-fit:contain}
+.unified-card-image.is-empty{background:repeating-linear-gradient(135deg,#fafafa,#fafafa 8px,#f3f3f6 8px,#f3f3f6 16px)}
+.unified-card-body{display:grid;gap:4px;min-width:0}
+.unified-card-name{
+  font-size:12px;
+  line-height:1.4;
+  /* 商品名は2行で切る。長くてもカードの高さを揃える（§2） */
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  min-height:2.8em;
+}
+.unified-card-meta{display:flex;align-items:center;gap:6px;min-width:0}
+.unified-badge{
+  flex:0 0 auto;
+  padding:2px 7px;
+  border-radius:999px;
+  font-size:9.5px;
+  font-weight:800;
+  letter-spacing:.02em;
+}
+.unified-badge-hoshilu,.unified-badge-hoshilu_shop{background:#f3efff;color:#5140ba}
+.unified-badge-web{background:#f1f5f9;color:#475569}
+.unified-card-shop{
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  color:var(--muted,#6d6b80);
+  font-size:10.5px;
+}
+.unified-card-price{font-size:16px;line-height:1.2;color:#c90000}
+.unified-card-price-unknown{color:var(--muted,#6d6b80);font-size:10.5px}
+.unified-card-matched{color:#5140ba;font-size:10.5px;font-weight:700}
+.unified-keep{
+  margin:0 10px 10px;
+  padding:7px 8px;
+  border:1px solid #f7b7d2;
+  border-radius:8px;
+  background:#fff;
+  color:#d6337a;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+.unified-keep.kept{background:#fdeef5;color:#c22a6b}
+.unified-more{
+  display:block;
+  margin:12px auto 0;
+  padding:10px 20px;
+  border:1px solid #ded7ff;
+  border-radius:8px;
+  background:#f7f4ff;
+  color:#5140ba;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+/* スマホ: 縦スクロールの 2 列グリッド。
+   2026-10-27 大隆さん決定「ホシルバズ・ジャンル別の棚は横、検索結果は縦」。
+   横スライドは 2〜3 枚目から先が見られない（Baymard の調査・ノートルダム大の計測）。商品を見比べて選ぶ場面は、
+   Amazon・楽天・Yahoo! のアプリと同じ縦 2 列で、親指だけで止まらずに進めるようにする。
+   （以前の横スライドは 2026-09-22 指示書 §2・§9。この決定で置き換え） */
+@media (max-width:760px){
+  .unified-list{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    align-items:stretch;
+    padding:2px 0 4px;
+  }
+  .unified-card{min-width:0}
+}
+
+/* PC: 楽天市場のような複数列グリッド＋縦スクロール。横スクロールは使わない（§4） */
+@media (min-width:761px){
+  .unified-list{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:1000px){
+  .unified-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:1360px){
+  .unified-list{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+/* 2026-09-22 大隆さん指示「ホシル提示は、5個ボタン設置」。
+   HOSHILU 商品のカードには、商品カードと同じ5個のボタンが入る。
+   カードは小さいままにしたいので、ボタンは幅いっぱいの縦積みで詰める。 */
+.unified-card-full .product-card-actions{display:grid;gap:5px;margin:0 10px 10px}
+.unified-card-full .product-card-action:empty{display:none}
+.unified-card-full .product-card-actions button,
+.unified-card-full .product-card-actions a{
+  display:block;
+  width:100%;
+  min-height:30px;
+  padding:6px 8px;
+  font-size:10.5px;
+  line-height:1.3;
+  text-align:center;
+}
+.unified-card-full .experience-block{margin:0 10px 10px}
+.unified-card-name{margin:0;font-weight:700}
+
+/* 2026-09-22 大隆さん報告「価格もでてない」。web検索の価格はページに書いてあった
+   数字なので、確認済みの赤い価格とは別の見た目にして、すぐ下に断りを置く。 */
+.unified-card-price-listed{color:#3f3d56}
+.unified-card-price-note{display:block;color:var(--muted,#6d6b80);font-size:9.5px;line-height:1.3}
+
+/* 2026-09-22 大隆さん指示「『価格』『いつもの』『気になる』『口コミ』に変えて、
+   この4つのボタンは2行にしよう」「できるだけ正方形に近づけてたい」。
+   ・ボタンは2列2行
+   ・「価格比較」はこの4つに入らないので、価格の隣へ移す
+   ・口コミの中身は「口コミ」を押したときだけ開く */
+.unified-card-full .product-card-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-auto-rows:1fr;
+  gap:5px;
+  align-items:stretch;
+}
+/* 2026-09-22 大隆さん報告「ボタンの位置もガタガタ」。
+   4つのボタンは、囲みの大きさも中の文字の位置もそろえる。
+   囲み（.product-card-action）と、囲みの無い口コミボタンを同じ升目として扱い、
+   中のボタンは升目いっぱいに広げて中央ぞろえにする。 */
+.unified-card-full .product-card-actions>*{min-width:0;display:flex}
+.unified-card-full .product-card-actions button,
+.unified-card-full .product-card-actions a{
+  margin:0;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.unified-reviews-toggle{
+  min-width:0;
+  min-height:30px;
+  padding:6px 8px;
+  border:1px solid #ded7ff;
+  border-radius:8px;
+  background:#fff;
+  color:#5140ba;
+  font-size:10.5px;
+  font-weight:700;
+  line-height:1.3;
+  cursor:pointer;
+}
+.unified-card-full .experience-block{display:none}
+.unified-card-full.reviews-open .experience-block{display:block}
+
+/* 2026-09-22 大隆さん指示「『これ、今買う？』→『価格比較』に直して、価格の隣に設置」。
+   価格と価格比較は同じ行。価格比較は右端に小さく置く。 */
+.unified-card-price-row{display:flex;align-items:baseline;gap:6px;min-width:0}
+.unified-card-price-row:empty{display:none}
+.unified-card-price-row .product-card-action-buy{margin-left:auto;flex:0 0 auto}
+.unified-card-price-row .product-card-action-buy button{
+  padding:4px 7px;
+  min-height:0;
+  border-radius:7px;
+  font-size:10px;
+  white-space:nowrap;
+}
+
+/* 2026-09-22 大隆さん報告「改行されちゃってる」→ 文字は1行に収める。
+   2026-09-22 大隆さん報告「価格通知と気になるボタンが見切れてる」→
+   絵文字（🔔 ♡）は文字より背が高く、はみ出した分が overflow:hidden で
+   切られていた。切らずに、箱の高さと行の高さを絵文字に合わせる。 */
+.unified-card-full .product-card-actions button,
+.unified-card-full .product-card-actions a,
+.unified-reviews-toggle{
+  padding:6px 3px;
+  min-height:34px;
+  line-height:1.5;
+  font-size:10px;
+  white-space:nowrap;
+  overflow:visible;
+}
+
+/* 2026-09-22 大隆さん報告「web検索提示がない。どうにか出して」。
+   一覧・カテゴリページも出す。ただし商品のふりはさせず、札で断り、
+   商品カードより控えめにする（並び順も商品の後ろ）。 */
+.unified-badge-listing{background:#fff4e5;color:#96591a}
+.unified-card-listing{border-style:dashed}
+.unified-card-listing .unified-card-image{opacity:.9}
+
+/* 2026-09-22 大隆さん報告「お気にいりボタンおしたら変になったよ」。
+   ♡ を押すと下に「無料登録で他の端末にも残す →」が出る。2列の升目の中に
+   収まらず、隣のボタンへかぶっていた。升目いっぱいに置き、行を跨がせる。 */
+.unified-card-full .product-card-action-keep{flex-direction:column;align-items:stretch}
+.unified-card-full .keep-product{display:flex;flex-direction:column;gap:4px;width:100%}
+.unified-card-full .keep-product-note{
+  order:2;
+  display:block;
+  width:100%;
+  font-size:9.5px;
+  line-height:1.4;
+  white-space:normal;
+  text-align:center;
+}
+.unified-card-full .keep-product-note.hidden{display:none}
+
+/* 2026-10-08 大隆さん指示: 「過去の価格と比べる」はグラデーション枠のボタン（ホシルバズと同じ見た目）。 */
+.unified-card-detail{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:7px 10px;border:1.5px solid transparent;border-radius:999px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(110deg,#ff4f9a,#7357ff 55%,#23b8ff) border-box;color:#5140ba;font-size:11px;font-weight:900;letter-spacing:.02em;line-height:1.3;text-align:center;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px #7357ff24;transition:background .15s,color .15s}
+.unified-card-detail:hover,.unified-card-detail:active,.unified-card-detail:focus-visible{background:linear-gradient(110deg,#ff4f9a,#7357ff 55%,#23b8ff) padding-box,linear-gradient(110deg,#ff4f9a,#7357ff 55%,#23b8ff) border-box;color:#fff;text-decoration:none}
+.unified-card-detail:focus-visible{outline:2px solid #23b8ff;outline-offset:2px}
+
+/* 2026-10-09 大隆さん決定「一番上にPR枠を最大2件」: HOSHILU Seller の優先出品。通常の列とは別の箱で、必ず「PR」と出す。 */
+.unified-pr{margin:4px 0 14px;padding:10px;border:1px solid #e6defc;border-radius:16px;background:linear-gradient(135deg,#fff 0%,#faf7ff 100%)}
+.unified-pr-head{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:#6b6790;font-size:11px;font-weight:800}
+.unified-pr-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:18px;padding:0 6px;border-radius:6px;background:#2b2a44;color:#fff;font-size:10px;font-weight:900;letter-spacing:.06em}
+.unified-pr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.unified-pr-card{display:flex;gap:10px;min-width:0;padding:8px;border:1px solid #ece6ff;border-radius:12px;background:#fff;color:inherit;text-decoration:none}
+.unified-pr-card:hover,.unified-pr-card:focus-visible{border-color:#b9a8ff;box-shadow:0 6px 16px #7357ff1f}
+.unified-pr-card:focus-visible{outline:2px solid #23b8ff;outline-offset:2px}
+.unified-pr-image{position:relative;flex:0 0 84px;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#f1ecff}
+.unified-pr-image img{width:100%;height:100%;object-fit:cover;display:block}
+.unified-pr-badge-on-image{position:absolute;left:4px;top:4px}
+.unified-pr-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.unified-pr-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:800;line-height:1.35;color:#1f1d33}
+.unified-pr-shop{font-size:10.5px;color:#6b6790;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unified-pr-price{font-size:13px;font-weight:900;color:#c4142f}
+.unified-pr-price-unknown{font-size:11px;font-weight:700;color:#6b6790}
+.unified-pr-open{margin-top:auto;font-size:11px;font-weight:900;color:#5140ba}
+@media (max-width:640px){.unified-pr-list{grid-template-columns:1fr}.unified-pr-image{flex-basis:72px;width:72px;height:72px}}

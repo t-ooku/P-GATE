@@ -1,0 +1,20 @@
+{
+  "name": "project-gate-line-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check:auth-release": "node scripts/check-auth-release.mjs",
+    "evaluate:marketplace-query": "node scripts/evaluate-marketplace-query-quality.mjs",
+    "evaluate:search-quality": "node scripts/evaluate-search-quality-baseline.mjs",
+    "check:search-quality": "node scripts/evaluate-search-quality-baseline.mjs --check && node scripts/evaluate-marketplace-query-quality.mjs",
+    "check:production": "node scripts/check-production-health.mjs",
+    "check:production-sli": "node scripts/check-production-search-sli.mjs",
+    "read:codex-kpi": "node scripts/read-codex-kpi-snapshot.mjs",
+    "validate:marketplace-offers": "node scripts/validate-marketplace-offer-feed.mjs",
+    "ingest:teacher-dataset": "node scripts/ingest-teacher-dataset-batch.mjs"
+  },
+  "dependencies": {
+    "encoding-japanese": "^2.2.0"
+  }
+}

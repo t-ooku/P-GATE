@@ -1,0 +1,375 @@
+.insight-wishes {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.insight-wishes h3 {
+  margin: 0 0 11px;
+  color: #5140ba;
+  font-size: 14px;
+}
+
+.wish-toolbar {
+  display: grid;
+  /* 3rd track added 2026-08-07 for the bulk delete button; auto so it only
+     takes the width of its label and the filter keeps its size. */
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 320px) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+
+.wish-toolbar h3 {
+  margin: 0;
+}
+
+.wish-filter input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 13px;
+  border: 1px solid #ded7ff;
+  border-radius: 999px;
+  outline: 0;
+  color: var(--ink);
+  background: #fff;
+  font-size: 12px;
+}
+
+.wish-filter input:focus {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 4px var(--soft);
+}
+
+@media (max-width: 560px) {
+  .wish-toolbar {
+    /* the bulk delete button drops to its own full-width row here */
+    grid-template-columns: minmax(0, 1fr) minmax(130px, 46%);
+    gap: 8px;
+  }
+
+  .wish-delete-all {
+    grid-column: 1 / -1;
+  }
+
+  .wish-toolbar h3,
+  .wish-filter input {
+    font-size: 10px;
+  }
+}
+
+.share-discovery {
+  margin-top: 14px;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #ded7ff;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fff, #f4f0ff);
+}
+
+.share-discovery-copy p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.share-include-query {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.share-include-query input {
+  accent-color: var(--violet);
+}
+
+.share-discovery-actions {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.share-discovery-button {
+  color: #fff;
+  background: linear-gradient(105deg, var(--pink), var(--violet), var(--cyan));
+}
+
+.share-gmail-button {
+  color: #3c4043;
+  background: #fff;
+  border: 1px solid #dadce0;
+}
+
+.share-discovery-status {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.direct-social-targets {
+  display: contents;
+}
+
+.social-target {
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 850;
+  text-decoration: none;
+  cursor: pointer;
+  min-width: 0;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.social-target-x { color: #fff; background: #111; }
+.social-target-instagram { color: #fff; border-color: transparent; background: linear-gradient(110deg,#f9ce34,#ee2a7b,#6228d7); }
+.social-target-tiktok { color: #fff; background: #101010; box-shadow: inset 2px 0 #25f4ee,inset -2px 0 #fe2c55; }
+
+.affiliate-link-note {
+  /* 2026-08-19 大隆さん指示: 法的必須表記のため残すが、小さく・薄くする。 */
+  margin: -8px 0 18px;
+  color: #8f8ca3;
+  font-size: 10px;
+  line-height: 1.55;
+  opacity: .85;
+}
+
+@media (max-width: 560px) {
+  .share-discovery {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .share-discovery-actions {
+    grid-column: 1;
+    grid-row: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .share-discovery-actions button,
+  .share-discovery-actions a {
+    min-width: 0;
+    font-size: 10px;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 2026-09-05 大隆さん指示: Gmailで送るも他のボタンと同じ幅にし、
+     6ボタンを2列×3段に揃える（TikTok用にコピーが空いた位置に収まる）。 */
+  .share-gmail-button {
+    grid-column: auto;
+  }
+}
+
+.wish-list.circular {
+  max-height: 274px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 5px;
+}
+
+.wish-cycle {
+  display: grid;
+  gap: 9px;
+}
+
+.wish-cycle + .wish-cycle {
+  margin-top: 9px;
+}
+
+/* HOSHILU INSIGHT delete controls (2026-08-07 request). Removing one AI Watch
+   item required opening the row, finding 削除 in the editor and confirming.
+   The row now carries its own one-tap delete, and the toolbar a bulk one.
+   The row button lives inside <summary> (the only place that is a direct
+   child of <details> and still on the row), so summary becomes a flex row
+   and the label takes the remaining width. */
+.wish-item summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wish-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.wish-item-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.wish-row-delete {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: #8b8698;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wish-row-delete:hover,
+.wish-row-delete:focus-visible {
+  border-color: #f0b4b4;
+  background: #fff0f0;
+  color: #b42318;
+  outline: none;
+}
+
+.wish-delete-all {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #f0dada;
+  border-radius: 11px;
+  background: #fff6f6;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.wish-delete-all:hover,
+.wish-delete-all:focus-visible {
+  background: #ffecec;
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .wish-delete-all {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+/* v4.2 項目10・11: 検索履歴の個別削除(×)・全削除。AIウォッチの削除UI
+   (.wish-row-delete / .wish-delete-all)と見た目を揃える。 */
+.search-history-section {
+  margin: 4px 0 14px;
+}
+
+.search-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.search-history-toolbar h3 {
+  margin: 0;
+  color: #5140ba;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.search-history-delete-all {
+  display: block;
+  width: fit-content;
+  margin-top: 9px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid #f0dada;
+  border-radius: 11px;
+  background: #fff6f6;
+  color: #b42318;
+  font-size: 11px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.search-history-delete-all:hover,
+.search-history-delete-all:focus-visible {
+  background: #ffecec;
+  outline: none;
+}
+
+.search-history-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  max-height: 136px;
+  padding: 0 5px 0 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.search-history-row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #ded7ff;
+  border-radius: 12px;
+  background: var(--soft);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.search-history-row button.search-history-apply {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #5140ba;
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-history-row-delete {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #8b8698;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-history-row-delete:hover,
+.search-history-row-delete:focus-visible {
+  background: #fff0f0;
+  color: #b42318;
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .search-history-delete-all {
+    width: fit-content;
+    min-height: 40px;
+  }
+}
