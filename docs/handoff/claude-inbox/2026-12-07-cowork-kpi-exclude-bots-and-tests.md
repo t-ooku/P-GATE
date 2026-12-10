@@ -110,3 +110,10 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 - **点検の QA 化（D1、09:15〜14:15 JST）**: 12:57 JST の `qa_production_monitor` の landing_view は **traffic_class=QA**。QA でない一斉着地は無い。
 - **成果（D1 実測、12/10 14:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし、contracts 0 行）。購入先クリック（outbound_commerce_events）直近 7 日 126 件（機械・SEO ボタンを含む生の数）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち。SEO ボタンの扱い ①/② も Cowork 判断）。
+
+### 2026-12-10 20:20 JST 確認（定期タスク 20:13 巡回）
+- Codex の画面確認・Cowork の判定（「30 分に 3 セッション」・threads 別 visitor の条件追加・SEO ボタン ①/②）はまだリポジトリに無い。新しい実装なし（#877 のまま）。
+- **点検の QA 化（D1、14:15〜20:14 JST）**: 18:22・19:45 JST の `qa_production_monitor` の landing_view は **traffic_class=QA**（19:43 の #882 反映後の health を含む時間帯）。QA でない一斉着地は無い。
+- **SEO ボタン（session 空）の続き**: 14:15 以降の購入先クリック 2 件（15:14・19:34 JST、楽天、PRODUCT_DETAIL）は **2 件とも session 空**＝SEO 商品ページのサーバー描画ボタン。人か機械か判定できず、人の成果に数えない。
+- **成果（D1 実測、12/10 20:14 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 128 件（機械・SEO ボタンを含む生の数）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち）。
