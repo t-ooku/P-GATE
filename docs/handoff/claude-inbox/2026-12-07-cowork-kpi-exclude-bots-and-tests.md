@@ -101,3 +101,12 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 - **新しく気づいた点（未確認）**: 購入先クリック（outbound_commerce_events）に session_id が空文字のハッシュ（`e3b0c442…b855`）の行が 2 件（12/10 03:54・04:22 JST、楽天、PRODUCT_DETAIL）。同じ時刻の growth_events は無く、人か機械かは判定できない。session が取れていない経路があるかは未調査。
 - **成果（D1 実測、12/10 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。購入先クリック（outbound_commerce_events）直近 7 日 123 件（機械を含む生の数）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち）。
+
+### 2026-12-10 14:25 JST 確認（定期タスク 14:13 巡回）— session 空の購入先クリックの出どころが分かった
+- Codex の画面確認・Cowork の判定（「30 分に 3 セッション」・threads 別 visitor の条件追加）はまだリポジトリに無い。新しい実装なし（#877 のまま）。
+- **09:30 の「session 空の購入先クリック」の出どころ（コードと D1 で確認）**: SEO の商品ページ `/product?key=` をサーバーで描くときの購入ボタン（`src/product-detail.mjs` の `j: <key>:<モール>:seo`）は、署名に `?s=` が無いため `hashUser('')`＝空文字のハッシュで /go トークンを作る（`src/index.mjs` の `handleProductDetailRoutes` の sign）。D1 でも、直近 7 日の PRODUCT_DETAIL 経由の購入先クリック 97 件のうち **46 件が `:seo` のボタンで、46 件すべて session 空**、残り 51 件（画面の JS が出すボタン）は session あり。
+  - つまり「購入先クリック 7 日 126 件（生の数）」の約 4 割は、**growth_events と結べない（人か機械か判定できない）SEO ページのボタン**から。トークンは 7 日有効なので、検索エンジン等がリンクをたどった分も入りうる（未確認）。今日 09:15〜14:15 JST の 4 件のうち 3 件（10:21・12:18・12:49 JST）がこれ。
+  - 直し方の案（Cowork 判断。KPI の数え方に関わるので今回は入れていない）: ① 画面の JS が読み込まれたら SEO ボタンの href を session 付きのものに差し替える ② KPI で `:seo` かつ session 空のクリックを「人（推定）」から外し、別の 1 行で数える。どちらも小さいパッチ。
+- **点検の QA 化（D1、09:15〜14:15 JST）**: 12:57 JST の `qa_production_monitor` の landing_view は **traffic_class=QA**。QA でない一斉着地は無い。
+- **成果（D1 実測、12/10 14:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし、contracts 0 行）。購入先クリック（outbound_commerce_events）直近 7 日 126 件（機械・SEO ボタンを含む生の数）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち。SEO ボタンの扱い ①/② も Cowork 判断）。
