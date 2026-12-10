@@ -48,7 +48,18 @@ export const AMAZON_PICKS_THREADS_THEMES = Object.freeze([
   { id: 'fleece-leggings', query: '裏起毛 レギンス', caption: 'スカートの日の寒さ対策、これでいける🦵 裏起毛レギンス、モールごとに見比べよ👇' },
   { id: 'cordless-lap-blanket', query: '電気 ひざ掛け 充電式', caption: 'コードなしで使えるひざ掛けって便利😌 充電式の電気ひざ掛け、まとめて探せるよ👇', high: true },
   { id: 'electric-toothbrush', query: '電動歯ブラシ 音波', caption: '年末に歯ブラシ新しくしたい人🪥 電動歯ブラシ、替えブラシもいっしょに見ておくと安心👇', high: true },
-  { id: 'sneaker-cleaner', query: 'スニーカー クリーナー', caption: '雪と泥でスニーカー汚れがちな季節👟 クリーナー、どこで買うか迷ったら並べて見て👇' }
+  { id: 'sneaker-cleaner', query: 'スニーカー クリーナー', caption: '雪と泥でスニーカー汚れがちな季節👟 クリーナー、どこで買うか迷ったら並べて見て👇' },
+  // 2026-12-10 大隆さん「そうしよう」（楽天で 6〜7 万円の買い物が 1 件出た＝高い物は 1 件の報酬が大きい）: 単価の高い物を足す。
+  { id: 'air-purifier', query: '空気清浄機 小型', caption: '乾燥と花粉の季節が来る前に🌬️ 部屋に置ける小さい空気清浄機、まとめて見比べよ👇', high: true },
+  { id: 'hair-iron', query: 'ヘアアイロン ストレート', caption: '冬の静電気で髪まとまらない人へ✨ ストレートのヘアアイロン、モールごとに並べて見て👇', high: true },
+  { id: 'smart-watch', query: 'スマートウォッチ', caption: '通知も歩数も手首でサッと見たい人⌚ スマートウォッチ、一気に見比べよ👇', high: true },
+  { id: 'robot-cleaner', query: 'ロボット掃除機', caption: '年末の大掃除、ちょっと楽したい人🧹 ロボット掃除機、買う前に部屋の段差だけ見ておいて👇', high: true },
+  { id: 'mobile-projector', query: 'モバイルプロジェクター', caption: '冬のおうち時間、壁で映画見たい人🎬 小さいプロジェクター、まとめて探せるよ👇', high: true },
+  { id: 'coffee-maker', query: 'コーヒーメーカー 全自動', caption: '寒い朝のコーヒー、豆から自動で淹れたい人☕ 全自動コーヒーメーカー、並べて見て👇', high: true },
+  { id: 'ceramic-heater', query: 'セラミックヒーター 小型', caption: '脱衣所とトイレが寒すぎ問題🥶 小さいセラミックヒーター、モールごとに見比べよ👇', high: true },
+  { id: 'xmas-gift-perfume', query: '香水 ギフト', caption: 'クリスマスに香りを贈りたい人🎁 香水のギフト、モールごとに見比べてから選ぼ👇', to: '12-24', high: true },
+  { id: 'bluetooth-speaker', query: 'Bluetoothスピーカー 防水', caption: 'お風呂で音楽聴きたい派の人🛁 防水のBluetoothスピーカー、一気に見比べよ👇', high: true },
+  { id: 'leather-tote', query: 'トートバッグ 本革 レディース', caption: '通勤バッグ、そろそろ替えたい人👜 本革のトートバッグ、気になるのあったら並べて見て👇', high: true }
 ]);
 
 const pad = (value) => String(value).padStart(2, '0');
@@ -140,6 +151,18 @@ export function amazonPicksThreadsQa(post) {
 
 // 生の投稿（normalizeSocialPost の前）を返す。日付の通し番号で、その日に使えるテーマを順番に回す
 // （約 29 本あるので、同じ紹介がまた出るのは約 4 週間後）。
+// 2026-12-10 大隆さん「そうしよう」: 単価の高い物（high）と普段の物を交互に出す（2 本に 1 本は高い物）。
+export function interleaveHighValue(themes) {
+  const high = themes.filter((t) => t.high);
+  const normal = themes.filter((t) => !t.high);
+  const out = [];
+  for (let i = 0; i < Math.max(high.length, normal.length); i += 1) {
+    if (high[i]) out.push(high[i]);
+    if (normal[i]) out.push(normal[i]);
+  }
+  return out;
+}
+
 export function buildAmazonPicksThreadsDrafts(now = new Date(), days = 14) {
   const drafts = [];
   const today = jstParts(now);
@@ -148,7 +171,7 @@ export function buildAmazonPicksThreadsDrafts(now = new Date(), days = 14) {
     const day = new Date(startUtc + offset * DAY_MS);
     const key = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
     if (key < AMAZON_PICKS_THREADS_FROM) continue;
-    const themes = amazonPicksThreadsThemesFor(key);
+    const themes = interleaveHighValue(amazonPicksThreadsThemesFor(key));
     if (!themes.length) continue;
     // 12/12 からの通し番号で回す（季節の物が増減した日に順番が少しずれることはある）。
     const ordinal = Math.floor((day.getTime() - Date.parse(`${AMAZON_PICKS_THREADS_FROM}T00:00:00Z`)) / DAY_MS);

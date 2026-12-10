@@ -102,3 +102,10 @@ test('短い検索リンク /s/<id>: 知っている id は /?q=<言葉> へ 302
   assert.equal(unknown.pathname, '/');
   assert.ok(!unknown.searchParams.has('q'));
 });
+
+test('高い物と普段の物を交互に出す（2 本に 1 本は高い物）', () => {
+  const drafts = buildAmazonPicksThreadsDrafts(new Date('2026-12-19T00:00:00Z'), 14);
+  const highIds = new Set(AMAZON_PICKS_THREADS_THEMES.filter((t) => t.high).map((t) => t.id));
+  const highCount = drafts.filter((d) => highIds.has(d.content_id)).length;
+  assert.ok(highCount * 2 >= drafts.length - 1, `${highCount}/${drafts.length}`);
+});
