@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           exec > >(tee -a /tmp/ci.log) 2>&1
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk python3-pil tesseract-ocr
+          sudo apt-get install -y -qq fonts-noto-cjk python3-pil tesseract-ocr ffmpeg
           test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc
 
       - name: Build the carousel images
@@ -153,6 +153,19 @@ jobs:
           print('lp shots verified:', [f['file'] for f in m['files']], 'skipped:', m.get('failures'))
           PY
 
+      # 2026-12-11 大隆さん「リール 7 割・フィード 3 割」: 同じ画像の組から縦動画（無料・ffmpeg）を作って R2 の reels/ に置く。
+      # 投稿の時に Worker が見つけたらリールで出す（src/instagram-reels.mjs）。失敗しても画像づくり・撮影は止めない。
+      - name: Build the slide reels and upload them to R2 (free, ffmpeg)
+        continue-on-error: true
+        working-directory: tools/line-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          exec > >(tee -a /tmp/ci.log) 2>&1
+          node scripts/build-slide-reels.mjs --upload
+
       - name: Commit the images
         id: commit
         run: |
@@ -170,6 +183,7 @@ jobs:
             fi
           done
           git add tools/line-worker/public/social/carousel tools/line-worker/public/social/screens
+          if [ -f tools/line-worker/ops/social/slide-reels.json ]; then git add tools/line-worker/ops/social/slide-reels.json; fi
           if [ -d tools/line-worker/public/for-sellers-shots ]; then git add tools/line-worker/public/for-sellers-shots; fi
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"

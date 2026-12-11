@@ -6,6 +6,7 @@ import {
 } from './instagram-oauth.mjs';
 import { getXPublishCredentials, xOAuthReadiness } from './x-oauth.mjs';
 import { authorizeAdminRequest } from './admin-auth.mjs';
+import { findSlideReel, reelCaption, resolveStoryMedia } from './instagram-reels.mjs';
 
 const PLATFORMS = new Set(['X', 'INSTAGRAM', 'TIKTOK', 'THREADS']);
 const DISCLOSURE = '※リンク先にはアフィリエイト広告を含む場合があります。';
@@ -699,7 +700,32 @@ async function publishInstagram(post, env, fetchImpl, hooks = {}) {
   if (!post.media_url && carouselUrls.length < 2) throw new Error('INSTAGRAM_MEDIA_REQUIRED');
   const account = encodeURIComponent(env.INSTAGRAM_ACCOUNT_ID);
   const headers = { authorization: `Bearer ${env.INSTAGRAM_ACCESS_TOKEN}`, 'content-type': 'application/json' };
+  // 2026-12-11 大隆さん「リール 7 割・フィード 3 割」: 同じ画像の組から作った縦動画があれば、カルーセルの代わりにリールで出す。
+  // 途中まで作った容器（platform_job_id）がある時は、その容器を仕上げるだけ（作り直さない）。
+  if (carouselUrls.length >= 2 && !clean(post.platform_job_id, 120)) {
+    const reelUrl = await findSlideReel(post, carouselUrls, env);
+    if (reelUrl) {
+      const create = await fetchImpl(`https://graph.instagram.com/v24.0/${account}/media`, {
+        method: 'POST', redirect: 'manual', headers,
+        body: JSON.stringify({
+          media_type: 'REELS', video_url: reelUrl, caption: instagramPostCaption(reelCaption(post.caption)),
+          share_to_feed: true, hide_like_and_view_counts: true
+        })
+      });
+      if (!create.ok) {
+        const detail = clean(await create.text(), 240).replace(/[^\w\s:.,{}[\]"-]/g, '');
+        throw new Error(`INSTAGRAM_CREATE_${create.status}${detail ? `_${detail}` : ''}`);
+      }
+      const creationId = clean((await create.json())?.id, 120);
+      if (!creationId) throw new Error('INSTAGRAM_CREATION_ID_MISSING');
+      await hooks.onJobCreated?.(creationId);
+      await hooks.onFormat?.('REEL');
+      return finishInstagramContainer(creationId, { account, headers }, env, fetchImpl);
+    }
+  }
   if (carouselUrls.length >= 2) return publishInstagramCarousel(post, carouselUrls, { account, headers }, env, fetchImpl, hooks);
+  // ストーリーズ（毎日 1 本）は出す直前に使える動画・画像を選ぶ
+  if (/(?:^|[-_])story(?:$|[-_])/i.test(post.content_id)) post = { ...post, media_url: await resolveStoryMedia(post, env) };
   let mediaPath = '';
   try {
     mediaPath = new URL(post.media_url).pathname.toLowerCase();
@@ -1094,6 +1120,11 @@ export async function runDueSocialPosts(env, now = new Date(), fetchImpl = fetch
         onJobCreated: async (jobId) => {
           await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET platform_job_id=?2,updated_at=?3
             WHERE post_id=?1 AND status='PUBLISHING'`).bind(row.post_id, jobId, now.toISOString()).run();
+        },
+        // カルーセルの行をリールで出した時は、行の形式もリールにしておく（数字の集計・インサイトの取り方を合わせる）
+        onFormat: async (format) => {
+          await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET content_format=?2,updated_at=?3
+            WHERE post_id=?1 AND status='PUBLISHING'`).bind(row.post_id, format, now.toISOString()).run();
         }
       });
       await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET status='PUBLISHED',external_post_id=?2,
@@ -1352,7 +1383,7 @@ export async function syncInstagramInsights(env, now = new Date(), fetchImpl = f
       FROM social_post_queue q
       JOIN social_post_performance p ON p.snapshot_id='published:'||q.post_id
       WHERE (?1='' OR q.post_id=?1)
-      AND q.platform='INSTAGRAM' AND q.status='PUBLISHED'
+      AND q.platform='INSTAGRAM' AND q.status='PUBLISHED' AND q.content_format<>'STORY'
       AND q.external_post_id<>'' AND q.published_at>=?2
       AND p.public_url IS NOT NULL AND p.public_url<>''
       AND NOT EXISTS (SELECT 1 FROM social_post_performance s

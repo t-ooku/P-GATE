@@ -13,6 +13,7 @@ import { buzzThemeFor } from './buzz-shelf.mjs';
 import { policyV3Allows, seedCarouselQueue, seedMediaQueue, seedReelFallbackQueue } from './social-weekly-plan-v3.mjs';
 import { applyRealScreens, seedDailyDropsPost } from './social-screens.mjs';
 import { seedAmazonPicksInstagram } from './amazon-picks-instagram.mjs';
+import { seedDailyInstagramStory } from './instagram-reels.mjs';
 import { loadPriceDrops } from './owned-media.mjs';
 import { amazonPicksThreadsQa, buildAmazonPicksThreadsDrafts } from './amazon-picks-threads.mjs';
 
@@ -1302,10 +1303,17 @@ export async function runSocialAutopilotCycle(env, now = new Date(), fetchImpl =
   } catch (error) {
     amazonPicksInstagram = { enabled: true, inserted: 0, error: String(error?.message || error).slice(0, 120) };
   }
+  // 2026-12-11 大隆さん「＋ストーリーズ」（1 日 1 本・19:00 JST）
+  let dailyStory;
+  try {
+    dailyStory = await seedDailyInstagramStory(env, now);
+  } catch (error) {
+    dailyStory = { enabled: true, inserted: 0, error: String(error?.message || error).slice(0, 120) };
+  }
   const permalinks = await syncInstagramPublishedPermalinks(env, now, fetchImpl);
   const threadsInsights = await syncThreadsInsights(env, now, fetchImpl);
   const instagramInsights = await syncInstagramInsights(env, now, fetchImpl);
   // 2026-09-19 大隆さん指示: 旧料金（9,800円・送客料のみ）の公開済み投稿を取り下げる（SOCIAL_RETRACT_OLD_PRICING=true の間）
   const retracted = await retractOldPricingPosts(env, now, fetchImpl);
-  return { seeded, carousels, reelFallback, media, realScreens, dropsDaily, amazonPicksInstagram, published, permalinks, threadsInsights, instagramInsights, retracted };
+  return { seeded, carousels, reelFallback, media, realScreens, dropsDaily, amazonPicksInstagram, dailyStory, published, permalinks, threadsInsights, instagramInsights, retracted };
 }
