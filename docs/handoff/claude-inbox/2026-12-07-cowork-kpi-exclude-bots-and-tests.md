@@ -126,3 +126,10 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
   - 6 件（07:49〜07:51 JST、楽天、PRODUCT_DETAIL）は **1 台（visitor 1 つ）が bing の自然検索から記事トップに着地→ 2 分間に商品ページを 7 セッション（1〜2 秒おき）開いた**直後のもの。outbound の session と growth_events は結べず、`marketplace_click` の記録も無い。#877 の `KPI_HUMAN_RULES`（30 分以内に 3 セッション）で、growth_events 側ではこの台は「自動の疑い」として人（推定）から外れる。outbound_commerce_events は除外の対象外なので、購入先クリックの生の数には 6 件とも入っている。人か機械かは**未判定**（「30 分に 5 セッション」へ上げても 7 セッションなので外れる）。
 - **成果（D1 実測、12/11 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 134 件（機械・SEO ボタン・上の自動の疑い 6 件を含む生の数）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち）。
+
+### 2026-12-11 14:20 JST 確認（定期タスク 14:13 巡回）
+- Codex の画面確認・Cowork の判定（「30 分に 3 セッション」・threads 別 visitor の条件追加・SEO ボタン ①/②）はまだリポジトリに無い。新しい実装なし（#877 のまま）。
+- **点検の QA 化（D1、09:15〜14:15 JST）**: 12:15・14:05・14:06 JST の `qa_production_monitor` の landing_view、13:57〜14:01 JST の記事・検索の一斉アクセス（2 台・4 セッション、#885 の反映前後の確認とみられる）はすべて **traffic_class=QA**。QA でない一斉着地は無い。
+- **購入先クリック（同時間帯）**: 1 件（11:36 JST、楽天、PRODUCT_DETAIL）。session ありで、同じ時刻に growth_events の `marketplace_click`（content=product_detail）がある 1 台・今日 1 セッションの人（推定）。SEO ボタン（session 空）は 0 件。
+- **成果（D1 実測、12/11 14:15 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 133 件（機械・SEO ボタンを含む生の数）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち）。
