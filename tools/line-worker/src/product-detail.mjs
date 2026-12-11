@@ -13,6 +13,8 @@ import { yahooShoppingApiConfigured, searchYahooShopping } from './yahoo-shoppin
 import { recordPriceObservations, priceHistorySummary } from './price-observations.mjs';
 import { isInvalidJanProductKey, isUniqueJan } from './jan-validity.mjs';
 import { latestObservation } from './line-price-watch.mjs';
+import { loadSharedPriceDrops } from './owned-media.mjs';
+import { renderProductMore } from './product-related.mjs';
 
 const MALL_LABEL = { RAKUTEN_JP: '楽天市場', YAHOO_JP: 'Yahoo!ショッピング' };
 const KEY_PATTERN = /^(?:RAKUTEN:[A-Za-z0-9][A-Za-z0-9_.:-]{0,145}|YAHOO:[A-Za-z0-9][A-Za-z0-9_.:-]{0,120}|JAN:\d{8}(?:\d{5})?)$/u;
@@ -122,7 +124,7 @@ export const LINE_WATCH_LABEL = 'この値段より下がったらLINEで知ら�
 export const productLineWatchHref = (key) => `/line/watch?key=${encodeURIComponent(key)}&from=product`;
 
 const PAGE_HEAD_START = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`;
-const PAGE_HEAD_END = `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/product-detail.css?v=6"><link rel="icon" href="/icons/icon.svg">`;
+const PAGE_HEAD_END = `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/product-detail.css?v=7"><link rel="icon" href="/icons/icon.svg">`;
 const PAGE_SCRIPTS = `<script type="module" src="/growth-analytics.mjs?v=22"></script><script type="module" src="/product-detail.mjs?v=7"></script>`;
 const PAGE_FOOTER = `<footer><span>© HOSHILU</span><span class="associate-disclosure">楽天アフィリエイト、およびバリューコマース（Yahoo!ショッピング等）のリンクから収入を得る場合があります。価格・送料・在庫は取得時点の確認値で、購入前に販売先でご確認ください。</span></footer>`;
 const PAGE_HEADER = `<header class="topbar"><a class="brand" href="/"><img src="/icons/icon.svg" width="40" height="40" alt=""><span>HOSHILU</span></a></header>`;
@@ -238,7 +240,7 @@ export function renderProductSeoBody(snapshot, buyUrl = '', { lineWatch = false 
 <section class="product-offers"><h2>買う場所を選ぶ</h2>${buy || '<p>販売先のリンクは、開いたあとに最新の価格と一緒に表示します。</p>'}</section>`;
 }
 
-export function renderProductPage(key, snapshot = null, { origin = 'https://hoshilu.app', buyUrl = '', lineWatch = false } = {}) {
+export function renderProductPage(key, snapshot = null, { origin = 'https://hoshilu.app', buyUrl = '', lineWatch = false, drops = [] } = {}) {
   const canonical = productCanonical(key, origin);
   const indexable = Boolean(snapshot);
   const head = indexable
@@ -250,7 +252,9 @@ export function renderProductPage(key, snapshot = null, { origin = 'https://hosh
     : `<main class="product-detail" id="productDetail" data-key="${esc(key)}">
   <p class="product-detail-loading" id="productStatus" role="status">価格を確認しています…</p>
 </main>`;
-  const body = `${PAGE_HEADER}\n${main}\n${PAGE_FOOTER}\n${PAGE_SCRIPTS}`;
+  // 2026-12-11: main の外（JS が描き直さない所）に、価格の動きの文章・似た商品の値下がり・関連のリンクを置く
+  const more = indexable ? renderProductMore(snapshot, drops) : '';
+  const body = `${PAGE_HEADER}\n${main}\n${more}\n${PAGE_FOOTER}\n${PAGE_SCRIPTS}`;
   const headers = indexable
     ? { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=600, s-maxage=3600' }
     : { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
@@ -272,12 +276,14 @@ export function renderProductSearchAgainPage({ status = 200 } = {}) {
 }
 
 // 検索エンジン向けの商品一覧（記録 SEO_MIN_DAYS 日以上・商品名あり）。D1 だけ読む。1 時間キャッシュ。
+// 2026-12-11: 価格が一度も動いていない商品は載せない（Search Console で商品ページの大半が未登録。記録に動きのある、
+// 見る価値の高いページに Google の巡回を集める）。ページ自体は今までどおり開ける・index のまま。
 export async function renderProductsSitemap(env, { origin = 'https://hoshilu.app' } = {}) {
   const db = env?.PRODUCT_DB;
   let rows = [];
   try {
     rows = db ? (await db.prepare(`SELECT record_key, MAX(observed_date) AS lastmod FROM price_observations
-      WHERE product_name<>'' GROUP BY record_key HAVING COUNT(DISTINCT observed_date)>=?1 ORDER BY lastmod DESC LIMIT ?2`).bind(SEO_MIN_DAYS, SITEMAP_PRODUCTS_LIMIT).all()).results || [] : [];
+      WHERE product_name<>'' GROUP BY record_key HAVING COUNT(DISTINCT observed_date)>=?1 AND MIN(price)<MAX(price) ORDER BY lastmod DESC LIMIT ?2`).bind(SEO_MIN_DAYS, SITEMAP_PRODUCTS_LIMIT).all()).results || [] : [];
   } catch {
     rows = [];
   }
@@ -307,7 +313,11 @@ export async function handleProductDetailRoutes(request, env, ctx, deps = {}) {
       try { buyUrl = await deps.sign({ d: snapshot.product_url, m: snapshot.marketplace, j: `${key}:${snapshot.marketplace}:seo` }); } catch { buyUrl = ''; }
     }
     const lineWatch = snapshot ? await hasFreshObservation(env, key, deps.now || new Date()) : false;
-    return renderProductPage(key, snapshot, { origin: url.origin, buyUrl, lineWatch });
+    let drops = [];
+    if (snapshot) {
+      try { drops = (await loadSharedPriceDrops(env, deps.now || new Date(), deps.cache)) || []; } catch { drops = []; }
+    }
+    return renderProductPage(key, snapshot, { origin: url.origin, buyUrl, lineWatch, drops });
   }
   if (url.pathname === '/api/product') {
     const key = normalizeProductKey(url.searchParams.get('key'));

@@ -209,7 +209,9 @@ test('共通・無効 JAN はサイトマップにも index にも入れない�
     const date = new Date(now.getTime() - i * 86400000).toISOString().slice(0, 10);
     // 共通 JAN: 日ごとに別の店・別の商品が同じキーで記録される
     insert.run(`z:${date}`, 'JAN:0000000000000', 'YAHOO_JP', `store${i}_x`, i % 2 ? 'テスト耳栓' : 'テストモップ', `https://store.shopping.yahoo.co.jp/store${i}/x.html`, 1000 + i, 0, 1000 + i, 'IN_STOCK', 'search', date, `${date}T03:00:00.000Z`);
-    insert.run(`g:${date}`, 'JAN:4975479418907', 'YAHOO_JP', 'shop-g_item', 'テスト加湿器', 'https://store.shopping.yahoo.co.jp/shop-g/item.html', 3980, 0, 3980, 'IN_STOCK', 'search', date, `${date}T03:00:00.000Z`);
+    // 2026-12-11: サイトマップは価格が動いた商品だけ（3 日に 1 回 200 円高い日がある）
+    const gPrice = i % 3 === 1 ? 4180 : 3980;
+    insert.run(`g:${date}`, 'JAN:4975479418907', 'YAHOO_JP', 'shop-g_item', 'テスト加湿器', 'https://store.shopping.yahoo.co.jp/shop-g/item.html', gPrice, 0, gPrice, 'IN_STOCK', 'search', date, `${date}T03:00:00.000Z`);
     insert.run(`n:${date}`, 'RAKUTEN:shop-n:noname', 'RAKUTEN_JP', 'shop-n:noname', '', 'https://item.rakuten.co.jp/shop-n/noname/', 500, 0, 500, 'IN_STOCK', 'search', date, `${date}T03:00:00.000Z`);
   }
   const sign = async ({ d }) => `https://hoshilu.app/go?token=signed:${encodeURIComponent(d)}`;
