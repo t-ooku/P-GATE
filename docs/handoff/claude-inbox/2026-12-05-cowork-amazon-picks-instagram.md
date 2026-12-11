@@ -243,3 +243,11 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **成果（D1 実測、12/11 09:20 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま（最新 12/7 11:08 JST、機械の疑い）、**人の成果は累計 0 件**。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
 - **実装**: 新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
 - **状態: IN_PROGRESS**
+
+### 2026-12-11 14:20 JST 確認（定期タスク 14:13 巡回）
+- **キュー反映（D1 実測、14:15 JST）**: 今夜の Instagram `hoshilu-instagram-amazon-picks-20261211`（21:00 JST）・Threads `hoshilu-threads-amazon-picks-2026-12-11`（21:30 JST）とも APPROVED・last_error なし。12/12・12/13 の Threads の Amazon 紹介行と Threads の boost 行は 14:12 JST に updated_at が更新されている（このタスクの変更ではない。別のセッション・自動処理とみられ、中身の差は未確認）。Instagram 12/13（20:30 JST）は APPROVED・last_error なし。
+- **#885（リール 7 割）との関係**: Amazon 紹介（amazon_picks_instagram）はリール化の対象外（`REEL_EXCLUDED_CAMPAIGNS`）で、フィードの枠のまま。この仕組みへの影響なし。
+- **09:15〜14:15 JST の着地**: `amazon_picks*` の campaign は 0 件。/picks（AMAZON_PICKS）経由の購入先クリックは 0。
+- **成果（D1 実測、12/11 14:15 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま（最新 12/7 11:08 JST、機械の疑い）、**人の成果は累計 0 件**。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **実装**: 新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
+- **状態: IN_PROGRESS**
