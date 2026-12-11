@@ -3,10 +3,15 @@
 // 送るのは sitemap.xml に載っている hoshilu.app の URL だけ。1日1回（JST 4時台の最初の定期実行）、
 // ふだんは lastmod が3日以内のページと主要ページ、月曜は sitemap の全 URL。失敗しても他のジョブは止めない。
 // 鍵ファイルは public/<鍵>.txt（IndexNow の仕様どおり、鍵と同じ名前のファイルに鍵そのものを置く）。
+import { renderProductsSitemap } from './product-detail.mjs';
+import { renderGenreSitemap } from './owned-media.mjs';
+
 export const INDEXNOW_KEY = '9af18859d367bcd5133a88b9d06f8ea2';
 export const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow';
 const HOST = 'hoshilu.app';
-const CORE_PATHS = ['/', '/for-sellers', '/buzz', '/ja/guides'];
+// 2026-12-11 大隆さん「記事からの流入も期待できるね。ブラウザ（google）での認知や流入も積極的にね」:
+// 毎日中身が変わる買い物ノート（トップ・値下がり）も毎日送る。
+const CORE_PATHS = ['/', '/for-sellers', '/buzz', '/ja/guides', '/media', '/media/price-drops'];
 const DAY_MS = 86_400_000;
 
 function jst(now) {
@@ -42,6 +47,17 @@ export function indexNowUrls(entries, now = new Date()) {
   return urls.slice(0, 10_000);
 }
 
+export async function dynamicSitemapEntries(env, now = new Date(), renderers = { products: renderProductsSitemap, genres: renderGenreSitemap }) {
+  const entries = [];
+  for (const render of [renderers.products, renderers.genres]) {
+    try {
+      const response = await render(env, { now, origin: `https://${HOST}`, cache: null });
+      if (response?.ok) entries.push(...sitemapEntries(await response.text()));
+    } catch {}
+  }
+  return entries;
+}
+
 export async function runIndexNowSubmission(env, now = new Date(), fetchImpl = fetch) {
   if (!indexNowDue(now)) return { status: 'NOT_DUE' };
   if (String(env?.INDEXNOW_ENABLED || 'true').toLowerCase() === 'false') return { status: 'DISABLED' };
@@ -49,7 +65,10 @@ export async function runIndexNowSubmission(env, now = new Date(), fetchImpl = f
   try {
     const sitemap = await env.ASSETS.fetch(new Request(`https://${HOST}/sitemap.xml`));
     if (!sitemap.ok) return { status: 'SITEMAP_UNAVAILABLE' };
-    const urls = indexNowUrls(sitemapEntries(await sitemap.text()), now);
+    // 2026-12-11: 記事（sitemap.xml）だけでなく、商品ページ（sitemap-products.xml・価格の記録が 3 日以内に増えた物、月曜は全部）と
+    // ジャンル別・場面別のページ（sitemap-genres.xml・今日 index になる物）も送る。読めなければ記事だけ送る。
+    const extra = await dynamicSitemapEntries(env, now);
+    const urls = indexNowUrls([...sitemapEntries(await sitemap.text()), ...extra], now);
     if (!urls.length) return { status: 'NOTHING_TO_SEND' };
     const response = await fetchImpl(INDEXNOW_ENDPOINT, {
       method: 'POST',

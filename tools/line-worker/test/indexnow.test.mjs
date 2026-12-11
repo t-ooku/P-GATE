@@ -53,3 +53,24 @@ test('送信は host・key・keyLocation・urlList だけ。時間外は送ら�
   const src = readFileSync(new URL('../src/index.mjs', import.meta.url), 'utf8');
   assert.match(src, /runIndexNowSubmission\(env, scheduledAt\)/u);
 });
+
+// 2026-12-11 大隆さん「ブラウザ（google）での認知や流入も積極的にね」: 商品ページ・ジャンル別のページも送る
+import { dynamicSitemapEntries } from '../src/indexnow.mjs';
+test('商品ページ（3 日以内に記録が増えた物、月曜は全部）とジャンル別のページも送る。読めなければ記事だけ', async () => {
+  const xml = (urls) => `<?xml version="1.0"?><urlset>${urls.map(([loc, lastmod]) => `<url><loc>${loc}</loc><lastmod>${lastmod}</lastmod></url>`).join('')}</urlset>`;
+  const renderers = {
+    products: async () => new Response(xml([['https://hoshilu.app/product?key=RAKUTEN%3Aa', '2026-09-28'], ['https://hoshilu.app/product?key=RAKUTEN%3Aold', '2026-08-01']])),
+    genres: async () => new Response(xml([['https://hoshilu.app/media/genre/kitchen', '2026-09-29']]))
+  };
+  const extra = await dynamicSitemapEntries({}, new Date('2026-09-28T19:00:00Z'), renderers);
+  assert.equal(extra.length, 3);
+  const tuesday = indexNowUrls([...sitemapEntries(sitemap), ...extra], new Date('2026-09-28T19:00:00Z'));
+  assert.ok(tuesday.includes('https://hoshilu.app/product?key=RAKUTEN%3Aa'));
+  assert.ok(!tuesday.includes('https://hoshilu.app/product?key=RAKUTEN%3Aold'));
+  assert.ok(tuesday.includes('https://hoshilu.app/media/genre/kitchen'));
+  assert.ok(tuesday.includes('https://hoshilu.app/media/price-drops'));
+  const broken = await dynamicSitemapEntries({}, new Date(), { products: async () => { throw new Error('d1'); }, genres: async () => new Response('x', { status: 503 }) });
+  assert.deepEqual(broken, []);
+  // 本物の生成関数で、D1 が無い時も止まらない
+  assert.deepEqual(await dynamicSitemapEntries({}, new Date()), []);
+});
