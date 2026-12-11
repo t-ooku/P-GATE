@@ -235,3 +235,11 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **成果（D1 実測、12/10 20:35 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま（最新 12/7 11:08 JST、機械の疑い）、**人の成果は累計 0 件**。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
 - **実装**: このタスクの新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
 - **状態: IN_PROGRESS**
+
+### 2026-12-11 09:25 JST 確認（定期タスク 09:13 巡回）
+- **本番確認（D1、09:20 JST）**: 12/10 の Threads `hoshilu-threads-amazon-picks-2026-12-10` が **PUBLISHED**（external_post_id 18105596369563891、published_at 2026-12-10T12:32:55Z＝21:32 JST、last_error なし）。Instagram 12/10 分は前回記録どおり PUBLISHED（18276275623305719）。permalink・見え方は未確認（このタスクから Instagram/Threads は見られない）。
+- **キュー反映（D1 実測）**: 今日 12/11 の Instagram `hoshilu-instagram-amazon-picks-20261211`（21:00 JST）・Threads `hoshilu-threads-amazon-picks-2026-12-11`（21:30 JST）とも APPROVED・last_error なし。行は変えていない。
+- **12/10 20:14〜12/11 09:15 JST の着地**: `amazon_picks*` の campaign は 0 件。source=threads は 20:38 JST の `hoshilu-buy-first-v1` の着地 1 件だけ（Amazon 紹介ではない、購入先クリックなし）。/picks（AMAZON_PICKS）経由の購入先クリックは 0。
+- **成果（D1 実測、12/11 09:20 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま（最新 12/7 11:08 JST、機械の疑い）、**人の成果は累計 0 件**。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **実装**: 新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
+- **状態: IN_PROGRESS**
