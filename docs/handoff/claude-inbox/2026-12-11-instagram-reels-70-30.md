@@ -35,3 +35,11 @@ approved: 大隆さん 12/11「SNSでたいせつなのは、リール投稿…�
 - **12/11（金）20:15**: 14:15 JST 時点で 11:15Z の行はまだ無い（AI 女優のリールか 19:30 の代替で入る仕組み）。**未確認**（次の 20:13 巡回で content_format・last_error を見る）。
 - **成果**: リール化の前後の Instagram の表示・リーチは**未計測**（判定は 2 週間後）。購入先クリック・Seller 問い合わせ（累計 4・直近 7 日 0）・有料契約（0）への影響はまだ無い。
 - **状態: IN_PROGRESS**
+
+### 2026-12-11 20:25 JST 確認（定期タスク 20:13 巡回）
+- **本番確認（D1、20:16〜20:25 JST に 4 回読み取り）**: 12/11（金）20:15 の枠は AI 女優のリールが無く、19:32 JST に代替 `hoshilu-carousel-v3-fallback-instagram-2026-12-11`（fun-aruaru-sale の 4 枚、作成時 content_format=IMAGE）が入った。20:17 JST の公開処理で **content_format=REEL** に切り替わり（container 18107682191371441、`INSTAGRAM_CONTAINER_IN_PROGRESS`）、20:22:55 JST に **PUBLISHED・external_post_id 17998576245065824・last_error なし**。→ カルーセル行が自動動画でリールとして出る動きを本番で確認（`reels/carousel/fun-aruaru-sale.mp4` は `ops/social/slide-reels.json` にある組）。permalink・Instagram 上の見え方は**未確認**（このタスクから Instagram は見られない）。
+- **12/12 の予定（D1）**: 19:00 ストーリーズ `hoshilu-instagram-story-20261212`（STORY・APPROVED、media `screens/20261212/drops/1.jpg`）、20:00 `hoshilu-carousel-v3-instagram-2026-12-12`（IMAGE・APPROVED、公開時に REEL の見込み）。
+- **気になる点**: 20:13 時点でリポジトリに `screens/20261212/` がまだ無く、18:07 JST の画像づくり（carousel-build）のコミットも無い（最新は 14:04 の `f3f09e3`）。実行が遅れたか、差分なしか、失敗かは**未確認**（このタスクから Actions は見られない、gh は 403）。ストーリーズの画像は 12/12 の撮影（15:07）で作られる想定なら問題ない。12/12 19:00 の公開結果を次の巡回で確かめる。行は変えていない。
+- **成果**: リール化の前後の表示・リーチは**未計測**（判定は 2 週間後）。今夜のリール経由の着地・購入先クリックは公開直後のため未計測。
+- **成果（D1 実測、12/11 20:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts に Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 134 件（機械・SEO ボタンを含む生の数）、14:15 以降 1 件（18:07 JST、楽天、session 空＝SEO 商品ページのボタン、人か機械か判定できない）。
+- **状態: IN_PROGRESS**（12/12 ストーリーズ・20:00 の REEL の公開確認、2 週間後の判定）
