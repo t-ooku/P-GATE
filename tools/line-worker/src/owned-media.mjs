@@ -845,6 +845,8 @@ export async function sharedMediaData(cache, name, now, loader, { retryMs = MEDI
 }
 const loadSharedDrops = (env, now, cache) => sharedMediaData(cache, 'drops', now,
   async () => withImagesAndHistory(env, await loadPriceDrops(env, { now }), { now }));
+// 2026-12-11: 商品ページの「ほかに値下がりしている商品」も、買い物ノートと同じ共有の結果を使う
+export const loadSharedPriceDrops = (env, now = new Date(), cache = globalThis.caches?.default ?? null) => loadSharedDrops(env, now, cache);
 const loadSharedGenreRankings = (env, now, cache) => sharedMediaData(cache, 'genre-rankings', now,
   () => loadAllGenreRankings(env, { now }));
 const lastGoodKey = (path) => new Request(`${ORIGIN}${path}?media-last-good&v=${MEDIA_TEMPLATE_VERSION}`);

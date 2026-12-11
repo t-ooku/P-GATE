@@ -45,3 +45,14 @@
 /* 2026-12-07 最初の画面内に販売先のボタンを横並び（指示書 2026-12-07-cowork-weekly-product-page-and-line.md Do 1） */
 .product-quick-buy{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .product-quick-buy .product-buy{flex:1 1 0;min-width:0;text-align:center;font-size:14px;padding:11px 10px;white-space:normal}
+
+/* 2026-12-11 大隆さん「ブラウザ（google）での認知や流入も積極的にね」: main の外に、価格の動きの文章・ほかの値下がり・関連リンク */
+.product-more{width:min(100% - 32px,760px);margin:-50px auto 64px;display:grid;gap:14px}
+.product-more section{padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.product-more h2{margin:0 0 10px;font-size:15px;letter-spacing:0;color:#5140ba}
+.product-story p{margin:0 0 6px;font-size:13px;line-height:1.8}
+.product-story-note{color:var(--muted);font-size:11px !important}
+.product-related-list,.product-links ul{margin:0;padding-left:18px;font-size:13px;line-height:1.7}
+.product-related-list li{margin:0 0 8px}
+.product-related-list a,.product-links a{color:#5140ba;font-weight:800;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.product-related-drop{display:block;color:var(--muted);font-size:12px}
