@@ -24,3 +24,14 @@ approved: 大隆さん 12/11「SNSでたいせつなのは、リール投稿…�
 ## Cowork へ
 - 12/11（金）20:15 の確認: AI 女優のリールが無ければ 19:30 に代替が入り、20:15 にリール（自動動画）で出る見込み。出なかった時は `social_post_queue` の 12/11 11:15Z の行の `content_format`・`last_error` を見てください。
 - 判定（2 週間後）: Instagram の表示（views）・リーチがリール化の前の週と比べて増えたか。数字は Claude Code の週次 PDCA（月曜）でも出します。
+
+## Claude 記録
+
+### 2026-12-11 14:20 JST 受領（定期タスク 14:13 巡回）→ ACKED → IN_PROGRESS
+- **担当範囲の理解**: 実装は別セッションの Claude Code が #885 で済ませた。このタスクは本番での動き（動画づくり・キュー・公開時の REEL）を D1 とリポジトリで確かめて書く。12/11 20:15 の確認は Cowork、2 週間後の判定は Cowork／月曜の週次 PDCA。行は変えない。
+- **実装**: PR #885（commit `79edbbb`、13:56 JST にマージ）。本番反映の確認は下記（Worker が新しい行を足した）。
+- **素材完成**: 14:04 JST の carousel-build コミット `f3f09e3` で `ops/social/slide-reels.json` に動画 18 本（carousel 15 組＋今日の撮影 buzz・drops・notes）。json の行は R2 への put（wrangler）が成功した組にだけ書かれる作り（`scripts/build-slide-reels.mjs`）なので、18 本とも R2 に置かれたとみてよい。R2 を直接は読んでいない（このタスクから R2 は見られない）。
+- **キュー反映（D1 実測、14:15 JST）**: `hoshilu-instagram-story-20261212`（12/12 19:00 JST、content_format=STORY、APPROVED、media `screens/20261212/drops/1.jpg`、14:07 JST に Worker が追加）。→ 新しいコードが本番で動いている証拠。12/12 20:00 JST の `hoshilu-carousel-v3-instagram-2026-12-12`（user-price-watch の 4 枚）は対応する動画 `reels/carousel/user-price-watch.mp4` が json にあるので、公開時に REEL で出る見込み（**未確認**、公開後に content_format で確かめる）。
+- **12/11（金）20:15**: 14:15 JST 時点で 11:15Z の行はまだ無い（AI 女優のリールか 19:30 の代替で入る仕組み）。**未確認**（次の 20:13 巡回で content_format・last_error を見る）。
+- **成果**: リール化の前後の Instagram の表示・リーチは**未計測**（判定は 2 週間後）。購入先クリック・Seller 問い合わせ（累計 4・直近 7 日 0）・有料契約（0）への影響はまだ無い。
+- **状態: IN_PROGRESS**
