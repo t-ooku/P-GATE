@@ -251,3 +251,11 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **成果（D1 実測、12/11 14:15 JST）**: /picks 経由の購入先クリック（AMAZON_PICKS）累計 29 件のまま（最新 12/7 11:08 JST、機械の疑い）、**人の成果は累計 0 件**。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
 - **実装**: 新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（Threads の 1 週分がたまる 12/12 以降）。
 - **状態: IN_PROGRESS**
+
+### 2026-12-11 20:25 JST 確認（定期タスク 20:13 巡回）
+- **キュー反映（D1、20:25 JST）**: 今夜の Instagram `hoshilu-instagram-amazon-picks-20261211`（21:00 JST、IMAGE）・Threads `hoshilu-threads-amazon-picks-2026-12-11`（21:30 JST）、Threads boost 20:30・22:30 はいずれも APPROVED・last_error なし。公開はこの巡回の後なので**未確認**（次の 09:13 巡回で確かめる）。行は変えていない。
+- 14:15 以降、`amazon_picks*` の着地・/picks（AMAZON_PICKS）経由の購入先クリックは 0。
+- **実装**: 新しい作業なし（#880 のまま）。**未着手**: 週次記録の 1 行、伸びた型の配分反映（12/12 以降）。
+- **成果（D1 実測、12/11 20:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts に Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 134 件（機械・SEO ボタンを含む生の数）、14:15 以降 1 件（18:07 JST、楽天、session 空＝SEO 商品ページのボタン、人か機械か判定できない）。
+- /picks 経由の人の成果は累計 0 件のまま。
+- **状態: IN_PROGRESS**
