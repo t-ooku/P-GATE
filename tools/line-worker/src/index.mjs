@@ -133,6 +133,7 @@ import {
   handleRunwayGenerationRoutes, runRunwayGenerationCycle, runwayGenerationReadiness
 } from './runway-generation.mjs';
 import { handleRunwayMediaRoute } from './social-media-r2.mjs';
+import { handleSlideReelRoute } from './instagram-reels.mjs';
 import { renderSeoPage, seoHubPaths, seoPagePaths } from './seo-pages.mjs';
 import { MEDIA_GENRE_PATHS, MEDIA_PATHS, MEDIA_SCENE_PATHS, handleOwnedMediaRoutes, handleTopDropsApi } from './owned-media.mjs';
 import { searchModeForMarketplace } from './marketplace-search-mode.mjs';
@@ -4067,6 +4068,9 @@ export default {
     if (xOAuthResponse) return xOAuthResponse;
     const runwayMediaResponse = await handleRunwayMediaRoute(request, env);
     if (runwayMediaResponse) return runwayMediaResponse;
+    // 2026-12-11: 自動で作ったリール動画（R2 の reels/）。Instagram が投稿の時に取りに来る
+    const slideReelResponse = await handleSlideReelRoute(request, env);
+    if (slideReelResponse) return slideReelResponse;
     if (request.method === 'GET' && url.pathname === '/og/hoshilu-x-v3.png' && env.ASSETS) {
       return env.ASSETS.fetch(new Request(new URL('/og-hoshilu.png', request.url), request));
     }
