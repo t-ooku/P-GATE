@@ -59,3 +59,17 @@ approved: 大隆さん 12/11「SNSでたいせつなのは、リール投稿…�
 - **実装**: 新しい作業なし（#885 のまま）。**本番確認**: 今日の公開はまだ無い（19:00 以降）。表示・リーチの前後比較は**未計測**（判定は 2 週間後）。
 - **成果（D1 実測、12/12 14:14 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 129 件（機械・SEO ボタンを含む生の数）、09:20 以降 1 件（12:46 JST、楽天、session 空＝SEO 商品ページのボタン）。
 - **状態: IN_PROGRESS**（今夜のストーリーズ・REEL の公開確認、2 週間後の判定）
+
+### 2026-12-12 20:35 JST 確認（定期タスク 20:13 巡回）
+- **本番確認（D1、20:20 JST 頃に読み取り）**: ストーリーズ `hoshilu-instagram-story-20261212` が **PUBLISHED**（STORY、external_post_id 17956845048342410、19:07:55 JST、last_error なし、media は `screens/20261212/drops/1.jpg`＝スクショ型の 1 枚目）。20:00 の枠 `hoshilu-carousel-v3-instagram-2026-12-12` は公開処理で **content_format=REEL** に切り替わり **PUBLISHED**（18224505802350731、20:02:55 JST、last_error なし）。→ ストーリーズ 1 日 1 本と、通常のカルーセル枠のリール化の両方が本番で動いたことを D1 の状態で確認。permalink・Instagram 上の見え方は**未確認**（このタスクから Instagram は見られない）。
+- **12/13 ストーリーズの画像（リポジトリ、20:13 時点）**: `tools/line-worker/public/social/screens/20261213/` はまだ無い。今日 15:07・18:07 分の carousel-build コミットも無い（最新は 04:25 の `2b4ef9a`）。GitHub 定期実行の heartbeat は 19:58 JST に COMPLETED（run 48965918054）まで戻っているが、画像づくりの実行結果は**未確認**（Actions はこのタスクから見られない）。12/13 19:00 の行 `hoshilu-instagram-story-20261213`（media `screens/20261213/drops/1.jpg`、APPROVED）は、明日の撮影が公開時刻までに間に合わないと画像なしで失敗する恐れ。行は変えていない。09:13 巡回で `screens/20261213/` の有無を見る。
+- **公開後の着地（19:00〜20:20 JST）**: Instagram の utm 付き着地・購入先クリックは 0（公開直後）。
+- **他の受信箱の分（このファイルにまとめて記録）**:
+  - 値下がり v4（2026-12-01）: 今夜のストーリーズはスクショ型の画像のまま公開された。12/9 投稿の扱い（大隆さん）・文字検出の強化案（Cowork）の判断はまだリポジトリに無い。変化なし。
+  - Amazon 紹介（2026-12-05）: 今夜の Threads boost 20:30（`hoshilu-threads-amazon-boost-v1-2026-12-12-pm`）・Threads 21:30（`hoshilu-threads-amazon-picks-2026-12-12`）は APPROVED・last_error なし（公開は巡回後、09:13 で確認）。12/13 Instagram 20:30 も APPROVED。14:14 以降の `amazon_picks*` の着地 0。⑥ の配分は Cowork の判断待ちのまま。
+  - KPI 除外（2026-12-07）: 14:14〜20:20 JST の growth_events は、`line_watch_clicked` 以外すべて traffic_class=QA（canary・`qa_production_monitor` 1 件・記事の点検 1 セッション）。QA でない一斉着地なし。Codex の画面確認・Cowork の判定はまだ無い。
+  - 商品ページ・LINE 見張り（2026-12-07）: 人（推定）の商品ページの着地 0。`line_watch_clicked` が **7 件（1 台・1 セッション、content=drops、15:30〜19:56 JST）**、昼の 3 件と合わせて今日 10 件。**line_opened・liff_opened・started は 0**（押しても LINE・LIFF まで進まない形が続く）。実機確認は**未確認**（Codex 担当、記録はまだ無い）。
+- **Codex 担当の監視（参考、手は出していない）**: 15:07 JST 以降、deep canary の `ai_chat_primary`・`query_structurer` が `CANARY_PRICING_REVIEW_REQUIRED` で FAIL（6 回）。料金レビューの安全停止とみられ、利用者の検索停止の証拠ではない。
+- **実装**: 新しい作業なし（#885 のまま）。行は変えていない。表示・リーチの前後比較は**未計測**（判定は 2 週間後）。
+- **成果（D1 実測、12/12 20:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id はどれも空）。購入先クリック（outbound_commerce_events）直近 7 日 128 件（機械・SEO ボタンを含む生の数）、14:14 以降 1 件（18:37 JST、商品ページ→楽天、session は空文字のハッシュ＝SEO 商品ページのボタン、人か機械か判定できない）。
+- **状態: IN_PROGRESS**（12/13 ストーリーズの画像の有無、2 週間後の判定）
