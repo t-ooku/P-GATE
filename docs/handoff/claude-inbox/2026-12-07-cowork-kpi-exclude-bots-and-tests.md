@@ -140,3 +140,11 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 - **購入先クリック（同時間帯）**: 1 件（18:07 JST、楽天、session 空＝SEO 商品ページのサーバー描画ボタン、未判定）。
 - **成果（D1 実測、12/11 20:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts に Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 134 件（機械・SEO ボタンを含む生の数）、14:15 以降 1 件（18:07 JST、楽天、session 空＝SEO 商品ページのボタン、人か機械か判定できない）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち）。
+
+### 2026-12-12 09:25 JST 確認（定期タスク 09:13 巡回）
+- Codex の画面確認・Cowork の判定はまだリポジトリに無い。新しい実装なし（#877 のまま）。
+- **点検の QA 化（D1、12/11 20:25〜12/12 09:15 JST）**: 23:52〜04:23 JST の記事・検索の一斉アクセス（2 台・6 セッション、画像づくりの撮影とみられる）と `qa_production_monitor` 4 件はすべて **traffic_class=QA**。QA でない一斉着地は無い。
+- **朝の 1 台（07:48〜07:51 JST）**: 12/11 07:49 に 8 セッションで来た台と**同じ visitor**。今日は直接着地→値下がり記事→商品ページを 3 分で 5 セッション、うち 4 セッションで `marketplace_click`（content=product_detail→楽天）が記録され、outbound の 4 件と時刻が一致（昨日は marketplace_click の記録なし）。2 日続けて同じ時刻・returning_visit あり。#877 の `KPI_HUMAN_RULES`（30 分に 3 セッション）では自動の疑いとして人（推定）から外れる。毎朝値下がりを見て新しいタブで商品を開く人の可能性もあり、**人か機械かは未判定**（「5 セッション」に上げても 5 で外れる。6 以上なら残る）。
+- ほかに chatgpt.com から 2 台が検索（22:42・01:30 JST、価格比較を開いた台あり、購入先クリックなし）。人（推定）。
+- **成果（D1 実測、12/12 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 135 件（機械・SEO ボタンを含む生の数）、12/11 20:25 以降 6 件（SEO 商品ページのボタン＝session 空 2 件：00:54 楽天・02:29 Yahoo!、朝の 1 台 4 件：07:48〜07:51 楽天）。
+- **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち。朝の 1 台は「30 分に 3 セッション」の判断材料）。
