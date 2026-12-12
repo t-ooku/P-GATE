@@ -288,3 +288,12 @@ from: 大隆さん（12/1、11/22 の値下がり投稿 1 枚目＝電熱ベス�
 - **実装**: 新しい作業なし（#862・#873 のまま）。**キュー反映**: なし。**本番確認**: 新しい値下がり投稿の公開なし。
 - **成果（D1 実測、12/11 20:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts に Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 134 件（機械・SEO ボタンを含む生の数）、14:15 以降 1 件（18:07 JST、楽天、session 空＝SEO 商品ページのボタン、人か機械か判定できない）。
 - **状態: IN_PROGRESS**（12/9 投稿の扱い＝大隆さん、文字検出の強化案＝Cowork の判断待ち）。
+
+### 2026-12-12 09:25 JST 確認（定期タスク 09:13 巡回）
+- 12/9 v4 投稿の扱い（大隆さん）と文字検出の強化案（Cowork）の判断はまだリポジトリ・D1 に無い。行は変えていない。
+- **12/12 の撮影（`2b4ef9a`、04:25 JST・約 10 時間遅れ）**: drops は**また v4 にならず従来のスクショ 7 枚**。`v4_fallback = { reason: TOO_FEW_TEXT_FREE_PHOTOS:2<3, candidates: 16, skipped_by_reason: { text_in_photo: 14 } }`。この 7 枚から `reels/screens/20261212/drops.mp4` も作られた。
+- **今夜の影響**: 19:00 のストーリーズ（`hoshilu-instagram-story-20261212`、STORY・APPROVED）の行の media は `screens/20261212/drops/1.jpg`＝**大隆さんが「ダサい」と言ったスクショ型の 1 枚目**（仕組み上は同じ 7 枚から作った動画 `drops.mp4` が先に使われる可能性もある。どちらでもスクショ型）。止める・差し替えるには行の変更か `INSTAGRAM_DAILY_STORY_ENABLED=false` が要り、SNS の公開方針の判断なのでこのタスクでは変えない（Cowork／大隆さん判断）。
+- **公開後の動き（12/11 20:25〜12/12 09:15 JST）**: `content=drops` の `line_watch_line_opened` 1 件（02:38）・`line_watch_clicked` 1 件（06:51）。liff_opened・started 0。Instagram の utm 付きの購入先クリック 0。
+- **実装**: 新しい作業なし（#862・#873 のまま）。**キュー反映**: なし。**本番確認**: 新しい値下がり投稿の公開なし。
+- **成果（D1 実測、12/12 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 135 件（機械・SEO ボタンを含む生の数）、12/11 20:25 以降 6 件（SEO 商品ページのボタン＝session 空 2 件：00:54 楽天・02:29 Yahoo!、朝の 1 台 4 件：07:48〜07:51 楽天）。
+- **状態: IN_PROGRESS**（12/9 投稿の扱い＝大隆さん、文字検出の強化案と今夜のストーリーズの画像＝Cowork の判断待ち）。
