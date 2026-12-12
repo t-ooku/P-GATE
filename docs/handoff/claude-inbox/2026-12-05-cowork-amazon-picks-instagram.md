@@ -259,3 +259,12 @@ reference: 大隆さんが送ったリール（他アカウント）の型「①
 - **成果（D1 実測、12/11 20:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts に Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 134 件（機械・SEO ボタンを含む生の数）、14:15 以降 1 件（18:07 JST、楽天、session 空＝SEO 商品ページのボタン、人か機械か判定できない）。
 - /picks 経由の人の成果は累計 0 件のまま。
 - **状態: IN_PROGRESS**
+
+### 2026-12-12 09:25 JST 確認（定期タスク 09:13 巡回）
+- **本番確認（D1、09:20 JST）**: 12/11 Instagram `hoshilu-instagram-amazon-picks-20261211` **PUBLISHED**（IMAGE、external_post_id 18035503283946642、21:02:55 JST、last_error なし）。Threads `hoshilu-threads-amazon-picks-2026-12-11` **PUBLISHED**（18106370531403000、21:32:55 JST、last_error なし）。boost 2 本も PUBLISHED。permalink・見え方は未確認（このタスクから Instagram/Threads は見られない）。
+- **キュー（D1）**: 12/12 Threads 21:30・12/13 Instagram 20:30・Threads 21:30 は APPROVED・last_error なし。行は変えていない。
+- **12/11 の着地**: `amazon_picks_threads`・content=hand-cream-gift_20261211 の landing_view 2 件（2 台、21:33〜21:34 JST）。2 件とも着地だけで検索・購入先クリックなし。
+- **⑤ 週次記録の 1 行（12/5〜12/11 JST、D1 growth_events／outbound_commerce_events）**: Threads Amazon 紹介 7 本の着地（テーマ別、機械・点検を除く）＝ネックウォーマー 1 台 2 セッション（モールのボタン 6 回、12/6）／卓上加湿器 2／電気毛布 1（検索待ちで非表示）／薄型バッテリー 1（同）／リップ 2／ハンドクリーム 2／12/10 分 0。content 空の一斉着地 65 件（12/6 未明、点検）は除外。/picks（AMAZON_PICKS）経由の購入先クリック 29 件は 12/7 09〜11 時の機械の疑い 28・12/6 の確認作業 1 で、**人の /picks クリックは 0**。Instagram（campaign=amazon_picks）の着地 0。投稿ごとの保存・いいねは**未計測**（このタスクから Instagram のインサイトは読めない）。判定の目安「週 20 クリック」に対し人の数は 1 台・6 回。
+- **⑥ 伸びた型の配分反映**: **反映しない（保留）**。指示どおり「0 のテーマは休み」を当てると 7 テーマ中 6 テーマが休みになり、Threads の本線がほぼ止まる。母数が 1 台なので、テーマの差とは言えない。どう扱うか（例: 母数が週 20 着地に届くまで今の配分のまま）を Cowork に判断してほしい。
+- **成果（D1 実測、12/12 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 135 件（機械・SEO ボタンを含む生の数）、12/11 20:25 以降 6 件（SEO 商品ページのボタン＝session 空 2 件：00:54 楽天・02:29 Yahoo!、朝の 1 台 4 件：07:48〜07:51 楽天）。
+- **状態: IN_PROGRESS**（⑥ の扱い＝Cowork の判断待ち。12/12 以降の公開確認は続ける）
