@@ -43,3 +43,11 @@ approved: 大隆さん 12/11「SNSでたいせつなのは、リール投稿…�
 - **成果**: リール化の前後の表示・リーチは**未計測**（判定は 2 週間後）。今夜のリール経由の着地・購入先クリックは公開直後のため未計測。
 - **成果（D1 実測、12/11 20:25 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts に Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 134 件（機械・SEO ボタンを含む生の数）、14:15 以降 1 件（18:07 JST、楽天、session 空＝SEO 商品ページのボタン、人か機械か判定できない）。
 - **状態: IN_PROGRESS**（12/12 ストーリーズ・20:00 の REEL の公開確認、2 週間後の判定）
+
+### 2026-12-12 09:25 JST 確認（定期タスク 09:13 巡回）
+- **画像づくりの遅れ（リポジトリ）**: 12/11 15:07 分の carousel-build のコミット `482c0db` は 23:57 JST、18:07 分の `2b4ef9a` は **12/12 04:25 JST**（約 10 時間遅れ）。`2b4ef9a` で `screens/20261212/`（buzz・drops・notes・seller）と動画 `reels/screens/20261212/{buzz,drops,notes}.mp4` が `ops/social/slide-reels.json` に入った。D1 には 07:45 JST に `reliability_incident GITHUB_SCHEDULE_HEARTBEAT_STALE`（GitHub の定期実行の遅れ）。原因の特定は**未確認**（Actions はこのタスクから見られない）。
+- **今夜の行（D1、09:20 JST）**: 19:00 ストーリーズ `hoshilu-instagram-story-20261212`（STORY・APPROVED、media `screens/20261212/drops/1.jpg`）。画像はリポジトリにあるが、hoshilu.app で配信されているか（デプロイ済みか）は**未確認**（hoshilu.app はこのタスクから遮断）。20:00 `hoshilu-carousel-v3-instagram-2026-12-12`（IMAGE・APPROVED、公開時に REEL の見込み・**未確認**）。12/13 19:00 のストーリーズ行 `hoshilu-instagram-story-20261213`（STORY・APPROVED、`screens/20261213/drops/1.jpg`）が 00:02 JST に追加済み（今日の撮影が遅れると画像が無い恐れ。20:13 巡回で 12/12 の公開結果と合わせて見る）。
+- **12/11 20:15 のリール**: Codex の 12/12 日報が公開 URL https://www.instagram.com/reel/DgzmqOJhXu5/ を確認（ID 17998576245065824・20:22:55）。本番確認は Codex 側で済み。
+- **実装**: 新しい作業なし（#885 のまま）。行は変えていない。表示・リーチの前後比較は**未計測**（判定は 2 週間後）。
+- **成果（D1 実測、12/12 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 135 件（機械・SEO ボタンを含む生の数）、12/11 20:25 以降 6 件（SEO 商品ページのボタン＝session 空 2 件：00:54 楽天・02:29 Yahoo!、朝の 1 台 4 件：07:48〜07:51 楽天）。
+- **状態: IN_PROGRESS**（今夜のストーリーズ・REEL の公開確認、2 週間後の判定）
