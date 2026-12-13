@@ -41,7 +41,21 @@ export const RAKUTEN_RANKING_CATEGORIES = Object.freeze([
   { id: 'mens_fashion', label: 'メンズファッション', genre_id: '551177', patterns: [/^メンズファッション$/u] },
   // 「靴」だけの検索は従来どおり小分類を聞き返す（広い順位で答えない）ため、ラベルは「靴（総合）」にする。
   { id: 'shoes', label: '靴（総合）', genre_id: '558885', patterns: [/^靴（総合）$/u] },
-  { id: 'face_wash', label: '洗顔料', genre_id: '216301', patterns: [/^洗顔料$/u] }
+  { id: 'face_wash', label: '洗顔料', genre_id: '216301', patterns: [/^洗顔料$/u] },
+  // 2026-12-13 大隆さん「家電は注文入ると単価高い。家電も力いれようか」（受信箱 2026-12-13-cowork-home-appliance-categories）。
+  // すべて公式ランキングページ https://ranking.rakuten.co.jp/daily/<親 genre_id>/ の子ジャンル一覧で名前と ID を照合済み
+  // （家電 562637 → 生活家電 204200 → 掃除機・クリーナー 204492 → ロボット掃除機 562638／季節・空調家電 502823 → 空気清浄機 204519・
+  //  加湿器 204549・ストーブ・ヒーター 100188 → セラミックヒーター・電気ファンヒーター 212277／キッチン家電 100644 → 電気ケトル 562661・
+  //  コーヒーメーカー・エスプレッソマシン 208452／美容・健康家電 100191 → ヘアドライヤー・ヘアアイロン 212540）。
+  // patterns はラベル完全一致だけ（ランキング検索の語→分類の解決を広げない）。付属品は楽天で別ジャンル（〜用アクセサリー・部品）。
+  { id: 'living_appliance', label: '生活家電', genre_id: '204200', patterns: [/^生活家電$/u] },
+  { id: 'robot_cleaner', label: 'ロボット掃除機', genre_id: '562638', patterns: [/^ロボット掃除機$/u] },
+  { id: 'air_purifier', label: '空気清浄機', genre_id: '204519', patterns: [/^空気清浄機$/u] },
+  { id: 'humidifier', label: '加湿器', genre_id: '204549', patterns: [/^加湿器$/u] },
+  { id: 'ceramic_heater', label: 'セラミックヒーター・電気ファンヒーター', genre_id: '212277', patterns: [/^セラミックヒーター・電気ファンヒーター$/u] },
+  { id: 'hair_dryer_iron', label: 'ヘアドライヤー・ヘアアイロン', genre_id: '212540', patterns: [/^ヘアドライヤー・ヘアアイロン$/u] },
+  { id: 'coffee_maker', label: 'コーヒーメーカー・エスプレッソマシン', genre_id: '208452', patterns: [/^コーヒーメーカー・エスプレッソマシン$/u] },
+  { id: 'electric_kettle', label: '電気ケトル', genre_id: '562661', patterns: [/^電気ケトル$/u] }
   // スマホ関連の棚は固定 ID を持たない（2026-10-07 本番で 562637 が家電を返したため）。BUZZ 側で
   // 「スマホケース」の実商品から楽天の公式小分類を見つけて使う（discoverTopRakutenGenre）。
 ]);

@@ -24,7 +24,7 @@
 //   未適用・履歴不足なら棚ごと出さない (架空の急上昇を作らない)。
 
 import { recordPriceObservations } from './price-observations.mjs';
-import { MARKETPLACE_RANKING_CAPABILITIES, RAKUTEN_RANKING_CATEGORIES, discoverTopRakutenGenre, fetchRakutenReviewRanking, marketplaceRankingResult, readRankingCache, writeRankingCache } from './marketplace-ranking.mjs';
+import { MARKETPLACE_RANKING_CAPABILITIES, RAKUTEN_RANKING_CATEGORIES, discoverTopRakutenGenre, fetchRakutenRanking, fetchRakutenReviewRanking, marketplaceRankingResult, readRankingCache, writeRankingCache } from './marketplace-ranking.mjs';
 
 // 2026-09-20 大隆さん指示「ホシルバズ バージョンアップ」: ジャンルを増やし、同時に出すランキングも増やす。
 // 主婦層（25〜40代）向けの公式ジャンル棚。順位は楽天公式ランキング API のまま（創作しない）。
@@ -133,6 +133,14 @@ const BUZZ_CATEGORY_SANITY = Object.freeze({
   // Yahoo!高評価トレンドAPIは検索語と無関係な総合ランキングを返すことがある。
   // 「韓国コスメ」明記または代表的なK-beautyブランドを商品名で確認できる物だけ通す。
   korean_beauty: KOREAN_BEAUTY_NAME,
+  // 2026-12-13 家電の棚（価格記録・ジャンルページ用）: API の絞り込み漏れを商品名で弾く。生活家電（総合）は品目が広いので置かない。
+  robot_cleaner: /ロボット|ルンバ|roomba|robot/iu,
+  air_purifier: /空気清浄|清浄機|purifier/iu,
+  humidifier: /加湿/iu,
+  ceramic_heater: /ヒーター|ストーブ|暖房|heater/iu,
+  hair_dryer_iron: /ドライヤー|アイロン|コテ|カール|ストレート|dryer/iu,
+  coffee_maker: /コーヒー|エスプレッソ|カフェ|coffee|espresso/iu,
+  electric_kettle: /ケトル|ポット|kettle/iu,
   korean_skincare: { test: (name) => KOREAN_BEAUTY_NAME.test(name) && KOREAN_SKINCARE_NAME.test(name) }
 });
 export function shelfItemsMatchCategory(categoryId, items = []) {
@@ -368,7 +376,9 @@ export async function warmBuzzShelves(env, fetcher = fetch, now = Date.now(), op
     // 2026-10-19 楽天の服（レディース・バッグ・スニーカー・メンズ）の価格記録（棚には出さない。値下がりの元データ）。
     // 定時の予熱のときだけ（訪問では呼ばない）。棚の後に順に呼ぶ（楽天 API の間隔を守る）。失敗しても予熱は止めない。
     const fashion = await recordRakutenFashionPrices(env, fetcher, now, options).catch(() => ({ recorded: 0 }));
-    return { warmed: result.shelf_count, stored, fashion_recorded: Number(fashion?.recorded || 0) };
+    // 2026-12-13 家電（公式ランキング・6 時間に 1 回）。商品ページ（価格の記録）とジャンルページ・サイトマップの元データ。
+    const appliance = await recordRakutenApplianceRankings(env, fetcher, now, options).catch(() => ({ recorded: 0 }));
+    return { warmed: result.shelf_count, stored, fashion_recorded: Number(fashion?.recorded || 0), appliance_recorded: Number(appliance?.recorded || 0) };
   } catch (error) {
     return { warmed: 0, error: String(error?.message || 'BUZZ_WARM_FAILED').slice(0, 80) };
   }
@@ -488,6 +498,42 @@ export const RAKUTEN_FASHION_SOURCE = Object.freeze({
   source: 'rakuten_fashion_review', rankingType: 'FASHION_REVIEW', ttlMs: 6 * 60 * 60 * 1000,
   categories: Object.freeze(['womens_fashion', 'bags', 'womens_sneakers', 'mens_fashion'])
 });
+
+// 2026-12-13 大隆さん「家電も力いれようか」: 家電は 1 件の額が大きく、売上は「検索・直接 → 商品ページ → モール」から来ている。
+// 家電の公式ランキング（楽天市場ランキング API・ジャンル固定）を 6 時間に 1 回取り、D1 の marketplace_ranking_cache と価格の記録に残す。
+// → /media/genre/<slug> のジャンルページ（MEDIA_GENRES は登録から自動）と、価格の記録が 14 日そろった商品ページ（sitemap-products.xml）。
+// BUZZ の棚には出さない。商品名がジャンルと過半一致しない時は保存しない（2026-08-19 の絞り込み漏れ対策と同じ）。
+export const RAKUTEN_APPLIANCE_SOURCE = Object.freeze({
+  source: 'rakuten_appliance_ranking', rankingType: 'APPLIANCE_RANKING', ttlMs: 6 * 60 * 60 * 1000,
+  categories: Object.freeze(['robot_cleaner', 'air_purifier', 'humidifier', 'ceramic_heater', 'hair_dryer_iron', 'coffee_maker', 'electric_kettle', 'living_appliance'])
+});
+
+export async function recordRakutenApplianceRankings(env, fetcher = fetch, now = Date.now(), { wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+  if (!String(env?.RAKUTEN_APPLICATION_ID || '').trim() || !String(env?.RAKUTEN_ACCESS_KEY || '').trim()) return { recorded: 0, called: 0, skipped: 'NOT_CONFIGURED' };
+  let recorded = 0;
+  let called = 0;
+  let stored = 0;
+  for (const id of RAKUTEN_APPLIANCE_SOURCE.categories) {
+    const category = RAKUTEN_RANKING_CATEGORIES.find((entry) => entry.id === id);
+    if (!category?.genre_id) continue;
+    if (await readRankingCache(env, 'RAKUTEN_JP', id, RAKUTEN_APPLIANCE_SOURCE.rankingType, now)) continue;
+    await wait(1100);
+    called += 1;
+    let candidates = [];
+    try {
+      candidates = await fetchRakutenRanking(env, category, fetcher);
+    } catch (error) {
+      if (/NOT_CONFIGURED/u.test(String(error?.message || ''))) return { recorded, called, stored, skipped: 'NOT_CONFIGURED' };
+      continue;
+    }
+    if (!candidates.length || !shelfItemsMatchCategory(id, candidates)) continue;
+    await writeRankingCache(env, 'RAKUTEN_JP', id, RAKUTEN_APPLIANCE_SOURCE.rankingType, candidates, now, RAKUTEN_APPLIANCE_SOURCE.ttlMs);
+    stored += 1;
+    const result = await recordPriceObservations(env, candidates, { source: RAKUTEN_APPLIANCE_SOURCE.source, now: new Date(now) }).catch(() => ({ recorded: 0 }));
+    recorded += Number(result?.recorded || 0);
+  }
+  return { recorded, called, stored };
+}
 
 export async function recordRakutenFashionPrices(env, fetcher = fetch, now = Date.now(), { wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
   if (!String(env?.RAKUTEN_APPLICATION_ID || '').trim() || !String(env?.RAKUTEN_ACCESS_KEY || '').trim()) return { recorded: 0, called: 0, skipped: 'NOT_CONFIGURED' };
