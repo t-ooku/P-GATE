@@ -65,7 +65,7 @@ test('値下がりページ: カードにジャンルと data-focus を付ける
   const html = renderPriceDrops({ drops: withDropFocus([row('k', 'korean_fashion', '韓国 ブラウス', 20)]), now: new Date('2026-10-17T03:00:00Z') });
   assert.match(html, /<li class="media-drop" data-focus="1">/u);
   assert.match(html, /<span class="media-drop-genre">韓国ファッション<\/span>/u);
-  assert.deepEqual([...DROP_SOURCES], ['rakuten_ranking_api', 'yahoo_korean_beauty', 'yahoo_korean_fashion', 'rakuten_fashion_review']);
+  assert.deepEqual([...DROP_SOURCES], ['rakuten_ranking_api', 'yahoo_korean_beauty', 'yahoo_korean_fashion', 'rakuten_fashion_review', 'rakuten_appliance_ranking']);
   assert.ok(!DROP_SOURCES.includes('search'), '利用者の検索から記録した商品は載せない');
   const source = readFileSync(new URL('../src/owned-media.mjs', import.meta.url), 'utf8');
   assert.match(source, /r\.source IN \(\$\{DROP_SOURCES/u);
@@ -205,4 +205,28 @@ test('値下がりの SNS 用: 電熱ベスト・作業着などは選ばず、1
   assert.equal(isYouthCover({ category_id: 'mens_fashion', product_name: 'ジャケット' }), false);
   assert.equal(isYouthCover({ category_id: 'womens_fashion', product_name: 'ニット' }), true);
   assert.equal(isYouthCover({ category_id: 'womens_fashion', product_name: '電熱 ベスト' }), false);
+});
+
+// 2026-12-13 大隆さん「SNSでも家電を織り交ぜよう」
+test('値下がりの SNS 用の並び: 家電も服以外の日替わりの 1 枠に入る。セラミックヒーターは外さず、電熱ベストは外す。表紙は若い人向けのまま', async () => {
+  const { notForYoung } = await import('../src/owned-media.mjs');
+  const drops = withDropFocus([
+    row('w1', 'womens_fashion', 'ニット', 15),
+    row('w2', 'womens_fashion', 'スカート', 14),
+    row('w3', 'womens_fashion', 'コート', 13),
+    row('w4', 'womens_fashion', 'ブーツ', 12),
+    row('h', 'ceramic_heater', 'セラミックヒーター 人感センサー', 30),
+    row('r', 'robot_cleaner', 'ロボット掃除機 水拭き', 25),
+    row('d', 'kitchen', 'フライパン', 20),
+    row('v', 'mens_fashion', '電熱ベスト 日本製ヒーター', 40)
+  ], 8, 3);
+  const order = drops.filter((item) => item.focus).sort((a, b) => a.focus - b.focus).map((item) => item.record_key);
+  assert.ok(order.includes('h') && order.includes('r'), '家電（ヒーターも）が SNS の並びに入る');
+  assert.ok(!order.includes('v'), '電熱ベストは従来どおり外す');
+  assert.equal(drops.find((item) => item.focus === 1).category_id, 'womens_fashion', '表紙は若い人向けのジャンル');
+  assert.ok(order.indexOf('h') > 0 && order.indexOf('r') > 0);
+  assert.deepEqual(dropSegment({ category_id: 'robot_cleaner' }), { id: 'appliance', label: 'ロボット掃除機' });
+  assert.equal(notForYoung({ category_id: 'ceramic_heater', product_name: 'セラミックヒーター 電気' }), false);
+  assert.equal(notForYoung({ category_id: 'ceramic_heater', product_name: '業務用 ヒーター' }), true);
+  assert.equal(notForYoung({ category_id: 'mens_fashion', product_name: 'ヒーター付き ジャケット' }), true);
 });

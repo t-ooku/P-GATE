@@ -12,7 +12,7 @@ import { mkdir, writeFile, mkdtemp, copyFile, rm } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { NOT_FOR_YOUNG_PATTERN } from '../src/owned-media.mjs';
+import { notForYoungCard } from '../src/owned-media.mjs';
 
 export const DROPS_V4_SAMPLE_DIR = 'sample-drops-v4';
 // サンプルを作る期間（JST）。OK が出るまでの見本なので、日付フォルダの撮影に毎日足し続けない。
@@ -68,7 +68,8 @@ const shopOf = (href) => {
 export function pickDropsV4Candidates(cards, limit = DROPS_V4_MAX_CANDIDATES) {
   const usable = (Array.isArray(cards) ? cards : []).filter((card) => /^https:\/\//iu.test(String(card?.image || ''))
     && /^\d{1,2}$/u.test(String(card?.rate || '')) && Number(card.rate) > 0
-    && !NOT_FOR_YOUNG_PATTERN.test(String(card?.name || '')));
+    // 家電のジャンルは家電の決まりで見る（セラミックヒーターは「ヒーター」の語で外さない。電熱ベストは外す。2026-12-13）
+    && !notForYoungCard(card || {}));
   const focus = usable.filter((card) => Number(card.focus) > 0).sort((a, b) => a.focus - b.focus).slice(0, DROPS_V4_FOCUS_CANDIDATES);
   const rest = usable.filter((card) => !(Number(card.focus) > 0));
   const youth = (card) => YOUTH_GENRE_LABELS.includes(String(card.genre || ''));
