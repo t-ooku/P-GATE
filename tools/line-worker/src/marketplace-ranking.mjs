@@ -128,6 +128,47 @@ export async function fetchRakutenGenre(env, genreId, fetcher = fetch) {
   return genre;
 }
 
+// 2026-12-13 家電カテゴリ（appliance-ranking.mjs）: 楽天 Genre API の公式階層を ID 付きで返す（祖先 → 自分の順）。
+// 公式名と完全一致した階層の ID だけを使うため、名前だけでなく各階層の genreId も残す。
+export async function fetchRakutenGenreNodes(env, genreId, fetcher = fetch) {
+  const value = String(genreId || '').trim();
+  if (!/^\d{3,12}$/u.test(value)) throw new Error('RAKUTEN_GENRE_INVALID');
+  const url = rakutenApiUrl(RAKUTEN_GENRE_SEARCH_API, env);
+  url.searchParams.set('genreId', value);
+  const response = await fetcher(url.toString(), rakutenRequestOptions());
+  if (!response.ok) { const error = new Error('RAKUTEN_GENRE_FAILED'); error.status = response.status; throw error; }
+  const payload = await response.json();
+  const node = (raw) => {
+    const item = genreNode(raw);
+    return { genre_id: String(item.genreId || item.genre_id || '').trim(), name: String(item.nameJa || item.genreName || item.name || '').trim() };
+  };
+  const current = node(payload.genre || payload.current?.genre || payload.currentGenre || payload.current || {});
+  if (current.genre_id !== value || !current.name) throw new Error('RAKUTEN_GENRE_INVALID');
+  const ancestors = (payload.ancestors || payload.Ancestors || []).map(node)
+    .filter((item) => /^\d{3,12}$/u.test(item.genre_id) && item.name && item.genre_id !== value);
+  return [...ancestors, current];
+}
+
+// 商品検索（キーワード）の上位 30 件で一番多い genreId（順位で重み付け）。見つからなければ ''。
+export async function rakutenTopGenreIdForKeyword(env, keyword, fetcher = fetch) {
+  const query = truncateUtf8(String(keyword || '').normalize('NFKC').replace(/\s+/gu, ' ').trim());
+  if (query.length < 2) return '';
+  const url = rakutenApiUrl(RAKUTEN_ITEM_SEARCH_API, env);
+  url.searchParams.set('keyword', query);
+  url.searchParams.set('hits', '30');
+  url.searchParams.set('field', '0');
+  url.searchParams.set('elements', 'genreId,itemName');
+  const response = await fetcher(url.toString(), rakutenRequestOptions(4500));
+  if (!response.ok) return '';
+  const scores = new Map();
+  arrayOfItems(await response.json()).slice(0, 30).forEach((value, index) => {
+    const genreId = String(itemOf(value).genreId || '').trim();
+    if (/^\d{3,12}$/u.test(genreId)) scores.set(genreId, (scores.get(genreId) || 0) + Math.max(1, 30 - index));
+  });
+  const [top] = [...scores.entries()].sort((a, b) => b[1] - a[1]);
+  return top ? top[0] : '';
+}
+
 async function discoveryCacheKey(rawQuery) {
   const bytes = new TextEncoder().encode(String(rawQuery || '').normalize('NFKC').trim().toLowerCase());
   const digest = await crypto.subtle.digest('SHA-256', bytes);

@@ -218,9 +218,12 @@ test('ジャンル別の棚: 3日以内の公式ランキング保存から、�
 // 2026-10-24 大隆さん「閲覧数と購入サイト送客を100倍に」→「検索記事を大量に作る」: ジャンル別ページ。
 import { GENRE_RULES, GENRE_SITEMAP_PATH, MEDIA_GENRES, MEDIA_GENRE_PATHS, genreIndexable, loadGenreRanking, renderGenrePage } from '../src/owned-media.mjs';
 import { RAKUTEN_RANKING_CATEGORIES } from '../src/marketplace-ranking.mjs';
+import { APPLIANCE_CATEGORIES } from '../src/appliance-ranking.mjs';
 
 test('ジャンル別ページ: 楽天の公式ランキングのジャンルごとに 1 ページ。正規URLに載り、静的サイトマップには載せない（ジャンル用サイトマップへ）', () => {
-  assert.equal(MEDIA_GENRES.length, RAKUTEN_RANKING_CATEGORIES.length);
+  // 2026-12-13 家電カテゴリ（appliance-ranking.mjs）も同じくジャンルのページを持つ
+  assert.equal(MEDIA_GENRES.length, RAKUTEN_RANKING_CATEGORIES.length + APPLIANCE_CATEGORIES.length);
+  assert.ok(MEDIA_GENRE_PATHS.includes('/media/genre/robot-vacuum'));
   assert.ok(MEDIA_GENRE_PATHS.includes('/media/genre/wireless-earphones'));
   for (const path of MEDIA_GENRE_PATHS) assert.match(path, /^\/media\/genre\/[a-z0-9-]+$/);
   const sitemap = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');

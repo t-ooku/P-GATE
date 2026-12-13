@@ -18,6 +18,7 @@ import { isSeasonalProduct, isWarmProduct, seasonFor } from './season-calendar.m
 import { seoArticleCard } from './seo-pages.mjs';
 import { jstDate } from './price-observations.mjs';
 import { RAKUTEN_RANKING_CATEGORIES } from './marketplace-ranking.mjs';
+import { APPLIANCE_CATEGORIES } from './appliance-ranking.mjs';
 
 const ORIGIN = 'https://hoshilu.app';
 export const MEDIA_NAME = 'ホシルの買い物ノート';
@@ -322,14 +323,16 @@ export function sparkline(history = []) {
 // ジャンル別の「いま売れている商品と価格の動き」。楽天市場の公式ランキング（BUZZ が保存した公式 API の結果）の
 // 上位商品に、ホシルの価格記録の折れ線を付ける。公開ランキングの商品だけなので、利用者の検索の中身は出ない。
 // 3 日より古い保存は使わない（古い順位を「いま売れている」と言わない）。
-const SHELF_CATEGORY = new Map(RAKUTEN_RANKING_CATEGORIES.map((category) => [category.id, category.label]));
+// 2026-12-13 家電カテゴリ（appliance-ranking.mjs。楽天の公式ランキング・Genre API で ID 照合）もジャンルとして並べる。
+const MEDIA_RANKING_CATEGORIES = Object.freeze([...RAKUTEN_RANKING_CATEGORIES, ...APPLIANCE_CATEGORIES]);
+const SHELF_CATEGORY = new Map(MEDIA_RANKING_CATEGORIES.map((category) => [category.id, category.label]));
 export const SHELF_RULES = Object.freeze({ categories: 6, perCategory: 4, freshDays: 3 });
 
 // 2026-10-24 大隆さん「閲覧数と購入サイト送客を100倍に増やして」→「検索記事を大量に作る」:
 // ジャンルごとのページ（/media/genre/<slug>、楽天の公式ランキングのジャンル 22）。「〇〇 値下がり」「〇〇 ランキング 価格」で探す人に向けて、
 // そのジャンルの公式ランキング上位（最大 20）と値下がりした商品に、ホシルの価格記録の折れ線を付ける。毎日中身が変わる。
 // 載せるのは公開ランキングと価格記録だけ（利用者の検索は使わない）。記録の付いた商品が少ない日は索引させない（薄いページを出さない）。
-export const MEDIA_GENRES = Object.freeze(RAKUTEN_RANKING_CATEGORIES.map((category) => Object.freeze({
+export const MEDIA_GENRES = Object.freeze(MEDIA_RANKING_CATEGORIES.map((category) => Object.freeze({
   id: category.id, label: category.label, slug: category.id.replaceAll('_', '-')
 })));
 export const MEDIA_GENRE_PATHS = Object.freeze(MEDIA_GENRES.map((genre) => `/media/genre/${genre.slug}`));

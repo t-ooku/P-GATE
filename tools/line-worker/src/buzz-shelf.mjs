@@ -24,6 +24,7 @@
 //   未適用・履歴不足なら棚ごと出さない (架空の急上昇を作らない)。
 
 import { recordPriceObservations } from './price-observations.mjs';
+import { recordApplianceRankings } from './appliance-ranking.mjs';
 import { MARKETPLACE_RANKING_CAPABILITIES, RAKUTEN_RANKING_CATEGORIES, discoverTopRakutenGenre, fetchRakutenReviewRanking, marketplaceRankingResult, readRankingCache, writeRankingCache } from './marketplace-ranking.mjs';
 
 // 2026-09-20 大隆さん指示「ホシルバズ バージョンアップ」: ジャンルを増やし、同時に出すランキングも増やす。
@@ -368,7 +369,9 @@ export async function warmBuzzShelves(env, fetcher = fetch, now = Date.now(), op
     // 2026-10-19 楽天の服（レディース・バッグ・スニーカー・メンズ）の価格記録（棚には出さない。値下がりの元データ）。
     // 定時の予熱のときだけ（訪問では呼ばない）。棚の後に順に呼ぶ（楽天 API の間隔を守る）。失敗しても予熱は止めない。
     const fashion = await recordRakutenFashionPrices(env, fetcher, now, options).catch(() => ({ recorded: 0 }));
-    return { warmed: result.shelf_count, stored, fashion_recorded: Number(fashion?.recorded || 0) };
+    // 2026-12-13 家電の公式ランキングと価格記録（ジャンルのページと商品ページの元データ。BUZZ の棚には出さない）。
+    const appliances = await recordApplianceRankings(env, fetcher, now, options).catch(() => ({ recorded: 0 }));
+    return { warmed: result.shelf_count, stored, fashion_recorded: Number(fashion?.recorded || 0), appliance_recorded: Number(appliances?.recorded || 0) };
   } catch (error) {
     return { warmed: 0, error: String(error?.message || 'BUZZ_WARM_FAILED').slice(0, 80) };
   }
