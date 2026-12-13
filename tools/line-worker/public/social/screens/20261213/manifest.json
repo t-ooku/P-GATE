@@ -1,6 +1,6 @@
 {
   "base": "https://hoshilu.app",
-  "captured_at": "2026-12-12T18:03:26.328Z",
+  "captured_at": "2026-12-13T13:13:33.841Z",
   "size": [
     1080,
     1350
@@ -22,10 +22,10 @@
         {
           "file": "notes/2.jpg",
           "id": "price-drops",
-          "items": 19,
-          "blurred": 212,
-          "photos": 19,
-          "photo_band_masked": 19,
+          "items": 17,
+          "blurred": 207,
+          "photos": 18,
+          "photo_band_masked": 18,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -35,8 +35,8 @@
           "id": "ranking-price",
           "items": 6,
           "blurred": 117,
-          "photos": 31,
-          "photo_band_masked": 31,
+          "photos": 30,
+          "photo_band_masked": 30,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -45,7 +45,7 @@
           "file": "notes/4.jpg",
           "id": "buzz",
           "items": 25,
-          "blurred": 649,
+          "blurred": 659,
           "photos": 84,
           "photo_band_masked": 84,
           "photo_ocr": "tesseract",
@@ -56,7 +56,7 @@
           "file": "notes/5.jpg",
           "id": "search",
           "items": 1,
-          "blurred": 649,
+          "blurred": 659,
           "photos": 22,
           "photo_band_masked": 22,
           "photo_ocr": "tesseract",
@@ -71,7 +71,7 @@
           "file": "buzz/1.jpg",
           "id": "buzz-1",
           "items": 25,
-          "blurred": 649,
+          "blurred": 659,
           "photos": 85,
           "photo_band_masked": 85,
           "photo_ocr": "tesseract",
@@ -115,7 +115,7 @@
           "file": "buzz/5.jpg",
           "id": "search",
           "items": 1,
-          "blurred": 649,
+          "blurred": 659,
           "photos": 22,
           "photo_band_masked": 22,
           "photo_ocr": "tesseract",
@@ -125,92 +125,43 @@
       ]
     },
     "drops": {
+      "design": "v4",
       "files": [
         {
           "file": "drops/1.jpg",
-          "id": "drop-1",
-          "items": 1,
-          "blurred": 92,
-          "photos": 17,
-          "photo_band_masked": 17,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": "韓国ファッション"
+          "focus": 0,
+          "genre": "韓国コスメ",
+          "rate": 46,
+          "line": "見てたら、下がってた",
+          "note": false,
+          "photo": "600x600",
+          "id": "drop-v4-more"
         },
         {
           "file": "drops/2.jpg",
-          "id": "drop-2",
-          "items": 1,
-          "blurred": 92,
-          "photos": 22,
-          "photo_band_masked": 22,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": "メンズファッション"
+          "focus": 3,
+          "genre": "メンズファッション",
+          "rate": 21,
+          "line": "メンズ、いま下がってる",
+          "note": false,
+          "photo": "666x800",
+          "id": "drop-v4-3"
         },
         {
           "file": "drops/3.jpg",
-          "id": "drop-3",
-          "items": 1,
-          "blurred": 92,
-          "photos": 23,
-          "photo_band_masked": 23,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": "メンズファッション"
-        },
-        {
-          "file": "drops/4.jpg",
-          "id": "drop-4",
-          "items": 1,
-          "blurred": 92,
-          "photos": 25,
-          "photo_band_masked": 25,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": "キッチン用品・食器・調理器具"
-        },
-        {
-          "file": "drops/5.jpg",
-          "id": "drop-5",
-          "items": 1,
-          "blurred": 92,
-          "photos": 23,
-          "photo_band_masked": 23,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": "レディースファッション"
-        },
-        {
-          "file": "drops/6.jpg",
-          "id": "drop-6",
-          "items": 1,
-          "blurred": 92,
-          "photos": 22,
-          "photo_band_masked": 22,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": "美容・健康家電"
-        },
-        {
-          "file": "drops/7.jpg",
-          "id": "drops-search",
-          "items": 1,
-          "blurred": 649,
-          "photos": 22,
-          "photo_band_masked": 22,
-          "photo_ocr": "tesseract",
-          "photo_full_blur": 0,
-          "label": ""
+          "focus": 0,
+          "genre": "おもちゃ",
+          "rate": 29,
+          "line": "これ、最近安くなってた",
+          "note": true,
+          "photo": "800x800",
+          "id": "drop-v4-more"
         }
       ],
-      "v4_fallback": {
-        "reason": "TOO_FEW_TEXT_FREE_PHOTOS:2<3",
-        "candidates": 16,
+      "v4": {
         "ocr_lang": "jpn+eng",
-        "skipped_by_reason": {
-          "text_in_photo": 14
-        }
+        "candidates": 16,
+        "skipped": 13
       }
     },
     "seller": {
@@ -219,9 +170,9 @@
           "file": "seller/1.jpg",
           "id": "seller-hero",
           "items": 2,
-          "blurred": 788,
-          "photos": 34,
-          "photo_band_masked": 34,
+          "blurred": 752,
+          "photos": 26,
+          "photo_band_masked": 26,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -230,9 +181,9 @@
           "file": "seller/2.jpg",
           "id": "seller-real-results",
           "items": 1,
-          "blurred": 749,
-          "photos": 25,
-          "photo_band_masked": 25,
+          "blurred": 800,
+          "photos": 32,
+          "photo_band_masked": 32,
           "photo_ocr": "tesseract",
           "photo_full_blur": 0,
           "label": ""
@@ -241,7 +192,7 @@
           "file": "seller/3.jpg",
           "id": "seller-real-search",
           "items": 1,
-          "blurred": 649,
+          "blurred": 659,
           "photos": 22,
           "photo_band_masked": 22,
           "photo_ocr": "tesseract",
