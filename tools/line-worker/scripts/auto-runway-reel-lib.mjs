@@ -114,6 +114,16 @@ export function pendingReviewJobsForSlot(slot, rows = []) {
     .sort((a, b) => (Number(b.match(/-r(\d+)$/u)?.[1] || 1)) - (Number(a.match(/-r(\d+)$/u)?.[1] || 1)));
 }
 
+// 2026-12-12 大隆さん決定「AI 女優のリール（Runway、有料）は止め、代わりのリール（0 円）だけで回す」:
+// runway_budget_policy.kill_switch=1（または enabled=0）の間は、定期実行で Runway の job を作らない。
+// 火・金 20:15 は 19:30 の代替（カルーセル → 自動動画のリール）が入る。行が読めないときも作らない（費用を使わない側）。
+// 再開は大隆さんが決めたときだけ（kill_switch=0 に戻す）。
+export function runwayGenerationPaused(rows = []) {
+  const policy = Array.isArray(rows) ? rows[0] : null;
+  if (!policy) return true;
+  return Number(policy.kill_switch) === 1 || Number(policy.enabled) !== 1;
+}
+
 export function buildPostId(jobId) {
   return jobId.replace(/^runway-auto-/, 'hoshilu-runway-auto-');
 }

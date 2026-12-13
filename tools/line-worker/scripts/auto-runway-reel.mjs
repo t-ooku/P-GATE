@@ -21,7 +21,7 @@ import path from 'node:path';
 import process from 'node:process';
 import {
   REQUIRED_QA_CHECKS, activePipelineBlockers, buildApprovalSql, buildAssCutA, buildAssCutB, buildJobId, buildJobSql,
-  buildPostId, buildRejectSql, buildReplaceDailyReelSql, classifyRunwaySlotCompetition, d1Rows,
+  buildPostId, buildRejectSql, buildReplaceDailyReelSql, classifyRunwaySlotCompetition, d1Rows, runwayGenerationPaused,
   evaluateFaces, evaluateGeneratedText, evaluateTranscript, nextPublishSlot, parseVolume, pendingReviewJobsForSlot, slotFromApprovedJobId,
   buildAssVoiceoverActress, buildAssVoiceoverScreen, voiceoverPlan, BGM_PY, bgmMixFilter, cutBSeconds
 } from './auto-runway-reel-lib.mjs';
@@ -100,6 +100,17 @@ const theme = themes.themes[themeKey];
 if (!theme) throw new Error(`AUTO_REEL_THEME_UNKNOWN:${themeKey}`);
 log('slot selected', { slot: slot.slot, theme: themeKey, publish_at: slot.publish_at.toISOString(), date_key: slot.date_key });
 report.slot = { ...slot, publish_at: slot.publish_at.toISOString(), theme: themeKey };
+const RUNWAY_POLICY_SQL = 'SELECT enabled,kill_switch FROM runway_budget_policy WHERE policy_id=1;';
+// 2026-12-12 大隆さん決定: AI 女優のリールを止めている間（kill_switch=1）は、定期実行で job を作らず正常終了する。
+// 既に BUDGET_BLOCKED の job がある枠でも触らない（毎回「不合格・要確認」の Issue を作らない）。20:15 は 19:30 の代替リール。
+if (!fixedJobId && runwayGenerationPaused(d1(RUNWAY_POLICY_SQL))) {
+  report.outcome = { ok: true, paused: true, note: 'runway_paused',
+    reason: 'runway_paused: runway_budget_policy.kill_switch=1。Runway の job は作っていない（費用 0）。20:15 は 19:30 の代替リール（0 円）が入る' };
+  report.finished_at = new Date().toISOString();
+  writeFileSync(path.join(WORK, 'report.json'), JSON.stringify(report, null, 2));
+  console.log(`[auto-reel] OUTCOME ${JSON.stringify(report.outcome)}`);
+  process.exit(0);
+}
 
 // ---------- 2〜3. 投入と待機 ----------
 async function ensureGenerated(attempt) {
@@ -111,6 +122,8 @@ async function ensureGenerated(attempt) {
   if (!existing.length) {
     // 枠の競合は生成後にも再確認するが、まず課金前に止める。2026-09-09 はこの確認が
     // 自動QAまで遅れ、公開済み候補がある枠に不要な336 creditsを使ってしまった。
+    // 承認の再実行（別シーンの再生成）でも、止めている間は Runway に出さない
+    if (runwayGenerationPaused(d1(RUNWAY_POLICY_SQL))) throw new Error('AUTO_REEL_RUNWAY_PAUSED');
     const preflight = runwaySlotCompetition(postId);
     if (preflight.blocking.length) {
       throw new Error(`AUTO_REEL_COMPETING_SLOT_PRECHECK:${preflight.blocking.map((row) => `${row.post_id}=${row.status}`).join(',')}`);

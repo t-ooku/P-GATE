@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   buildApprovalSql, buildAssCutA, buildLink, buildAssCutB, buildJobId, buildJobSql, buildPostId, buildRejectSql,
   classifyRunwaySlotCompetition, evaluateFaces, evaluateGeneratedText, evaluateTranscript, GENERATED_TEXT_MAX_CHARS_TOTAL,
-  nextPublishSlot, parseVolume, pendingReviewJobsForSlot, REQUIRED_QA_CHECKS, similarity, slotFromApprovedJobId
+  nextPublishSlot, parseVolume, pendingReviewJobsForSlot, runwayGenerationPaused, REQUIRED_QA_CHECKS, similarity, slotFromApprovedJobId
 } from '../scripts/auto-runway-reel-lib.mjs';
 
 const themes = JSON.parse(readFileSync(new URL('../ops/runway/auto/themes.json', import.meta.url), 'utf8'));
@@ -352,4 +352,24 @@ test('リール: 字幕と CTA は弾んで出る・明るい色の帯・BGM は
   assert.match(mix, /amix=inputs=2:duration=first:normalize=0\[a\]$/u);
   const script = readFileSync(new URL('../scripts/auto-runway-reel.mjs', import.meta.url), 'utf8');
   assert.equal((script.match(/= makeBgm\(dir, /gu) || []).length, 2, '両方の構成で BGM を入れる');
+});
+
+test('runwayGenerationPaused: kill_switch=1 / enabled=0 / 行なし は job を作らない（2026-12-12 AI 女優リール停止）', () => {
+  assert.equal(runwayGenerationPaused([{ enabled: 1, kill_switch: 1 }]), true);
+  assert.equal(runwayGenerationPaused([{ enabled: '1', kill_switch: '1' }]), true);
+  assert.equal(runwayGenerationPaused([{ enabled: 0, kill_switch: 0 }]), true);
+  assert.equal(runwayGenerationPaused([]), true);
+  assert.equal(runwayGenerationPaused(undefined), true);
+  assert.equal(runwayGenerationPaused([{ enabled: 1, kill_switch: 0 }]), false);
+});
+
+test('auto-runway-reel: 止めている間は定期実行で job を作らず runway_paused で正常終了する', () => {
+  const src = readFileSync(new URL('../scripts/auto-runway-reel.mjs', import.meta.url), 'utf8');
+  const pausedAt = src.indexOf("note: 'runway_paused'");
+  assert.ok(pausedAt > 0);
+  assert.ok(pausedAt < src.indexOf('async function ensureGenerated('), '枠を決めた直後（job を見る前）に止める');
+  assert.match(src, /if \(!fixedJobId && runwayGenerationPaused\(d1\(RUNWAY_POLICY_SQL\)\)\)/u);
+  const submit = src.indexOf('const preflight = runwaySlotCompetition(postId);');
+  const guard = src.indexOf("throw new Error('AUTO_REEL_RUNWAY_PAUSED')");
+  assert.ok(guard > 0 && guard < submit, '再実行の再生成でも Runway に出す前に止める');
 });
