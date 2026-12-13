@@ -75,3 +75,16 @@ https://claude.ai/code/session_01S2kascEXdYaBQN32u8YzUS
 - **実装**: 新しい作業なし。**キュー反映**: なし。**本番確認**: 取り込み 1 回分のみ（D1）。ページ表示・ボタン先は**未確認**（Cowork）。
 - **成果（D1 実測、12/13 14:14 JST）**: 家電ページ経由の購入先クリック 0（着地 0）。全体の購入先クリック 直近 7 日 121 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 件）。
 - **状態: IN_PROGRESS**（2 回目の取り込み確認・Cowork の本番着地確認・14 日後のサイトマップ掲載）
+
+### 2026-12-13 20:20 JST 確認（定期タスク 20:13 巡回）
+- **2 回目の取り込み（D1、20:15 JST）**: `marketplace_ranking_cache`（APPLIANCE_RANKING）8 行とも updated **15:52:55 JST**・expires 21:52:55 JST に更新された。`price_observations`（rakuten_appliance_ranking）は 209 → **286 行**（09:52 と 15:52 の 2 回分、+77）。次は 21:52 JST 以降。行は変えていない。
+- **家電ページの着地（growth_events、09:20〜20:15 JST、QA 除く）**: 家電ジャンルの着地は **0** のまま。
+- **購入先クリック（outbound_commerce_events）**: 直近 7 日 118 件（生の数、窓の入れ替わりで 14:14 の 121 から減）。14:14 以降の新規 **0**。
+- **他の受信箱の分**:
+  - リール 7 割（2026-12-11）: 12/13 ストーリーズ `hoshilu-instagram-story-20261213` は **PUBLISHED**（external 18124185548001616、published 19:07:55 JST、last_error なし）。公開 URL は未取得（API の行に無い）。12/14 19:00 の行は APPROVED。
+  - Amazon 紹介（2026-12-05）: 今夜の Threads boost 20:30・Instagram 20:30・Threads 21:30・Threads boost 22:30 は 20:15 時点で APPROVED（公開時刻前）。公開結果は 12/14 09:13 巡回で見る。⑥ は Cowork の判断待ち。
+  - KPI 除外・商品ページと LINE 見張り（2026-12-07）: 14:14 以降 `line_watch_clicked` 2 件（15:30 content=product・15:49 content 空）、liff_opened・started は 0。Codex の実機確認・12/14 の Cowork 判定待ち。
+  - 値下がり v4（2026-12-01）: 新しい判断なし。行は変えていない。AI 女優リール停止（2026-12-12）: 次の確認は 12/15。
+- **実装**: 新しい作業なし。**キュー反映**: なし。**本番確認**: 取り込み 2 回分（D1）。ページ表示・ボタン先は**未確認**（hoshilu.app 遮断・Cowork 担当）。
+- **成果（D1 実測、12/13 20:15 JST）**: 家電ページ経由の購入先クリック 0（着地 0）。全体の購入先クリック 直近 7 日 118 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。
+- **状態: IN_PROGRESS**（Cowork の本番着地確認・14 日後のサイトマップ掲載）
