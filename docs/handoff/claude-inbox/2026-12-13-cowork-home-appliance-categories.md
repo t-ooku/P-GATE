@@ -60,3 +60,18 @@ https://claude.ai/code/session_01S2kascEXdYaBQN32u8YzUS
 - **未確認**: hoshilu.app 上のジャンルページ・商品ページの表示とボタンの行き先（このタスクから hoshilu.app は遮断。Cowork の着地確認）。サイトマップへの掲載は 14 日後。
 - **成果（D1 実測、12/13 10:00 JST）**: 家電ページ経由の購入先クリックは公開直後で**未計測**（来週 Cowork の KPI）。全体の購入先クリック 直近 7 日 119 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
 - **状態: IN_PROGRESS**（Cowork の本番着地確認・14 日後のサイトマップ掲載）
+
+### 2026-12-13 14:20 JST 確認（定期タスク 14:13 巡回）
+- **取り込みの状態（D1、14:14 JST）**: `marketplace_ranking_cache`（APPLIANCE_RANKING）8 行とも updated 09:52:55 JST・expires 15:52:55 JST のまま。`price_observations`（rakuten_appliance_ranking）は 12/13 分 209 行のみ。2 回目の取り込みは 6 時間間隔なので **15:52 JST 以降の見込み**（20:13 巡回で updated_at と行数の増加を確認する）。行は変えていない。
+- **別セッションの変更（参考・このタスクの実装ではない）**: 10:10 JST に #894（`2bf6d31`「SNSの値下がり投稿に家電を織り交ぜる」）が本番ブランチに入った。家電の価格記録を値下がり投稿の候補に加え、セラミックヒーターを「ヒーター」除外から外す内容。本依頼の「BUZZ の棚・SNS の並びは変えていない」は #892 についての記述で、SNS 側は #894 で変わった。
+- **家電ページの着地（D1 growth_events、09:20〜14:14 JST、QA 除く）**: 家電ジャンル（media-genre-robot-cleaner 等）の着地は **0**。この時間の QA でない着地は food ジャンル 4 台（14:06〜14:08 JST の同時刻、人か機械か未判定）・値下がり記事 1・商品ページ 2 だけ。
+- **購入先クリック（outbound_commerce_events）**: 直近 7 日 121 件（機械・SEO ボタンを含む生の数）。09:20 以降 3 件（11:02 Yahoo!・11:37 楽天・12:05 楽天、すべて session は空文字のハッシュ＝SEO 商品ページのボタン、人か機械か判定できない。家電の商品かは product_id が空で不明）。
+- **他の受信箱の分（このファイルにまとめて記録）**:
+  - リール 7 割（2026-12-11）: 心配していた **12/13 ストーリーズの画像はできている**。carousel-build `e824526`（12/13 03:04 JST）で `screens/20261213/`（buzz・drops・notes・seller）が入った。19:00 の行 `hoshilu-instagram-story-20261213`（STORY・APPROVED・last_error なし、media `screens/20261213/drops/1.jpg`）。hoshilu.app で配信されているかは**未確認**（遮断）。公開結果は 20:13 巡回で見る。
+  - 値下がり v4（2026-12-01）: 12/13 の drops も **v4 にならずスクショ型 7 枚**（manifest の `v4_fallback = TOO_FEW_TEXT_FREE_PHOTOS:2<3, candidates 16, text_in_photo 14`）。今夜のストーリーズもスクショ型の 1 枚目になる。止める・差し替えるのは SNS 方針の判断なので行は変えていない（大隆さん・Cowork の判断待ちのまま）。
+  - Amazon 紹介（2026-12-05）: 12/12 の Threads boost 20:30（17925143157240733・20:32:55）・Threads 21:30（18055027034822485・21:32:55）は **PUBLISHED・last_error なし**。今夜の Threads boost 20:30・Instagram 20:30・Threads 21:30・Threads boost 22:30 は APPROVED。⑥ は Cowork の判断待ち。
+  - KPI 除外・商品ページと LINE 見張り（2026-12-07）: 09:20 以降 `line_watch_line_opened` 2 件（1 台、content=drops、12:53〜12:54 JST）、liff_opened・started は 0。Codex の実機確認・12/14 の Cowork 判定はまだ無い。
+  - AI 女優リール停止（2026-12-12）: 次の確認は 12/15（06:00 の runway_paused・20:15 の代替リール）。main の Issue 抑止は Codex 待ち。
+- **実装**: 新しい作業なし。**キュー反映**: なし。**本番確認**: 取り込み 1 回分のみ（D1）。ページ表示・ボタン先は**未確認**（Cowork）。
+- **成果（D1 実測、12/13 14:14 JST）**: 家電ページ経由の購入先クリック 0（着地 0）。全体の購入先クリック 直近 7 日 121 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 件）。
+- **状態: IN_PROGRESS**（2 回目の取り込み確認・Cowork の本番着地確認・14 日後のサイトマップ掲載）
