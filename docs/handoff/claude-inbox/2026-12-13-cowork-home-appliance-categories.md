@@ -1,6 +1,6 @@
 # 家電カテゴリを増やす（Cowork → Claude Code）
 
-- status: OPEN
+- status: IN_PROGRESS
 - approved: 大隆さん 2026-12-13「家電は注文入ると単価高い。家電も力いれようか」「コードに依頼する？」→ 依頼OK
 - 担当: Claude Code（実装）／Cowork（本番確認・KPI）
 
@@ -45,3 +45,18 @@
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01S2kascEXdYaBQN32u8YzUS
+
+## Claude 記録
+
+### 2026-12-13 09:30 JST 受領（定期タスク 09:13 巡回中に到着）→ ACKED → IN_PROGRESS
+- **担当範囲の理解**: 実装（ジャンル追加・ランキングと価格記録の取り込み・ジャンルページ／商品ページ／サイトマップへのつなぎ）。本番の着地・ボタン先の確認と KPI は Cowork。表示文言・料金・LP・D1 の既存行は変えない。
+- **① ID の照合（楽天の公式ランキングページ ranking.rakuten.co.jp/daily/<ID>/ の子ジャンル一覧で名前と ID を確認）**:
+  家電 562637 → 生活家電 **204200** → 掃除機・クリーナー 204492 → ロボット掃除機 **562638**／季節・空調家電 502823 → 空気清浄機 **204519**・加湿器 **204549**・ストーブ・ヒーター 100188 → セラミックヒーター・電気ファンヒーター **212277**／キッチン家電 100644 → 電気ケトル **562661**・コーヒーメーカー・エスプレッソマシン **208452**／美容・健康家電 100191 → ヘアドライヤー・ヘアアイロン **212540**。8 件とも登録。
+- **② patterns**: ラベル完全一致だけ（例 `/^加湿器$/u`）。「加湿器 フィルター」「ロボット」は新ジャンルに解決しないことをテストで確認。付属品除外（`ranking-category-eligibility.mjs`）は利用者の検索結果の絞り込みで使う物で、今回の取り込みは公式ランキング（ジャンル固定）なので通らない。楽天は付属品を別ジャンル（〜用アクセサリー・部品）に分けているので、本体ジャンルのランキングには基本入らない。加えて商品名がジャンルと過半一致しない結果は保存しない（BUZZ の絞り込み漏れ対策と同じ）。
+- **③ つなぎ方**: 15 分 cron の BUZZ 予熱の後に `recordRakutenApplianceRankings`（6 時間に 1 回・1.1 秒間隔・8 回）→ `marketplace_ranking_cache`（ranking_type=APPLIANCE_RANKING）と `price_observations`（source=rakuten_appliance_ranking）。ジャンルページ `/media/genre/<slug>`（robot-cleaner・air-purifier・humidifier・ceramic-heater・hair-dryer-iron・coffee-maker・electric-kettle・living-appliance）は登録から自動でできる。商品ページは価格の記録から開ける。`sitemap-products.xml` は既存の条件（記録 14 日以上・価格の変動あり）なので、家電の商品が載るのは早くて 12/27 頃。BUZZ の棚・SNS の値下がりの並びは変えていない。
+- **④⑤**: 商品ページのボタン・PR 表記・文言は既存のまま（触っていない）。既存の価格履歴は書き換えない（新しい行を足すだけ）。
+- **実装（[PATCH] #892 → 本番ブランチ `7f203d5`、run 49046551057、09:38 JST に ✅ git am・npm test・push・deploy・health すべて success）**。事前のローカル npm test 3,384 件 pass／0 fail。テスト 4 件追加（`test/home-appliance-categories.test.mjs`）。
+- **本番確認（D1、10:00 JST）**: 09:52:55 JST の cron で **8 ジャンルとも `marketplace_ranking_cache` に 30 件ずつ**入った。`price_observations` に source=rakuten_appliance_ranking が **209 行**。1 位の例: ロボット掃除機＝窓掃除ロボット・ルンバ、空気清浄機＝Airdog、コーヒーメーカー＝デロンギ。気になる点: 生活家電（総合）の 2 位が洗濯槽クリーナー（消耗品）、ロボット掃除機の 1 位が窓掃除ロボット（楽天の公式ランキングどおりで、こちらで並べ替えはしていない）。
+- **未確認**: hoshilu.app 上のジャンルページ・商品ページの表示とボタンの行き先（このタスクから hoshilu.app は遮断。Cowork の着地確認）。サイトマップへの掲載は 14 日後。
+- **成果（D1 実測、12/13 10:00 JST）**: 家電ページ経由の購入先クリックは公開直後で**未計測**（来週 Cowork の KPI）。全体の購入先クリック 直近 7 日 119 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **状態: IN_PROGRESS**（Cowork の本番着地確認・14 日後のサイトマップ掲載）
