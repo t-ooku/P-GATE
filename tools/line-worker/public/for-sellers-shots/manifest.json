@@ -1,6 +1,6 @@
 {
   "base": "https://hoshilu.app",
-  "captured_at": "2026-12-11T05:01:52.599Z",
+  "captured_at": "2026-12-13T17:30:26.328Z",
   "query": "玄関に置ける スリムな傘立て",
   "files": [
     {
@@ -9,7 +9,7 @@
       "width": 780,
       "height": 1400,
       "items": 1,
-      "blurred": 717,
+      "blurred": 657,
       "photos": 22,
       "photo_masked": 22
     },
@@ -19,9 +19,9 @@
       "width": 780,
       "height": 1800,
       "items": 2,
-      "blurred": 797,
-      "photos": 26,
-      "photo_masked": 26
+      "blurred": 754,
+      "photos": 27,
+      "photo_masked": 27
     },
     {
       "file": "keep.jpg",
@@ -29,7 +29,7 @@
       "width": 780,
       "height": 1520,
       "items": 1,
-      "blurred": 717,
+      "blurred": 657,
       "photos": 22,
       "photo_masked": 22
     },
@@ -38,8 +38,8 @@
       "id": "buzz",
       "width": 780,
       "height": 1548,
-      "items": 26,
-      "blurred": 717,
+      "items": 25,
+      "blurred": 657,
       "photos": 84,
       "photo_masked": 84
     },
@@ -47,11 +47,11 @@
       "file": "drops.jpg",
       "id": "drops",
       "width": 780,
-      "height": 1766,
-      "items": 27,
-      "blurred": 213,
-      "photos": 21,
-      "photo_masked": 21
+      "height": 1800,
+      "items": 18,
+      "blurred": 214,
+      "photos": 17,
+      "photo_masked": 17
     }
   ],
   "failures": {}
