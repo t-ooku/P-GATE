@@ -68,7 +68,8 @@ const daysAgo = (now, days) => jstDate(new Date(now.getTime() - days * 24 * 60 *
 // 値下がりに載せてよい記録の元（どれも公開ランキング・固定の検索語。利用者の検索から記録した商品は載せない）。
 // 2026-10-17 大隆さん「特に韓国系とかもね」: 韓国コスメ棚・韓国ファッション（buzz-shelf.mjs）を足した。
 // 2026-10-19 大隆さん「服に寄せる」: 楽天の服（ジャンル固定・口コミ件数順の公式商品検索）を足した（buzz-shelf.mjs recordRakutenFashionPrices）。
-export const DROP_SOURCES = Object.freeze(['rakuten_ranking_api', 'yahoo_korean_beauty', 'yahoo_korean_fashion', 'rakuten_fashion_review']);
+// 2026-12-13 大隆さん「SNSでも家電を織り交ぜよう」: 家電の公式ランキング（buzz-shelf.mjs recordRakutenApplianceRankings）の記録も足した。
+export const DROP_SOURCES = Object.freeze(['rakuten_ranking_api', 'yahoo_korean_beauty', 'yahoo_korean_fashion', 'rakuten_fashion_review', 'rakuten_appliance_ranking']);
 
 // 2026-10-17 大隆さん「値下がり中のリアル画像を、デカデカとアピール。若い者向けや主婦向け、流行ってるアパレルや生活雑貨も。特に韓国系」:
 // SNS の値下がり投稿に載せる順（data-focus）。韓国系 → アパレル → 生活雑貨 → 美容 の順に 1 つずつ回し、残りは下がり幅の大きい順。
@@ -80,8 +81,11 @@ const DROP_SEGMENTS = Object.freeze([
   { id: 'fashion', categories: ['korean_fashion', 'womens_fashion', 'mens_fashion', 'shoes', 'womens_sneakers', 'bags'] },
   { id: 'korean', categories: ['buzz_korean_beauty'] },
   { id: 'daily', categories: ['daily_goods', 'kitchen', 'interior', 'kids_baby', 'pet'] },
-  { id: 'beauty', categories: ['beauty_cosme', 'skincare', 'face_wash', 'face_lotion', 'beauty_health_appliance'] }
+  { id: 'beauty', categories: ['beauty_cosme', 'skincare', 'face_wash', 'face_lotion', 'beauty_health_appliance'] },
+  // 2026-12-13 大隆さん「家電は注文入ると単価高い」「SNSでも家電を織り交ぜよう」: 服以外の日替わりの 1 枠に家電を足す。
+  { id: 'appliance', categories: ['living_appliance', 'robot_cleaner', 'air_purifier', 'humidifier', 'ceramic_heater', 'hair_dryer_iron', 'coffee_maker', 'electric_kettle'] }
 ]);
+const APPLIANCE_DROP_CATEGORIES = new Set(DROP_SEGMENTS.find((segment) => segment.id === 'appliance').categories);
 const EXTRA_CATEGORY_LABEL = { buzz_korean_beauty: '韓国コスメ', korean_fashion: '韓国ファッション' };
 export const DROP_FOCUS_LIMIT = 8;
 export const DROP_FASHION_PER_ROUND = 2;
@@ -102,6 +106,18 @@ export function dropSegment(row = {}) {
 // 1 枚目（表紙）は、若い人が見るジャンル（韓国ファッション・レディース・韓国コスメ・スニーカー・靴・バッグ・スキンケア・コスメ）から選ぶ。
 export const NOT_FOR_YOUNG_PATTERN = /電熱|ヒーター|ヒートベスト|作業着|作業服|空調服|ワークマン|安全靴|腹巻|股引|ももひき|ステテコ|介護|シニア|老眼|紳士|親父|おじさん|中高年|ゴルフ/u;
 const YOUTH_COVER_CATEGORIES = new Set(['korean_fashion', 'womens_fashion', 'buzz_korean_beauty', 'womens_sneakers', 'shoes', 'bags', 'skincare', 'beauty_cosme']);
+// 家電（セラミックヒーターなど）は「ヒーター」「電熱」の語で外さない（11/22 の対象は着る電熱ベスト）。作業・介護向けなどは外す。
+const NOT_FOR_YOUNG_APPLIANCE_PATTERN = /電熱ベスト|ヒートベスト|作業着|作業服|空調服|業務用|介護|シニア|老眼|紳士|親父|おじさん|中高年/u;
+export function notForYoung(row = {}) {
+  const name = String(row.product_name || '');
+  return APPLIANCE_DROP_CATEGORIES.has(String(row.category_id || '')) ? NOT_FOR_YOUNG_APPLIANCE_PATTERN.test(name) : NOT_FOR_YOUNG_PATTERN.test(name);
+}
+// 値下がりページのカード（ジャンルは表示名）用。家電のジャンル名なら家電の決まりで見る（scripts/social-drops-v4.mjs）。
+export function notForYoungCard(card = {}) {
+  const genre = String(card.genre || '');
+  const category = [...APPLIANCE_DROP_CATEGORIES].find((id) => SHELF_CATEGORY.get(id) === genre) || '';
+  return notForYoung({ category_id: category, product_name: card.name });
+}
 export function isYouthCover(row = {}) {
   return YOUTH_COVER_CATEGORIES.has(String(row.category_id || '')) && !NOT_FOR_YOUNG_PATTERN.test(String(row.product_name || ''));
 }
@@ -116,7 +132,7 @@ export function withDropFocus(drops, limit = DROP_FOCUS_LIMIT, rotate = 0, seaso
   const dayOffset = Math.max(0, Math.floor(Number(rotate) || 0)) * 2;
   const turn = (pool) => (pool.length > 1 ? [...pool.slice(dayOffset % pool.length), ...pool.slice(0, dayOffset % pool.length)] : pool);
   const poolOf = (id) => {
-    const pool = rows.filter((row) => row.image_url && row.segment.id === id && !NOT_FOR_YOUNG_PATTERN.test(String(row.product_name || '')));
+    const pool = rows.filter((row) => row.image_url && row.segment.id === id && !notForYoung(row));
     // 季節の物を先に（季節の物どうし・それ以外どうしの中では、従来どおり日替わりでずらす）
     const seasonal = pool.filter((row) => isSeasonalProduct(row.product_name, season));
     return [...turn(seasonal), ...turn(pool.filter((row) => !seasonal.includes(row)))];

@@ -22,6 +22,9 @@ test('v4 候補: data-focus を先に、若い人向けジャンル、同じ店�
   assert.ok(!picked.some((c) => /電熱/u.test(c.name)));
   assert.ok(!picked.some((c) => c.rate === '' || c.image === ''));
   assert.equal(picked.filter((c) => c.href.includes('%3Aa%3A')).length, 1);
+  // 2026-12-13 家電: セラミックヒーターのカードは使う。家電以外のジャンルの「ヒーター」は従来どおり外す
+  const heater = pickDropsV4Candidates([card(1, 'h', { genre: 'セラミックヒーター・電気ファンヒーター', name: 'セラミックヒーター 小型' }), card(2, 'v', { genre: 'メンズファッション', name: 'ヒーター ベスト' })]);
+  assert.deepEqual(heater.map((c) => c.name), ['セラミックヒーター 小型']);
 });
 
 test('v4 表紙: 若い人向けジャンルを 1 枚目に', () => {
