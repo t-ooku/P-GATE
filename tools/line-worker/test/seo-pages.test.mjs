@@ -861,3 +861,15 @@ test('名前が分からない物の記事: 題名・説明が話し言葉の検
   for (const question of ['この商品の名前を調べるには', 'テレビショッピングで紹介していた商品', 'SNS（インスタ・TikTok など）で見た物', '正式な商品名や型番']) assert.ok(html.includes(question), question);
   assert.match(html, /"@type":"FAQPage"/);
 });
+
+// 2026-12-14 週次PDCA: 検索から記事に来た人を、実際の価格の記録（値下がり・ジャンル別）へつなぐ
+test('買い手向けの日本語記事は結論の下に値下がり・ジャンル別のページへの入口を持つ（セラー向け記事には出さない）', async () => {
+  const { ARTICLE_MEDIA_GENRES } = await import('../src/seo-pages.mjs');
+  const { MEDIA_GENRE_PATHS } = await import('../src/owned-media.mjs');
+  for (const [slug] of ARTICLE_MEDIA_GENRES) assert.ok(MEDIA_GENRE_PATHS.includes(`/media/genre/${slug}`), slug);
+  const html = renderSeoPage('/ja/compare-amazon-rakuten-yahoo-shopping');
+  assert.match(html, /<p class="media-link-note">ホシルの価格の記録：<a href="\/media\/price-drops">今週値下がりした商品<\/a>/);
+  assert.match(html, /<a href="\/media\/genre\/robot-cleaner">ロボット掃除機<\/a>/);
+  assert.ok(html.indexOf('media-link-note') > html.indexOf('id="answer"') && html.indexOf('media-link-note') < html.indexOf('id="visual-guide"'));
+  assert.doesNotMatch(renderSeoPage('/ja/compare-ec-mall-fees-for-sellers'), /media-link-note/);
+});

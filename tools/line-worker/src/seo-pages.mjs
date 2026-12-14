@@ -3,6 +3,10 @@ import { TRIAL_PENDING_COPY, TRIAL_COPY, recruitmentVerified } from '../public/s
 import { creatorGuideInputs, creatorGuideProfiles, dealGuideInputs, dealGuideProfiles } from './seo-pages-2026-09-05.mjs';
 import { sellerGuideInputs, sellerGuideProfiles } from './seo-pages-2026-09-06-seller.mjs';
 
+
+// 記事から入れるジャンル別のページ（owned-media.mjs MEDIA_GENRES の slug。人の訪問がある食品・日用品と、単価の高い家電）。
+export const ARTICLE_MEDIA_GENRES = Object.freeze([['food', '食品'], ['daily-goods', '日用品'], ['kitchen', 'キッチン用品'], ['robot-cleaner', 'ロボット掃除機']]);
+
 const ORIGIN = 'https://hoshilu.app';
 const UPDATED_AT = '2026-08-13';
 const HUB_UPDATED_AT = '2026-09-03';
@@ -4277,6 +4281,12 @@ export function renderSeoPage(pathname, env = {}) {
   const stickyCta = profile.cluster === 'seller-growth' && page.featurePath
     ? `<div class="sticky-cta"><a href="${esc(page.featurePath)}" data-seo-feature-link>${esc(page.featureLabel || (isJa ? 'HOSHILUへの掲載を相談する' : 'Talk to HOSHILU'))}</a></div>`
     : `<div class="sticky-cta"><a href="/?q=${encodeURIComponent(page.query)}" data-seo-search-link>${submit}</a></div>`;
+  // 2026-12-14 週次PDCA: 検索から記事に来た人のうち、商品ページ・モールへ進んだ人が今週 0（前週 3）。
+  // 一方でジャンル別のページ（/media/genre/<slug>）は人の訪問が 1 → 5 に伸びた。
+  // 買い手向けの日本語記事の結論の下に、実際の価格の記録（値下がり・ジャンル別の価格の動き）への入口を置く。
+  const mediaEntry = isJa && !readerCta[profile.cluster]
+    ? `<p class="media-link-note">ホシルの価格の記録：<a href="/media/price-drops">今週値下がりした商品</a>・${ARTICLE_MEDIA_GENRES.map(([slug, label]) => `<a href="/media/genre/${slug}">${esc(label)}</a>`).join('・')}の価格の動き</p>`
+    : '';
   const labels = isJa ? {
     conclusion: '結論', audience: 'この方法が向く人', criteria: '選ぶ条件と注意点', comparison: '候補を比較するときの見方',
     evidence: 'おすすめ・比較の根拠', reviews: '口コミを確認するときのポイント', identity: '同一商品と類似商品の違い',
@@ -4300,6 +4310,7 @@ export function renderSeoPage(pathname, env = {}) {
 <nav class="article-toc" aria-label="${labels.toc}"><strong>${labels.toc}</strong><div><a href="#answer">${labels.conclusion}</a><a href="#visual-guide">${labels.visual}</a><a href="#comparison">${labels.comparison}</a><a href="#search-with-hoshilu">${labels.try}</a><a href="#sources">${labels.sources}</a></div></nav>
 <section class="answer" id="answer"><h2>${labels.conclusion}</h2><p>${esc(page.conclusion)}</p></section>
 <p class="top-cta"><a href="/?q=${encodeURIComponent(page.query)}" data-seo-search-link>${submit}</a><small>${isJa ? `${readerCta[profile.cluster] ? '買い手にどう見えているかを、同じ条件で確かめられます。' : 'まず候補を出し、結果カードの「この価格になったら教えて」に希望額を入れると、その値段まで下がったときに通知します。'}楽天市場とYahoo!ショッピングは候補を表示。Amazon・Qoo10などは同じ条件のまま検索先を開けます。` : 'See candidates first, then set your price on a result card and we will tell you when it drops. Shows candidates from Rakuten and Yahoo! Shopping; opens Amazon, Qoo10 and others with the same query.'}</small></p>${featureEntry}
+${mediaEntry}
 <section id="visual-guide"><h2>${labels.visual}</h2>${guideVisual(profile, page, isJa)}</section>
 <section id="audience"><h2>${labels.audience}</h2>${list(page.audience, 'audience-list')}</section>
 <section id="criteria"><h2>${labels.criteria}</h2><dl class="criteria-grid">${page.criteria.map(([term, description]) => `<div><dt>${esc(term)}</dt><dd>${esc(description)}</dd></div>`).join('')}</dl>${page.tips ? list(page.tips, 'check-list') : ''}</section>
