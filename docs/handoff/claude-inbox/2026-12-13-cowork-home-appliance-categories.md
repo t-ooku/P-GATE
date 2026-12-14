@@ -103,3 +103,21 @@ https://claude.ai/code/session_01S2kascEXdYaBQN32u8YzUS
 - **実装**: 新しい作業なし。**キュー反映**: なし（行は変えていない）。**本番確認**: 取り込み 4 回分・SNS の公開状態（D1、09:20 JST）。ページ表示・ボタン先は**未確認**（hoshilu.app 遮断・Cowork 担当）。
 - **成果（D1 実測、12/14 09:20 JST）**: 家電ページ経由の購入先クリック 0（着地 0）。全体の購入先クリック 直近 7 日 120 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 件）。
 - **状態: IN_PROGRESS**（Cowork の本番着地確認・14 日後のサイトマップ掲載）
+
+### 2026-12-14 14:20 JST 確認（定期タスク 14:13 巡回）
+- **取り込み（D1、14:14 JST）**: `marketplace_ranking_cache`（APPLIANCE_RANKING）8 行とも updated **12/14 09:52:55 JST**（5 回目も動いた）。`price_observations`（rakuten_appliance_ranking）は **497 行のまま**（09:52 の回で新しい行は増えず、observed_at の最大も 03:52 JST のまま。同じ日・同じ商品は observation_key が同じで ON CONFLICT 扱いになる作り。15:52 の回で増えるかは 20:13 巡回で見る）。行は変えていない。
+- **家電ページの着地（growth_events、09:15〜14:14 JST、QA 除く）**: 家電ジャンルの着地は **0** のまま。この時間の QA でない着地は、コードレス掃除機の比較記事 1（09:29、source=other）・値下がり記事 1（12:41、direct）と、14:01 の検索 1 回（1 台、`marketplace_shown` 13）だけ。
+- **購入先クリック（outbound_commerce_events）**: 09:20 以降の新規 **0**。直近 7 日は **88 件**（09:20 の 120 から減ったのは 12/7 09〜11 時の 29 件のまとまりが窓から外れたため）。日別（JST）は 12/7 40 → 12/8 22 → 12/9 17 → 12/10 16 → 12/11 9 → 12/12 10 → 12/13 5 → 12/14 1（14 時まで）と**毎日減っている**。原因は**未確認**（商品ページの着地の減り・機械の減りのどちらかは、このタスクでは切り分けていない。判定は Cowork の KPI）。
+- **Cowork 週次の依頼（`2026-12-14-cowork-revenue-weekly-addendum.md` §2「楽天のクリックがモール側で多いずれ」）への点検結果（読み取りだけ・コードは変えていない）**:
+  - **ずれの大部分は比べている数の違い**。Cowork が比べた `growth_events.marketplace_click`（12 月 53）は、検索結果の画面のブラウザが送るイベントで、**SEO 商品ページの「楽天市場で買う」（/go）は入らない**。/go を通ったクリックはすべて `outbound_commerce_events` に入る。こちらで数えると楽天は **12/1〜12/14 10:33 JST で 146（モール側 151、97%）**、**11/14〜12/13 で 252（モール側 299、84%）**。Amazon は 30 日 102（モール側 99）、12 月 16（モール側 13）。
+  - 12 月の楽天 146 の内訳（source_marketplace）: PRODUCT_DETAIL 132（うちページに最初から埋め込まれた SEO ボタン `…:seo` 57）、AMAZON_PICKS 13（`/picks` ページの楽天リンク）、検索結果 1。
+  - **30 日で残る 47 件の差（未確定、候補だけ）**: ① SEO 商品ページは `cache-control: public, max-age=600, s-maxage=3600` で、埋め込みの /go トークン（seed 入り）が最大 1 時間同じ。`outbound_commerce_events` は `ON CONFLICT(event_id) DO NOTHING` なので、**同じキャッシュの間に別の人が押しても 2 回目以降は 1 件にしか数えない**（`src/product-detail.mjs` 259・313 行、`src/outbound-commerce-event.mjs` 49 行）。② 名乗っているクローラの /go は数えない（`handleRedirect`）が、楽天側がどう数えるかは不明。③ 楽天側のクリックの数え方（同じ人の重複など）は分からない。どれがいくつかは**未計測**。
+  - 直し方の案（未実施・Cowork の判断待ち）: KPI の「購入先クリック」を `growth_events.marketplace_click` ではなく `outbound_commerce_events` で数える／SEO ボタンの event_id に押した時刻などを足して重複を数える。前者は集計の定義、後者は計測の変更なので、Cowork が要ると決めたら [PATCH] で出す。
+- **他の受信箱の分（このファイルにまとめて記録）**:
+  - リール 7 割（2026-12-11）・値下がり v4（2026-12-01）: 今夜 19:00 のストーリーズ `hoshilu-instagram-story-20261214`（STORY）・20:00 の `hoshilu-carousel-v3-instagram-2026-12-14`（IMAGE）は APPROVED・last_error なし。公開結果と REEL 化は 20:13 巡回で見る。新しい判断はリポジトリに無い。
+  - Amazon 紹介（2026-12-05）: 今夜の Threads boost 20:30・Instagram 20:30・Threads 21:30 は APPROVED・last_error なし。⑥ は Cowork の判断待ち。
+  - KPI 除外・商品ページと LINE 見張り（2026-12-07）: 09:15 以降 `line_watch_line_opened` 2 件（1 台、content=drops、10:21・10:52 JST）。`line_watch_clicked`・liff_opened・started は 0。Codex の実機確認・Cowork の効果判定は記録なし。
+  - AI 女優リール停止（2026-12-12）: 次の確認は 12/15（06:00 の runway_paused・20:15 の代替リール）。12/15 の代替以外の行（Threads・Amazon 紹介・ストーリーズ）は APPROVED で入っている。main の Issue 抑止は Codex 待ち。
+- **実装**: 新しい作業なし。**キュー反映**: なし（行は変えていない）。**本番確認**: 取り込み 5 回目・SNS の行の状態（D1、14:14 JST）。ページ表示・ボタン先は**未確認**（hoshilu.app 遮断・Cowork 担当）。
+- **成果（D1 実測、12/14 14:14 JST）**: 家電ページ経由の購入先クリック 0（着地 0）。全体の購入先クリック 直近 7 日 88 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 件）。
+- **状態: IN_PROGRESS**（Cowork の本番着地確認・14 日後のサイトマップ掲載）
