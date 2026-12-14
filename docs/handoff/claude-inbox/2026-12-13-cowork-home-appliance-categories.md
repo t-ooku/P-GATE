@@ -88,3 +88,18 @@ https://claude.ai/code/session_01S2kascEXdYaBQN32u8YzUS
 - **実装**: 新しい作業なし。**キュー反映**: なし。**本番確認**: 取り込み 2 回分（D1）。ページ表示・ボタン先は**未確認**（hoshilu.app 遮断・Cowork 担当）。
 - **成果（D1 実測、12/13 20:15 JST）**: 家電ページ経由の購入先クリック 0（着地 0）。全体の購入先クリック 直近 7 日 118 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0。
 - **状態: IN_PROGRESS**（Cowork の本番着地確認・14 日後のサイトマップ掲載）
+
+### 2026-12-14 09:25 JST 確認（定期タスク 09:13 巡回）
+- **取り込み（D1、09:20 JST）**: `marketplace_ranking_cache`（APPLIANCE_RANKING）8 行とも updated **12/14 03:52:55 JST**（21:52・03:52 の 2 回も止まらず動いた）。`price_observations`（rakuten_appliance_ranking）は 286 → **497 行**（計 4 回分）。次は 09:52 JST 以降。行は変えていない。
+- **家電ページの着地（growth_events、12/13 20:15〜12/14 09:15 JST、QA 除く）**: 家電ジャンルの着地は **0** のまま。
+- **購入先クリック（outbound_commerce_events）**: 直近 7 日 120 件（機械・SEO ボタンを含む生の数）。20:15 以降 2 件（20:50 楽天＝session 空＝SEO 商品ページのボタン／06:20 楽天＝session あり、product_id 空で家電かは不明）。
+- **他の受信箱の分（このファイルにまとめて記録）**:
+  - Amazon 紹介（2026-12-05）: 12/13 夜の 4 本はすべて **PUBLISHED・last_error なし**（Threads boost pm 17893703394687273・20:37:55／Instagram `hoshilu-instagram-amazon-picks-20261213` 18649854973009074・20:32:55／Threads `hoshilu-threads-amazon-picks-2026-12-13` 18138241774741094・21:32:55／Threads boost night 18088819187710173・22:32:55）。着地は `amazon_picks_threads`・content=heated-insole_20261213 の 2 台（21:34 JST、着地だけ・購入先クリックなし）。今夜の 3 本（Threads boost 20:30・Instagram 20:30・Threads 21:30）は APPROVED。⑥ は Cowork の判断待ち。
+  - 値下がり v4（2026-12-01）: **12/14 の drops は v4 になった**（carousel-build `baabd3b`、12/14 02:31 JST。manifest `design=v4`、3 枚＝drop-v4-4・drop-v4-more×2、candidates 16・skipped 12、`v4_fallback` なし）。12/10 から続いたスクショ型が今日は止まり、今夜 19:00 のストーリーズ（`hoshilu-instagram-story-20261214`、STORY・APPROVED、media は `screens/20261214/drops/1.jpg`）は v4 の 1 枚目になる見込み。気になる点: 3 枚中 2 枚が同じ id（drop-v4-more）。見え方は**未確認**（画像の目視・Instagram 上の確認はこのタスクではしていない）。12/9 投稿の扱い（大隆さん）・文字検出の強化案（Cowork）の判断はまだ無い。行は変えていない。
+  - リール 7 割（2026-12-11）: 12/14 の `screens/20261214/`（buzz・drops・notes・seller）はある。12/14 20:00 の `hoshilu-carousel-v3-instagram-2026-12-14` は APPROVED（IMAGE、公開時に REEL 化するかは 20:13 巡回で見る）。
+  - KPI 除外・商品ページと LINE 見張り（2026-12-07）: 20:15 以降 `line_watch_clicked` **32 件**（content=drops 21・product 10・空 1）、`line_watch_line_opened` **9 件**（drops 6・product 3）。どちらも visitor は 1（同じ台の繰り返しとみられる）。**liff_opened・started は 0** のまま（LINE を開いても LIFF・見張り登録まで進まない）。Cowork の週次記録（`docs/handoff/2026-12-14-cowork-revenue-weekly-addendum.md`、09:13 JST）は 12/7 週の line_watch_clicked 76 件・started 0 を記録したが、商品ページ・LINE 見張りの**効果判定はまだ書かれていない**。Codex の実機確認も記録なし。
+  - AI 女優リール停止（2026-12-12）: 次の確認は 12/15（06:00 の runway_paused・20:15 の代替リール）。main の Issue 抑止は Codex 待ち。
+- **Codex 担当の監視（参考、手は出していない）**: 12/13 22:12・23:05 JST と 12/14 07:23〜07:24 JST（7 件）に検索の `search_provider_degraded`（AI_PROVIDER_TIMEOUT、GEMINI）が計 9 件。Cowork の週次記録にも「HOSHILU production monitor」（main 9b34f47）の失敗通知が 12/12〜12/14 も続くとある。本番ブランチは feature/ui-search-v2 で、main の監視は Codex の担当範囲なので触っていない。
+- **実装**: 新しい作業なし。**キュー反映**: なし（行は変えていない）。**本番確認**: 取り込み 4 回分・SNS の公開状態（D1、09:20 JST）。ページ表示・ボタン先は**未確認**（hoshilu.app 遮断・Cowork 担当）。
+- **成果（D1 実測、12/14 09:20 JST）**: 家電ページ経由の購入先クリック 0（着地 0）。全体の購入先クリック 直近 7 日 120 件（生の数）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 件）。
+- **状態: IN_PROGRESS**（Cowork の本番着地確認・14 日後のサイトマップ掲載）
