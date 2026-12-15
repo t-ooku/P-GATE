@@ -62,3 +62,10 @@ related: docs/handoff/claude-inbox/2026-12-11-instagram-reels-70-30.md
 - **実装**: 新しい作業なし（#890 のまま）。**キュー反映**: 代わりのリール 1 件（上の post_id、PUBLISHED）。行は変えていない（入れたのは既存の定期処理）。
 - **成果（D1 実測、12/15 20:20 JST）**: 購入先クリック（outbound_commerce_events）14:14 以降 **8 件**（すべて商品ページ発、楽天 6・Yahoo! 2。session あり 4 件＝15:35・16:36・17:16・20:05 JST、session 空＝SEO 商品ページのボタン 4 件）、直近 7 日 **77 件**（生の数）。家電ページ経由 0。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0 件）。
 - **状態: IN_PROGRESS**（12/18 の代わりのリールの本番確認、main の Issue 抑止＝Codex）
+
+
+### 2026-12-16 08:05 JST Codex 実行記録
+
+- 12/16 00:20 JST の既存Action [49574465770](https://github.com/t-ooku/P-GATE/actions/runs/49574465770) は `outcome.note=runway_paused`、`kill_switch=1`、Runway job作成なし・費用0で終了した。一方、修正前のmain workflowは閉じた成功記録 [Issue #898](https://github.com/t-ooku/P-GATE/issues/898) を作成しており、停止時Issue抑止が未完了であることを確認した。
+- main `.github/workflows/auto-runway-reel.yml` に、`runway_paused` の場合はIssue作成前に正常終了するガードを追加した（commit [dfd2f80](https://github.com/t-ooku/P-GATE/commit/dfd2f80a658de60697fc72d6a4fc815e33a13873)）。Runway再開、D1行変更、SNS再送はしていない。
+- コード反映は確認済み。次回の火・金定期実行で `runway_paused` かつ新規[AUTO-REEL] Issue 0件を確認するまで、本番動作は未確認。状態は **IN_PROGRESS** を維持する。
