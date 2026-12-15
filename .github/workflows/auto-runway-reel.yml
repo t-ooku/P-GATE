@@ -229,6 +229,11 @@ jobs:
             echo "::notice::deadline: 確認待ちのリールは無し（承認済み・不合格・生成無しのいずれか）"
             exit 0
           fi
+          # Runway 停止中は成功記録 Issue も作らない（費用 0 の代替リールへ任せる）
+          if [ "$(node -e "console.log(require('$report').outcome?.note || '')")" = "runway_paused" ]; then
+            echo "::notice::runway_paused: AI 女優のリールは停止中（kill_switch=1）。Issue は作らない"
+            exit 0
+          fi
           # 本人一致の確認待ちなら、contact-sheet を reel-review ブランチに置いて Issue に画像で載せる（チャットで見せるため）
           export SHEET_URL=""
           job="$(node -e "console.log(require('$report').outcome?.job_id || '')")"
