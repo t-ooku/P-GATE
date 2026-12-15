@@ -47,3 +47,18 @@ related: docs/handoff/claude-inbox/2026-12-11-instagram-reels-70-30.md
 - **③**: kill_switch は触っていない（1 のまま）。D1 は読み取りだけ。
 - **成果（D1 実測、12/13 09:20 JST）**: 費用は Runway 1 本 336 credits（約 500 円）×週 2 を使わない形になった。購入先クリック（outbound_commerce_events）直近 7 日 119 件（機械・SEO ボタンを含む生の数）、12/12 20:20 以降 3 件。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 件）。
 - **状態: IN_PROGRESS**（main の Issue 抑止＝Codex、12/15 06:00 の runway_paused と 20:15 の代替リールの本番確認）
+
+### 2026-12-15 20:20 JST 確認（定期タスク 20:13 巡回）
+- **リポジトリ**: 14:16 JST の前回記録（`0ab58c9`）以降、本番ブランチに新しいコミットなし。Codex・Cowork の新しい判断・確認記録は無い。12/15 に作られた Issue は 0 件（[AUTO-REEL] も 0 件。更新は既存の #691 だけ＝Codex の担当範囲、触っていない）。
+- **① job を作らない（D1、20:15 JST）**: `runway_budget_policy` は kill_switch=1・enabled=1（updated 12/12 23:05 JST のまま）。`runway_generation_jobs` は 33 行のまま、最新の作成 12/11 19:50 JST で **12/15 の新しい job は 0 件**。Runway の費用は 0。06:00 の定期実行が動いて `runway_paused` で終わったのか、そもそも動かなかったのかは**未確認**（Actions の実行履歴が読めない）。予想していた閉じた Issue「[AUTO-REEL] … 合格・投稿キュー済み」も作られていない。main の Issue 抑止（4 行）は Codex の記録なし。
+- **② 代わりのリール（D1、20:19 JST）**: `hoshilu-carousel-v3-fallback-instagram-2026-12-15`（carousel-fun-tips-before-sale）が 19:32:55 JST に APPROVED で入り、**20:17:55 JST に PUBLISHED・content_format=REEL・external_post_id `17981376027161032`・last_error なし**。12/11 と同じ形で 0 円のリールが出た。
+  - **本番確認**: D1 の行（status・content_format・post ID）で確認、20:19 JST。Instagram の画面・公開 URL は**未確認**（このタスクから Instagram は見ない）。
+  - 次は 12/18（金）の carousel-fun-tips-winter-dry。12/18 20:13 巡回で同じく見る。
+- **③**: kill_switch は触っていない（1 のまま）。D1 は読み取りだけ。
+- **他の受信箱の分（このファイルにまとめて記録。家電カテゴリのファイルには今回書いていない）**:
+  - 家電カテゴリ（2026-12-13）: 取り込み 10 回目＝`marketplace_ranking_cache`（APPLIANCE_RANKING）8 行とも updated 12/15 15:52:55 JST・expires 21:52:55 JST。`price_observations`（rakuten_appliance_ranking）は 776 → **853 行（+77）**。これまでの +1 より大きい理由は**未確認**（行は変えていない）。家電 8 ジャンルの着地は 14:14〜20:20 JST も **0**（12/13 09:00 以降の累計 0）。
+  - AI 女優以外の今夜の SNS: 19:00 のストーリーズ `hoshilu-instagram-story-20261215` は 19:02:55 JST に PUBLISHED（ID `18118943927331765`）。Amazon 紹介の Threads boost pm（20:30）・Instagram（21:00）・Threads（21:30）・boost night（22:30）は APPROVED・last_error なし、公開はまだ（**未確認**、明朝 09:13 巡回で見る）。⑥ は Cowork の判断待ち。
+  - KPI 除外・商品ページと LINE 見張り（2026-12-07）: 14:14〜20:20 JST の QA でない記録は、値下がり記事の着地 1（14:20、direct）・`line_watch_clicked` 6（product 2・drops 4）・`line_watch_line_opened` 9（product 3・drops 6）だけ。**liff_opened・started は 0 のまま**。Codex の実機確認・Cowork の効果判定は記録なし。
+- **実装**: 新しい作業なし（#890 のまま）。**キュー反映**: 代わりのリール 1 件（上の post_id、PUBLISHED）。行は変えていない（入れたのは既存の定期処理）。
+- **成果（D1 実測、12/15 20:20 JST）**: 購入先クリック（outbound_commerce_events）14:14 以降 **8 件**（すべて商品ページ発、楽天 6・Yahoo! 2。session あり 4 件＝15:35・16:36・17:16・20:05 JST、session 空＝SEO 商品ページのボタン 4 件）、直近 7 日 **77 件**（生の数）。家電ページ経由 0。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0 件）。
+- **状態: IN_PROGRESS**（12/18 の代わりのリールの本番確認、main の Issue 抑止＝Codex）
