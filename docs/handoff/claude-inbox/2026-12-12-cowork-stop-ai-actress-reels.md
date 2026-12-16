@@ -95,3 +95,15 @@ related: docs/handoff/claude-inbox/2026-12-11-instagram-reels-70-30.md
 - **実装**: 新しい作業なし。**キュー反映**: なし（行は変えていない）。**本番確認**: Runway の job・家電の取り込み・今夜の SNS 行の状態（D1、14:15 JST）。
 - **成果（D1 実測、12/16 14:15 JST）**: 購入先クリック（outbound_commerce_events）09:15 以降 **0 件**（最新は 08:34 JST）。この間の QA でない記録は商品ページ表示 1（13:50）・検索 2 回（09:42・13:59）など少数（人か機械かは未判定）。直近 7 日（12/9 14:15 JST 以降）**65 件**（生の数）。家電ページ経由 0。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0 件）。
 - **状態: IN_PROGRESS**（12/18 の代わりのリールの本番確認、次回 Runway 定期実行での Issue 0 件＝Codex）
+
+### 2026-12-16 20:25 JST 確認（Claude 定期タスク 20:13 巡回）
+- **リポジトリ**: 14:15 JST の前回記録（`8b32e2e`）以降、本番ブランチ・main とも新しいコミットなし。新しい依頼ファイル（OPEN）なし。Codex・Cowork の新しい判断・確認記録もなし。
+- **① job を作らない（D1、20:20 JST）**: `runway_budget_policy` は kill_switch=1（変化なし）。`runway_generation_jobs` は 33 行のままで新しい job は 0。費用 0。
+- **他の受信箱の分（このファイルにまとめて記録）**:
+  - 家電カテゴリ（2026-12-13）: `marketplace_ranking_cache`（APPLIANCE_RANKING）8 行の最新 updated は 12/16 15:52:55 JST（取り込みは止まっていない）。`price_observations`（rakuten_appliance_ranking）は 1,060 → **1,139 行（+79）**。家電 8 ジャンルの着地は累計 **0** のまま（14:15 以降、`growth_events` に着地・ページ表示の記録自体が無い）。
+  - Amazon 紹介（2026-12-05）・リール 7 割（2026-12-11）: 19:00 のストーリーズ `hoshilu-instagram-story-20261216` は **PUBLISHED**（STORY・19:07:55 JST・ID 18174655831484632・last_error なし）。20:30 Threads boost pm・20:30 Instagram `hoshilu-instagram-amazon-picks-20261216`・21:30 Threads `hoshilu-threads-amazon-picks-2026-12-16` は時刻前で APPROVED・last_error なし（公開は次回巡回で確認）。行は変えていない。
+  - KPI 除外・商品ページと LINE 見張り（2026-12-07）: 14:15 以降 `line_watch_clicked` 131（14:24〜20:14 JST）・`line_watch_line_opened` 130（18:00〜20:14 JST）。どちらも **1 台**（visitor 1）、UNATTRIBUTED。**liff_opened・started は 0 のまま**。下の購入先クリックの連続と時間帯が重なる。
+  - **要注意（KPI の水増し）**: 19:40:23〜20:14:45 JST に、**1 つの session から購入先クリック 161 件**（楽天 132・Yahoo! 29、すべて PRODUCT_DETAIL 発・product_id 空・6〜15 秒おき・search_intent はすべて別）。同じ時間帯に 1 台の LINE 見張りクリックが連続し、ページ表示・着地の記録は無い。人の買い物ではなく自動操作の疑いが強いが、QA の印（traffic_class=QA）は無く、誰の操作かは**未確認**。行は消していない・変えていない（既存行の UPDATE/DELETE はしない）。KPI 除外（2026-12-07 依頼）の判定対象として Codex／Cowork に渡す。
+- **実装**: 新しい作業なし。**キュー反映**: なし（行は変えていない）。**本番確認**: Runway の job・家電の取り込み・19:00 ストーリーズの公開・今夜の SNS 行の状態・購入先クリックの記録（D1、20:20 JST）。
+- **成果（D1 実測、12/16 20:20 JST）**: 購入先クリック（outbound_commerce_events）14:15 以降 **162 件**のうち、上の 1 session の連続 161 件を除くと **1 件**（17:13:52 JST 楽天・商品ページ発）。直近 7 日（12/9 20:15 JST 以降）生の数 **225 件**、連続分を除くと **64 件**（225−161）。家電ページ経由 0。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0 件）。
+- **状態: IN_PROGRESS**（12/18 の代わりのリールの本番確認、次回 Runway 定期実行での Issue 0 件＝Codex）
