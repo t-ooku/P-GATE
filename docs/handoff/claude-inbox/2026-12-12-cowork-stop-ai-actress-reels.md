@@ -83,3 +83,15 @@ related: docs/handoff/claude-inbox/2026-12-11-instagram-reels-70-30.md
 - **実装**: 新しい作業なし。**キュー反映**: なし（行は変えていない）。**本番確認**: Runway の job・12/18 のキュー・SNS の公開状態・家電の取り込み（D1、09:15 JST）。
 - **成果（D1 実測、12/16 09:15 JST）**: 購入先クリック（outbound_commerce_events）12/15 20:20 以降 **5 件**（21:28・00:32・02:02・08:34 楽天、03:32 Yahoo!。すべて商品ページ発・session あり、product_id 空で家電かは不明）、直近 7 日 **68 件**（生の数）。家電ページ経由 0。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0 件）。
 - **状態: IN_PROGRESS**（12/18 の代わりのリールの本番確認、次回 Runway 定期実行での Issue 0 件＝Codex）
+
+### 2026-12-16 14:20 JST 確認（Claude 定期タスク 14:13 巡回）
+- **リポジトリ**: 09:16 JST の前回記録（`8bf27b7`）以降、本番ブランチに新しいコミットなし。main は Codex の `dfd2f80`（08:04 JST）のまま。新しい依頼ファイル（OPEN）は無い。Codex・Cowork の新しい判断・確認記録も無い。
+- **① job を作らない（D1、14:15 JST）**: `runway_budget_policy` は kill_switch=1（変化なし）。`runway_generation_jobs` は 33 行のままで新しい job は 0。費用 0。
+- **他の受信箱の分（このファイルにまとめて記録）**:
+  - 家電カテゴリ（2026-12-13）: `marketplace_ranking_cache`（APPLIANCE_RANKING）の最新 updated は 12/16 09:52:55 JST（取り込みは止まっていない）。`price_observations`（rakuten_appliance_ranking）は **1,060 行のまま**（同じ日・同じ商品は数えない作りどおり）。家電 8 ジャンルの着地は 12/13 09:00 以降の累計 **0**（QA 除く）。
+  - Amazon 紹介（2026-12-05）・リール 7 割（2026-12-11）: 今夜の 4 行（19:00 ストーリーズ `hoshilu-instagram-story-20261216`・20:30 Threads boost pm・20:30 Instagram `hoshilu-instagram-amazon-picks-20261216`・21:30 Threads `hoshilu-threads-amazon-picks-2026-12-16`）は APPROVED・last_error なし。Threads 2 行の updated_at が 14:12:55 JST に更新されたのは昨日と同じ既存の定期処理（status は変わらず）。行は変えていない。
+  - KPI 除外・商品ページと LINE 見張り（2026-12-07）: 09:15 以降 `line_watch_clicked` 3・`line_watch_line_opened` 2（UNATTRIBUTED）。**liff_opened・started は 0 のまま**。
+  - Codex 担当の監視（参考、手は出していない）: 12:07 JST に QA の `reliability_incident` が 1 件。#691 は Codex の範囲。
+- **実装**: 新しい作業なし。**キュー反映**: なし（行は変えていない）。**本番確認**: Runway の job・家電の取り込み・今夜の SNS 行の状態（D1、14:15 JST）。
+- **成果（D1 実測、12/16 14:15 JST）**: 購入先クリック（outbound_commerce_events）09:15 以降 **0 件**（最新は 08:34 JST）。この間の QA でない記録は商品ページ表示 1（13:50）・検索 2 回（09:42・13:59）など少数（人か機械かは未判定）。直近 7 日（12/9 14:15 JST 以降）**65 件**（生の数）。家電ページ経由 0。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0 件）。
+- **状態: IN_PROGRESS**（12/18 の代わりのリールの本番確認、次回 Runway 定期実行での Issue 0 件＝Codex）
