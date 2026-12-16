@@ -148,3 +148,12 @@ related: docs/handoff/2026-12-02-cowork-to-codex-kpi-bot-visitors.md（#848、Co
 - ほかに chatgpt.com から 2 台が検索（22:42・01:30 JST、価格比較を開いた台あり、購入先クリックなし）。人（推定）。
 - **成果（D1 実測、12/12 09:20 JST）**: Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件とも FREE_OF_CHARGE・Stripe 契約なし）。購入先クリック（outbound_commerce_events）直近 7 日 135 件（機械・SEO ボタンを含む生の数）、12/11 20:25 以降 6 件（SEO 商品ページのボタン＝session 空 2 件：00:54 楽天・02:29 Yahoo!、朝の 1 台 4 件：07:48〜07:51 楽天）。
 - **状態: IN_PROGRESS**（Codex の画面確認・Cowork の判定待ち。朝の 1 台は「30 分に 3 セッション」の判断材料）。
+
+
+### 2026-12-17 08:15 JST Codex 点検記録
+
+- 12/17 06:39 JST生成の既存KPI artifact（run [49911147994](https://github.com/t-ooku/P-GATE/actions/runs/49911147994)）では、前日12/16暦日のQA/INTERNAL除外後の `growth_events.marketplace_click` は0 event / 0 session。
+- 一方、既存のCowork読取記録（12/16 20:20 JST）では `outbound_commerce_events` が14:15以降162件あり、そのうち161件は同じ1 sessionから6〜15秒間隔で連続していた。traffic_classはUNATTRIBUTEDで、自動操作の疑いが強いが主体は未確認。既存行は変更・削除していない。
+- 現行の「人（推定）」フィルタはgrowth_events側で、outboundの実通過件数には適用されない。したがって161件を購入成果へ数えず、前日値は正本KPIの0を採用し、raw outboundは「未分類の計測異常」として別記する。
+- 次の修正候補は、outboundを削除せず、同一sessionの短時間大量クリックをaggregate-only診断へ出し、人（推定）の購入先クリックから分離すること。実装は同じ朝の「HOSHILU日次改善・KPI報告」へ渡し、本点検から競合変更は開始しない。
+- **状態: IN_PROGRESS**（画面の「人・推定／全部」確認、outbound側の除外定義と回帰試験、本番確認が未完了）。
