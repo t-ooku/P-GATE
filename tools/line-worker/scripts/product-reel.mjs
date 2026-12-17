@@ -45,7 +45,7 @@ mkdirSync(WORK, { recursive: true });
 mkdirSync(BUILT_DIR, { recursive: true });
 const report = { started_at: new Date().toISOString(), steps: [] };
 const log = (message, extra = {}) => { report.steps.push({ at: new Date().toISOString(), message, ...extra }); console.log(`[product-reel] ${message}${Object.keys(extra).length ? ' ' + JSON.stringify(extra) : ''}`); };
-const finish = (outcome) => { report.outcome = outcome; writeFileSync(path.join(WORK, 'report.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(outcome)); process.exit(0); };
+const finish = (outcome, code = 0) => { report.outcome = outcome; writeFileSync(path.join(WORK, 'report.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(outcome)); process.exit(code); };
 
 const run = (cmd, cmdArgs) => execFileSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const d1Rows = (out) => JSON.parse(out)[0]?.results || [];
@@ -107,11 +107,15 @@ async function queueBuilt({ file, meta }) {
   ].join('\n'), 'insert.sql');
   const queued = d1(`SELECT post_id,status,scheduled_at FROM social_post_queue WHERE post_id IN ('${productReelPostId(postDate)}','${productReelThreadsPostId(postDate)}','${productReelStoryPostId(postDate)}')`);
   log('queued', { rows: queued });
-  if (queued.length !== 3) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED', rows: queued });
+  // 12/17: Threads の行だけ入らなかった（形式の値が表の決まりに無かった）。Instagram の行が入っていれば「予約済み」を記録して
+  // 同じ動画を別の日にもう一度予約しないようにし、そのうえで実行を赤くして気づけるようにする
+  if (!queued.some((row) => row.post_id === productReelPostId(postDate))) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED', rows: queued }, 1);
+  const partial = queued.length !== 3;
   const landing = await fetch(`${threadsLink}&qa=1`, { redirect: 'manual' });
   log('threads link', { status: landing.status, to_product: /\/product\?key=/u.test(landing.headers.get('location') || '') });
   writeJson(file, { ...meta, queued_at: new Date().toISOString(), slot_date: postDate, scheduled_at: slot.toISOString() });
   if (meta.pick.source === 'owner_pick') writeJson(PICKS_FILE, markPickPosted(picks, { ...meta.pick, date: postDate }));
+  if (partial) finish({ ok: false, reason: 'QUEUE_PARTIAL', rows: queued, slot_date: postDate }, 1);
   finish({ ok: true, queued: true, slot_date: postDate, scheduled_at: slot.toISOString(), pick_date: meta.pick.date, media_url: meta.media_url });
 }
 if (pendingBuilt.length && !dryRun) await queueBuilt(pendingBuilt[0]);
