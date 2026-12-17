@@ -136,6 +136,7 @@ import {
 import { handleRunwayMediaRoute } from './social-media-r2.mjs';
 import { handleSlideReelRoute } from './instagram-reels.mjs';
 import { handleProductReelPickRoute, productShortRedirect } from './product-reels.mjs';
+import { handleHomeReelShelfRoute } from './home-reel-shelf.mjs';
 import { renderSeoPage, seoHubPaths, seoPagePaths } from './seo-pages.mjs';
 import { MEDIA_GENRE_PATHS, MEDIA_PATHS, MEDIA_SCENE_PATHS, handleOwnedMediaRoutes, handleTopDropsApi } from './owned-media.mjs';
 import { searchModeForMarketplace } from './marketplace-search-mode.mjs';
@@ -4080,6 +4081,8 @@ export default {
     // 2026-12-17: 商品紹介リールのその日の商品（GitHub Actions の scripts/product-reel.mjs が読む）
     const productReelPickResponse = await handleProductReelPickRoute(request, env);
     if (productReelPickResponse) return productReelPickResponse;
+    const homeReelShelfResponse = await handleHomeReelShelfRoute(request, env);
+    if (homeReelShelfResponse) return homeReelShelfResponse;
     if (request.method === 'GET' && url.pathname === '/og/hoshilu-x-v3.png' && env.ASSETS) {
       return env.ASSETS.fetch(new Request(new URL('/og-hoshilu.png', request.url), request));
     }

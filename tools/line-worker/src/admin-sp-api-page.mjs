@@ -92,10 +92,12 @@ export function adminPromotionPageResponse() {
   <div id="sourceTable" class="data-table-wrap" aria-live="polite"></div></article>
   <article class="auth-card"><div class="section-head"><div><p class="eyebrow">COMMERCE</p><h2>モール送客</h2></div></div><div id="marketplaceTable" class="data-table-wrap" aria-live="polite"></div></article>
   </section>
+  <section class="auth-card"><div class="section-head"><div><p class="eyebrow">HOME REEL SHELF</p><h2>トップの「Instagramで紹介中」の棚</h2></div><span class="section-note">棚が見えた・押した（Instagram から来た人／それ以外）と、棚から開いた商品ページ・購入先クリック（utm_medium=home_reel_shelf）</span></div>
+  <div id="reelShelfGrid" class="business-kpi-grid" aria-live="polite"></div></section>
   <div class="section-head social-section-head"><div><p class="eyebrow">SOCIAL OPERATIONS</p><h2>SNS投稿運用</h2></div></div>
   <section id="channelGrid" class="promotion-channel-grid" aria-live="polite"></section>
   </div>
-  </main><script type="module" src="/admin-promotion.js?v=7"></script></body></html>`, { headers });
+  </main><script type="module" src="/admin-promotion.js?v=8"></script></body></html>`, { headers });
 }
 
 export function adminReelsPageResponse() {
