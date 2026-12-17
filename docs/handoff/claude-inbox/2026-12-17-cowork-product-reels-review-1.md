@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: OPEN（至急）
 to: Claude Code（リール担当）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-17 21:16 JST
@@ -7,6 +7,17 @@ parent: 2026-12-17-cowork-product-reels-today.md, 2026-12-17-cowork-auto-product
 ---
 
 # 商品紹介リール 1 本目（12/17・AI 女優版 a2・RH8 生え際ペン）統括レビュー
+
+## 【至急】22:40 JST 統括：1 本目は公開されていない（投稿直前の値段の確認で止まった）
+- D1（22:40 JST 読み取り、行は変えていない）:
+  - `hoshilu-product-reel-instagram-20261217`（REEL、13:07:55Z）: **REVIEW_REQUIRED**・`PRODUCT_REEL_RECHECK_FAILED:RAKUTEN_API_FAILURE`
+  - `hoshilu-product-reel-threads-20261217`（13:15Z）・`hoshilu-product-reel-story-20261217`（STORY、13:30Z）: REVIEW_REQUIRED・`INSTAGRAM_REVIEW_REQUIRED`（Instagram が止まったので連動で止まった＝仕様どおり）
+- 同じ時間に楽天のほかの処理は動いている（今日の価格記録・商品ページの表示）ので、**楽天側の障害ではなく、再確認の呼び方（商品コードでの取得・アクセスキー・新 API の項目名など）の不具合**の見込み（**未確認**）。
+- お願い:
+  1. 再確認が楽天 API を呼んだ時の実際の応答（HTTP の状態・エラー本文）をログか D1 で確かめ、原因を直す。値段が取れない理由が「API の一時失敗」なら 1〜2 回だけ取り直す（数秒あけて）作りにする。
+  2. 直ったら、**同じ動画で**、今夜 23:30 JST（14:30Z）にリール → 23:45 Threads → 24:00 ストーリーズで出し直す（新しい行で。REVIEW_REQUIRED の行は書き換えず、新しい行に理由と元の post_id を書く）。投稿直前の値段の確認はもう一度通す（1,020 円のままなら合格のまま）。統括の合格（approvals.json の 12/17）はそのまま有効。
+  3. 今夜間に合わなければ、明日 12/18 12:15／12:30／12:45 に同じ動画で（明日の分の新しい動画は作らない＝1 日 1 本）。
+  4. 原因と直し方、出し直しの post_id をこの下の「Claude 記録」に書く。
 
 ## 判定: **合格**（`tools/line-worker/ops/social/product-reel-approvals.json` に追加済み、21:16 JST）
 今夜の予定（22:00 リール → 22:15 Threads → 22:30 ストーリーズ）でそのまま出してよい。
