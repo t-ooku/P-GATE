@@ -63,5 +63,7 @@
     "bgm_full": 0.7
   },
   "actress": null,
-  "publish_at": "2026-12-17T13:00:00Z"
+  "publish_at": "2026-12-17T13:00:00Z",
+  "dropped_at": "2026-12-17T11:43:58.227Z",
+  "dropped_reason": "rebuild"
 }
