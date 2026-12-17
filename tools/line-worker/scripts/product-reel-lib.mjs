@@ -87,14 +87,28 @@ export function productReelLink(pick) {
 }
 
 // slotDate: 出す日（JST）。統括の確認待ちで作った日より後に出すことがある。作った日（＝価格を確かめた商品の選び）は creative_asset_id に残す
-export function productReelInsertSql({ pick, mediaUrl, scheduledAt, caption, now = new Date(), slotDate = pick.date }) {
+export function productReelInsertSql({ pick, mediaUrl, scheduledAt, caption, now = new Date(), slotDate = pick.date, aiGenerated = false }) {
   const at = now.toISOString();
   return `INSERT OR IGNORE INTO social_post_queue
 (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
 VALUES (${sqlText(productReelPostId(slotDate))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
  ${sqlText(caption)},${sqlText(productReelLink(pick))},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
- ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,'','');`;
+ ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},${aiGenerated ? 1 : 0},'','');`;
+}
+
+// 2026-12-17 受信箱 …-product-reels-today.md: リールの 30 分後に、同じ動画をストーリーズにも（リンクのスタンプは API で付けられないので、動画の「プロフのリンクから」で案内）
+export function productReelStoryPostId(date) {
+  return `${PRODUCT_REEL_CAMPAIGN}-story-${String(date).replaceAll('-', '')}`;
+}
+export function productReelStoryInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date }) {
+  const at = now.toISOString();
+  return `INSERT OR IGNORE INTO social_post_queue
+(post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
+ created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
+VALUES (${sqlText(productReelStoryPostId(slotDate))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-story-${String(slotDate).replaceAll('-', '')}`)},
+ '','',${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',0,'','',${sqlText(at)},'',
+ ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'STORY',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate))},'');`;
 }
 
 // 最初の N 本は統括の合格（approvals に {date, ok:true}）があるものだけ予約する（video-spec「最初の 3 本」）
@@ -185,12 +199,13 @@ export function productReelCaptionV2(pick) {
 const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/gu, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // 時刻 t（秒）を渡すと、その瞬間の画面になる 1 枚の HTML（window.seek(t)）。アニメーションは CSS ではなく seek で決める（毎回同じ絵になる）。
-export function productReelHtml({ pick, photo, proof }) {
+// actress: true の時は、最初の 6.5 秒を「動く AI 女優の映像の上に重ねる字幕と商品の写真」（背景は透明）にする。
+export function productReelHtml({ pick, photo, proof, actress = false }) {
   const s = productReelScenes(pick);
-  const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA }).replace(/</gu, '\\u003c');
+  const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA, actress }).replace(/</gu, '\\u003c');
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,initial-scale=1">
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#140f2e;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff}
+*{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:${actress ? 'transparent' : '#140f2e'};font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff}
 .scene{position:absolute;inset:0;opacity:0}
 .bg{position:absolute;inset:-60px;background:center/cover no-repeat;filter:blur(40px) brightness(.55) saturate(1.2)}
 .photo{position:absolute;left:50%;width:940px;height:940px;margin-left:-470px;background:center/contain no-repeat}
@@ -207,6 +222,10 @@ export function productReelHtml({ pick, photo, proof }) {
 .pill{display:inline-block;margin-top:40px;font-size:84px;font-weight:900;background:#fff;color:#4a2fd0;border-radius:999px;padding:24px 60px}
 </style></head><body>
 <div class="pr" data-safe>PR</div>
+${actress ? `<section class="scene" id="sa" style="background:transparent">
+ <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><div class="note" style="margin-top:6px;text-shadow:0 2px 8px rgba(0,0,0,.8)">この動画はAI生成・AI加工映像です</div></div>
+ <div class="txt" style="top:900px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:76px">${htmlEscape(s.hook.title)}</div></div>
+ <div class="photo" id="pa" style="top:1090px;width:520px;height:520px;margin-left:-260px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>` : ''}
 <section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:560px;width:900px;height:900px;margin-left:-450px;background-image:url('${photo}')"></div>
  <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><span class="q" style="font-size:44px;padding:10px 28px;margin-top:8px">${s.hook.question.map(htmlEscape).join('')}</span></div>
  <div class="txt" style="top:1490px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:84px">${htmlEscape(s.hook.title)}</div></div></section>
@@ -227,14 +246,16 @@ const ease=(x)=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
 const fade=(t,a,b,f=.25)=>Math.max(0,Math.min(1,(t-a)/f,(b-t)/f));
 const yen=(n)=>Math.round(n).toLocaleString('ja-JP')+'円';
 window.seek=(t)=>{
-  const sc=[['s1',0,2.2],['s2',2.2,6],['s3',6,9.6],['s4',9.6,11.2],['s5',11.2,${REEL_SECONDS}.5]];
-  for(const [id,a,b] of sc){document.getElementById(id).style.opacity=fade(t,a-(a?0.25:1),b+.25);}
+  const P=D.actress?6.5:6;
+  const sc=D.actress?[['sa',0,6.5],['s1',-9,-8],['s2',-9,-8],['s3',6.5,10],['s4',10,11.5],['s5',11.5,${REEL_SECONDS}.5]]:[['s1',0,2.2],['s2',2.2,6],['s3',6,9.6],['s4',9.6,11.2],['s5',11.2,${REEL_SECONDS}.5]];
+  for(const [id,a,b] of sc){const el=document.getElementById(id);if(el)el.style.opacity=b<0?0:fade(t,a-(a?0.25:1),b+.25);}
   const z=1+0.06*ease(t/2.2), r=Math.sin(t*3)*0.8;
-  document.getElementById('p1').style.transform='scale('+z+') rotate('+r+'deg)';
-  document.getElementById('p2').style.transform='scale('+(1+0.04*ease((t-2.2)/3.8))+')';
+  const p1=document.getElementById('p1');if(p1)p1.style.transform='scale('+z+') rotate('+r+'deg)';
+  const p2=document.getElementById('p2');if(p2)p2.style.transform='scale('+(1+0.04*ease((t-2.2)/3.8))+')';
+  const pa=document.getElementById('pa');if(pa){const k=ease((t-0.3)/.4);pa.style.opacity=k;pa.style.transform='translateY('+(60*(1-k))+'px) scale('+(1+0.03*Math.sin(t*2))+')';}
   [0,1].forEach((i)=>{const c=document.getElementById('f'+i);if(c){const k=ease((t-2.5-i*1.3)/.35);c.style.opacity=k;c.style.transform='translateY('+(40*(1-k))+'px) scale('+(0.9+0.1*k)+')';}});
-  D.prices.forEach((p,i)=>{const k=ease((t-6.1-i*0.2)/.45);const n=document.getElementById('n'+i);n.textContent=yen(p.price*k);const row=document.getElementById('r'+i);row.style.opacity=Math.max(0,Math.min(1,(t-6.05-i*0.2)/.15));});
-  const v=document.getElementById('v');const kv=ease((t-6.75)/.25);v.style.opacity=kv;v.style.transform='scale('+(0.6+0.4*kv+(kv>=1?0.04*Math.sin((t-7)*10):0))+')';
+  D.prices.forEach((p,i)=>{const k=ease((t-P+0.1-i*0.15)/.3);const n=document.getElementById('n'+i);n.textContent=yen(p.price*k);const row=document.getElementById('r'+i);row.style.opacity=Math.max(0,Math.min(1,(t-P+0.15-i*0.15)/.15));});
+  const v=document.getElementById('v');const kv=ease((t-P-0.25)/.2);v.style.opacity=kv;v.style.transform='scale('+(0.6+0.4*kv+(kv>=1?0.04*Math.sin((t-P-0.45)*10):0))+')';
 };
 window.check=()=>{const bad=[];for(const n of document.querySelectorAll('[data-safe]')){const sc=n.closest('.scene');if(sc&&getComputedStyle(sc).opacity==='0')continue;
   for(const e of [n,...n.querySelectorAll('*')]){if(!e.textContent.trim())continue;const r=e.getBoundingClientRect();if(!r.width)continue;
@@ -264,13 +285,13 @@ export function productReelThreadsCaption(pick) {
   return [first, `PR｜${scenes.prices.map((item) => `${item.label} ${priceYen(item.price)}`).join('／')}（${scenes.checked}）`, '今の値段と価格の記録はこちら', THREADS_DISCLOSURE]
     .join('\n').replace(/最安値?/gu, '');
 }
-export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date }) {
+export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date, aiGenerated = false }) {
   const at = now.toISOString();
   const link = productReelThreadsLink(pick);
   return `INSERT OR IGNORE INTO social_post_queue
 (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
 VALUES (${sqlText(productReelThreadsPostId(slotDate))},'THREADS',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
- ${sqlText(productReelThreadsCaption(pick))},${sqlText(link)},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
+ ${sqlText(aiGenerated ? productReelThreadsCaption(pick).replace(THREADS_DISCLOSURE, `※この動画はAI生成・AI加工映像です\n${THREADS_DISCLOSURE}`) : productReelThreadsCaption(pick))},${sqlText(link)},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
  ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'VIDEO',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate))},'');`;
 }

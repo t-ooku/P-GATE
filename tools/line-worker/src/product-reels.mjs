@@ -311,7 +311,7 @@ export async function assertProductReelCurrent(env, row, deps = {}) {
   // 商品を選んだ日（作った日）。統括の確認待ちで後の日に出す時もこの日の選びで確かめる
   const date = /^product-reel-pick:(\d{4}-\d{2}-\d{2})$/u.exec(String(row.creative_asset_id || ''))?.[1] || String(row.jst_publish_date || '');
   // Threads は、同じ動画の Instagram が直前の確認で止まっていたら出さない（どちらかで落ちたら両方出さない）
-  if (String(row.platform || '') === 'THREADS' && row.crosspost_group_id) {
+  if ((String(row.platform || '') === 'THREADS' || String(row.content_format || '') === 'STORY') && row.crosspost_group_id) {
     const sibling = await env.PRODUCT_DB.prepare('SELECT status,last_error FROM social_post_queue WHERE post_id=?1').bind(String(row.crosspost_group_id)).first().catch(() => null);
     if (sibling && ['REVIEW_REQUIRED', 'FAILED'].includes(String(sibling.status))) throw new Error(`PRODUCT_REEL_RECHECK_FAILED:INSTAGRAM_${sibling.status}`);
   }

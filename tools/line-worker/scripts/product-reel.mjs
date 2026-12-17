@@ -18,8 +18,9 @@ import path from 'node:path';
 import process from 'node:process';
 import {
   REEL_SECONDS, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
-  productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState
+  productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
 } from './product-reel-lib.mjs';
+import { makeActressCut, ACTRESS_SECONDS } from './product-reel-actress.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const REPO = path.resolve(ROOT, '..', '..');
@@ -73,25 +74,30 @@ async function queueBuilt({ file, meta }) {
   if (!review.ok) finish({ ok: true, awaiting_review: true, pick_date: meta.pick.date, note: review.note });
   // 予約する日（今日の枠に間に合わなければ明日）。動画の価格は公開の直前に Worker が取り直す
   const slotDate = now.getUTCHours() >= 6 ? jstDate(new Date(now.getTime() + 24 * 3600e3)) : jstDate(now);
-  if (d1(`SELECT post_id FROM social_post_queue WHERE post_id='${productReelPostId(slotDate)}'`).length) finish({ ok: true, skipped: 'SLOT_ALREADY_QUEUED', slot_date: slotDate });
   const existing = d1(`SELECT scheduled_at FROM social_post_queue WHERE platform='INSTAGRAM' AND status IN ('APPROVED','PUBLISHING','PUBLISHED') AND scheduled_at BETWEEN '${slotDate}T02:00:00Z' AND '${slotDate}T05:00:00Z'`).map((row) => row.scheduled_at);
-  const slot = productReelSlot(slotDate, existing, new Date());
+  // 時刻の指定（例: 12/17 の 22:00 JST）があれば、それか 1 時間後のうち間に合う方。どちらも過ぎていれば、いつもの枠（12:15）
+  const wanted = meta.publish_at ? [0, 60].map((minutes) => new Date(Date.parse(meta.publish_at) + minutes * 60000)).find((at) => at.getTime() > Date.now() + 10 * 60000) : null;
+  const slot = wanted || productReelSlot(slotDate, existing, new Date());
   if (!slot) finish({ ok: true, skipped: 'SLOT_PASSED', slot_date: slotDate });
+  const postDate = wanted ? jstDate(wanted) : slotDate;
   const threadsLink = productReelThreadsLink(meta.pick);
   if (!threadsLink || /[^\x21-\x7e]/u.test(threadsLink) || threadsLink.includes('%')) finish({ ok: false, reason: 'THREADS_LINK_NOT_ASCII' });
-  if (dryRun) finish({ ok: true, dry_run: true, would_queue: { slot_date: slotDate, slot: slot.toISOString() } });
+  if (d1(`SELECT post_id FROM social_post_queue WHERE post_id='${productReelPostId(postDate)}'`).length) finish({ ok: true, skipped: 'SLOT_ALREADY_QUEUED', slot_date: postDate });
+  if (dryRun) finish({ ok: true, dry_run: true, would_queue: { slot_date: postDate, slot: slot.toISOString() } });
+  // Instagram リール → 15 分後 Threads → 30 分後 ストーリーズ（同じ動画）。3 行は 1 つの SQL で入れる
   d1File([
-    productReelInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: slot, caption: meta.caption, now: new Date(), slotDate }),
-    productReelThreadsInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 15 * 60 * 1000), now: new Date(), slotDate })
+    productReelInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: slot, caption: meta.caption, now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress) }),
+    productReelThreadsInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 15 * 60 * 1000), now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress) }),
+    productReelStoryInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 30 * 60 * 1000), now: new Date(), slotDate: postDate })
   ].join('\n'), 'insert.sql');
-  const queued = d1(`SELECT post_id,status,scheduled_at FROM social_post_queue WHERE post_id IN ('${productReelPostId(slotDate)}','${productReelThreadsPostId(slotDate)}')`);
+  const queued = d1(`SELECT post_id,status,scheduled_at FROM social_post_queue WHERE post_id IN ('${productReelPostId(postDate)}','${productReelThreadsPostId(postDate)}','${productReelStoryPostId(postDate)}')`);
   log('queued', { rows: queued });
-  if (queued.length !== 2) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED', rows: queued });
+  if (queued.length !== 3) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED', rows: queued });
   const landing = await fetch(`${threadsLink}&qa=1`, { redirect: 'manual' });
   log('threads link', { status: landing.status, to_product: /\/product\?key=/u.test(landing.headers.get('location') || '') });
-  writeJson(file, { ...meta, queued_at: new Date().toISOString(), slot_date: slotDate, scheduled_at: slot.toISOString() });
-  if (meta.pick.source === 'owner_pick') writeJson(PICKS_FILE, markPickPosted(picks, { ...meta.pick, date: slotDate }));
-  finish({ ok: true, queued: true, slot_date: slotDate, scheduled_at: slot.toISOString(), pick_date: meta.pick.date, media_url: meta.media_url });
+  writeJson(file, { ...meta, queued_at: new Date().toISOString(), slot_date: postDate, scheduled_at: slot.toISOString() });
+  if (meta.pick.source === 'owner_pick') writeJson(PICKS_FILE, markPickPosted(picks, { ...meta.pick, date: postDate }));
+  finish({ ok: true, queued: true, slot_date: postDate, scheduled_at: slot.toISOString(), pick_date: meta.pick.date, media_url: meta.media_url });
 }
 if (pendingBuilt.length && !dryRun) await queueBuilt(pendingBuilt[0]);
 
@@ -103,6 +109,17 @@ const { pick } = pickFile
 if (!pick || pick.source === 'none' || !(pick.price > 0) || pick.date !== date) finish({ ok: false, reason: `NO_PRODUCT:${pick?.reason || pick?.source || 'unknown'}`, tried: pick?.tried || [] });
 if (!dryRun && existsSync(path.join(BUILT_DIR, `${date}.json`))) finish({ ok: true, skipped: 'ALREADY_BUILT', date });
 log('pick', { source: pick.source, type: pick.type, record_key: pick.record_key, offers: pick.offers });
+
+// ---------- 3b. 動く AI 女優（月・水・金と追加の日。作れない・検査に落ちた時は 0 円版） ----------
+const themes = readJson(path.join(ROOT, 'ops/runway/auto/themes.json'), {});
+let actressCut = null;
+if (args.actress !== 'false') {
+  const testClip = dryRun ? String(process.env.PRODUCT_REEL_ACTRESS_FILE || '') : '';
+  const result = testClip ? { ok: true, file: testClip, job_id: 'test', spoken_line: '' }
+    : dryRun ? { ok: false, reason: 'DRY_RUN' } : await makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work: WORK });
+  if (result.ok) actressCut = result;
+  else log('actress skipped (0 円版で作る)', { reason: result.reason });
+}
 
 // ---------- 4. 素材と動画 ----------
 const { chromium } = await import('playwright');
@@ -141,7 +158,7 @@ try {
   log('materials', { photo: photoSize, proof: hasChart ? 'history' : 'now' });
 
   const stage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png') }), { waitUntil: 'load' });
+  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png'), actress: Boolean(actressCut) }), { waitUntil: 'load' });
   await stage.evaluate(() => document.fonts.ready);
   const framesDir = path.join(WORK, 'frames');
   mkdirSync(framesDir, { recursive: true });
@@ -150,27 +167,52 @@ try {
     const t = index / FPS;
     await stage.evaluate((value) => window.seek(value), t);
     if ([15, 120, 225, 300, 360, 420].includes(index)) safety.push(...(await stage.evaluate(() => window.check())).map((item) => `${t.toFixed(1)}s ${item}`));
-    await stage.screenshot({ path: path.join(framesDir, `f${String(index).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
-  }
-  for (const second of [0, 7, 13]) {
-    const file = path.join(WORK, `still-${String(second).padStart(2, '0')}s.jpg`);
-    await stage.evaluate((value) => window.seek(value), second === 0 ? 0.6 : second);
-    await stage.screenshot({ path: file, type: 'jpeg', quality: 88 });
-    stills.push(file);
+    // AI 女優の間は字幕と商品の写真だけを透明の背景で撮り、あとで女優の映像に重ねる
+    const overlay = actressCut && t < ACTRESS_SECONDS;
+    await stage.screenshot(overlay
+      ? { path: path.join(framesDir, `a${String(index).padStart(4, '0')}.png`), type: 'png', omitBackground: true }
+      : { path: path.join(framesDir, `f${String(index).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
   }
 } finally { await browser.close(); }
-execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(WORK, 'frames', 'f%04d.jpg'), '-stream_loop', '-1', '-i', MUSIC,
-  '-filter_complex', `[0:v]format=yuv420p[vout];[1:a]atrim=0:${REEL_SECONDS},afade=t=in:d=0.3,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2,volume=0.7[aout]`,
-  '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
-  '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], { stdio: 'inherit' });
-rmSync(path.join(WORK, 'frames'), { recursive: true, force: true });
+const framesDir = path.join(WORK, 'frames');
+if (actressCut) {
+  // 女優の映像（720×1280 → 1080×1920）に字幕・写真を重ねる → 6.5 秒以降の画面につなぐ。声は女優、BGM は小さく
+  const split = Math.round(ACTRESS_SECONDS * 30);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', actressCut.file,
+    '-framerate', '30', '-start_number', '0', '-i', path.join(framesDir, 'a%04d.png'),
+    '-framerate', '30', '-start_number', String(split), '-i', path.join(framesDir, 'f%04d.jpg'),
+    '-stream_loop', '-1', '-i', MUSIC,
+    '-filter_complex', [
+      `[0:v]trim=0:${ACTRESS_SECONDS},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p[base]`,
+      '[base][1:v]overlay=0:0:shortest=1,format=yuv420p[a]',
+      '[2:v]format=yuv420p,setsar=1[b]',
+      '[a][b]concat=n=2:v=1:a=0,format=yuv420p[vout]',
+      `[0:a]atrim=0:${ACTRESS_SECONDS},asetpts=PTS-STARTPTS,afade=t=out:st=${ACTRESS_SECONDS - 0.4}:d=0.4,apad=whole_dur=${REEL_SECONDS}[voice]`,
+      `[3:a]atrim=0:${REEL_SECONDS},asetpts=PTS-STARTPTS,volume='if(lt(t,${ACTRESS_SECONDS}),0.15,0.7)':eval=frame,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2[bgm]`,
+      '[voice][bgm]amix=inputs=2:normalize=0:duration=longest[aout]'
+    ].join(';'),
+    '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
+    '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-movflags', '+faststart', out], { stdio: 'inherit' });
+} else {
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(framesDir, 'f%04d.jpg'), '-stream_loop', '-1', '-i', MUSIC,
+    '-filter_complex', `[0:v]format=yuv420p[vout];[1:a]atrim=0:${REEL_SECONDS},afade=t=in:d=0.3,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2,volume=0.7[aout]`,
+    '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
+    '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], { stdio: 'inherit' });
+}
+rmSync(framesDir, { recursive: true, force: true });
+// 確認用のスクショ（0・7・13 秒）は、できあがった動画から切り出す（女優の映像も入った見た目）
+for (const second of [0, 7, 13]) {
+  const file = path.join(WORK, `still-${String(second).padStart(2, '0')}s.jpg`);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(second === 0 ? 0.6 : second), '-i', out, '-frames:v', '1', '-q:v', '3', file]);
+  stills.push(file);
+}
 
 // ---------- 5. 自動検査 ----------
 const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_type,width,height', '-of', 'json', out]));
 const video = probe.streams.find((stream) => stream.codec_type === 'video');
 const audio = probe.streams.find((stream) => stream.codec_type === 'audio');
 const duration = Number(probe.format.duration);
-const caption = productReelCaptionV2(pick);
+const caption = actressCut ? `${productReelCaptionV2(pick)}\n※この動画はAI生成・AI加工映像です` : productReelCaptionV2(pick);
 const scenes = productReelScenes(pick);
 const sceneText = JSON.stringify(scenes);
 const checks = {
@@ -183,6 +225,7 @@ const checks = {
   no_cheapest_claim: !/最安/u.test(`${caption} ${sceneText}`),
   no_experience_or_effect_claim: !/使ってみた|効果があ|効いた|治る|生える|改善します|おすすめ/u.test(`${caption} ${sceneText}`),
   sns_claim_only_with_basis: !scenes.hook.kicker.includes('SNS') || Boolean(pick.seen_on),
+  ai_disclosure_when_actress: !actressCut || caption.includes('AI生成'),
   numbers_from_pick: scenes.prices.every((item) => item.price > 0) && caption.includes(Math.round(scenes.prices[0].price).toLocaleString('ja-JP'))
 };
 log('qa', { checks, duration, safety: safety.slice(0, 10) });
@@ -201,7 +244,9 @@ const stillNames = stills.map((file) => {
   copyFileSync(file, path.join(ASSETS_DIR, name));
   return name;
 });
-const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at: new Date().toISOString(), checks };
+const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at: new Date().toISOString(), checks,
+  actress: actressCut ? { job_id: actressCut.job_id, spoken_line: actressCut.spoken_line } : null,
+  publish_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(String(args.publish_at || '')) ? String(args.publish_at) : '' };
 writeJson(path.join(BUILT_DIR, `${date}.json`), meta);
 const review = reviewState({ queuedCount, required: Number(settings.first_reviews_required ?? 3), approvals, pickDate: date });
 appendFileSync(RECORD_FILE, `
@@ -209,6 +254,8 @@ appendFileSync(RECORD_FILE, `
 - 商品: ${pick.product_name}（${pick.record_key}${pick.yahoo_record_key ? ` / ${pick.yahoo_record_key}` : ''}）・選び方 ${pick.source}／${pick.type}
 - 価格: ${scenes.prices.map((item) => `${item.label} ${item.price.toLocaleString('ja-JP')}円`).join('、')}（${scenes.checked}）
 - 1 行目: ${caption.split('\n')[0]}
+- AI 女優: ${actressCut ? `あり（${actressCut.job_id}・セリフ「${actressCut.spoken_line}」）` : 'なし（0 円版）'}
+- 予定: ${meta.publish_at ? `${meta.publish_at}（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）` : '12:15 JST'}・Threads 15 分後・ストーリーズ 30 分後
 - 動画: ${mediaUrl}
 - スクショ（0・7・13 秒）: ${stillNames.map((name) => `![${name}](assets/${name})`).join(' ')}
 `);
