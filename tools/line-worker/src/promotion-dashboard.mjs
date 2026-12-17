@@ -880,6 +880,45 @@ async function tabPeriods(env, now) {
   return out;
 }
 
+// 2026-12-18 受信箱 2026-12-18-cowork-home-reel-shelf.md: トップの「Instagramで紹介中」の棚。
+// 見えた・押した（Instagram から来た人とそれ以外）と、棚から開いた商品ページ・購入先クリック（utm_medium=home_reel_shelf）。
+const REEL_SHELF_SQL = `SELECT event_type,CASE WHEN lower(source)='instagram' THEN 'instagram' ELSE 'other' END AS arrival,COUNT(*) AS total
+  FROM growth_events WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA'
+  AND (event_type IN ('home_reel_shelf_view','home_reel_shelf_click')
+    OR (medium='home_reel_shelf' AND event_type IN ('product_detail_view','marketplace_click')))
+  GROUP BY event_type,arrival`;
+export function reelShelfPeriod(rows = []) {
+  const out = { view_instagram: 0, view_other: 0, click_instagram: 0, click_other: 0, product_detail_view: 0, marketplace_click: 0 };
+  for (const row of rows) {
+    const total = safeCount(row.total);
+    const arrival = row.arrival === 'instagram' ? 'instagram' : 'other';
+    if (row.event_type === 'home_reel_shelf_view') out[`view_${arrival}`] += total;
+    else if (row.event_type === 'home_reel_shelf_click') out[`click_${arrival}`] += total;
+    else if (row.event_type === 'product_detail_view') out.product_detail_view += total;
+    else if (row.event_type === 'marketplace_click') out.marketplace_click += total;
+  }
+  out.views = out.view_instagram + out.view_other;
+  out.clicks = out.click_instagram + out.click_other;
+  out.click_rate = percentage(out.clicks, out.views);
+  out.click_rate_instagram = percentage(out.click_instagram, out.view_instagram);
+  out.click_rate_other = percentage(out.click_other, out.view_other);
+  return out;
+}
+async function reelShelfSummary(env, now) {
+  try {
+    const periods = {};
+    for (const days of [7, 30]) {
+      const end = new Date(now);
+      const start = shiftDays(end, -days);
+      const result = await env.PRODUCT_DB.prepare(REEL_SHELF_SQL).bind(iso(start), iso(end)).all();
+      periods[`${days}d`] = { days, start_at: iso(start), end_at: iso(end), ...reelShelfPeriod(result?.results || []) };
+    }
+    return { status: 'READY', periods };
+  } catch {
+    return { status: 'UNAVAILABLE', periods: {} };
+  }
+}
+
 async function optionalCount(env, sql) {
   try { return safeCount((await env.PRODUCT_DB.prepare(sql).first())?.total); } catch { return null; }
 }
@@ -932,14 +971,15 @@ async function tabSummaries(env, now) {
 }
 
 export async function promotionDashboardSummary(env, now = new Date()) {
-  const [businessKpis, social, tabs] = await Promise.all([
-    businessKpiSummary(env, now), socialPromotionSummary(env, now), tabSummaries(env, now)
+  const [businessKpis, social, tabs, reelShelf] = await Promise.all([
+    businessKpiSummary(env, now), socialPromotionSummary(env, now), tabSummaries(env, now), reelShelfSummary(env, now)
   ]);
   return {
     ok: true, generated_at: now.toISOString(),
     autopilot_enabled: env.SOCIAL_AUTOPILOT_ENABLED === 'true',
     business_kpis: businessKpis, social_warnings: social.warnings, channels: social.channels,
-    search_quality: tabs.search_quality, shop_seller: tabs.shop_seller, buy_funnel: tabs.buy_funnel
+    search_quality: tabs.search_quality, shop_seller: tabs.shop_seller, buy_funnel: tabs.buy_funnel,
+    home_reel_shelf: reelShelf
   };
 }
 

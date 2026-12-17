@@ -46,6 +46,9 @@ const EVENTS = new Set([
   // 2026-10-19 大隆さん OK（入口の改善案 3）: 例を押して始めた検索と、トップの値下がりから商品を開いた回数（中身は送らない）
   'search_example_clicked',
   'top_drop_clicked',
+  // 2026-12-18 トップの「Instagramで紹介中」の棚: 見えた・押した（content=home_reel_shelf.<日付>.<商品キー>）
+  'home_reel_shelf_view',
+  'home_reel_shelf_click',
   'search_attempted',
   'search_blocked',
   'search_started',
@@ -259,7 +262,9 @@ export function classifyGrowthTraffic(event = {}) {
   if (qaSignal) return 'QA';
   // 2026-09-04 Creator 別計測URL で着地した訪問は、UTM が無くても流入元あり。
   if (creatorSafeId(event.creator_id)) return 'ATTRIBUTED';
-  return source || medium || campaign || content ? 'ATTRIBUTED' : 'UNATTRIBUTED';
+  // 2026-12-18: 棚のイベントの content（home_reel_shelf.…）は置き場所の印で、流入元ではない
+  const contentSignal = content && !content.startsWith('home_reel_shelf');
+  return source || medium || campaign || contentSignal ? 'ATTRIBUTED' : 'UNATTRIBUTED';
 }
 
 export function normalizeGrowthEvent(input = {}) {

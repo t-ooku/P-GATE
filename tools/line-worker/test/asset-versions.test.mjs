@@ -12,14 +12,14 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 
 // index.html が参照している版。UI を変えたらここを上げる。
 const EXPECTED = Object.freeze({
-  'assets-v147/app.js': '211',
+  'assets-v147/app.js': '212',
   'photo-lens.mjs': '6',
   'assets-v126/ai-search-layout-fix.css': '135',
   'mywatch.css': '12',
   'tab-nav.css': '5',
   'tab-nav.mjs': '16',
   'site-i18n.js': '9',
-  'growth-analytics.mjs': '24',
+  'growth-analytics.mjs': '25',
   'ai-search-ui.mjs': '16',
   'search-suggest.mjs': '3',
   'buzz-home.mjs': '16',
@@ -36,7 +36,9 @@ const EXPECTED = Object.freeze({
   'unified-results-ui.mjs': '25',
   'instagram-look.css': '11',
   'top-drops.css': '5',
-  'top-drops.mjs': '3'
+  'top-drops.mjs': '3',
+  'reel-shelf.css': '1',
+  'reel-shelf.mjs': '1'
 });
 
 test('index.html のアセット版番号は pin したとおり', () => {

@@ -12,6 +12,8 @@
 
 const ORIGIN = 'https://hoshilu.app';
 const REEL_ROUTE = /^\/social\/reels\/((?:carousel|screens|product)\/[A-Za-z0-9][A-Za-z0-9_-]*(?:\/[A-Za-z0-9][A-Za-z0-9_-]*){0,3})\.mp4$/u;
+// 2026-12-18 トップの「Instagramで紹介中」の棚: 商品紹介リールの 0 秒の画（正方形の jpg）も同じ R2 から返す
+const REEL_COVER_ROUTE = /^\/social\/(reels\/product\/\d{8}-cover\.jpg)$/u;
 const SLIDE_URL = /^https:\/\/hoshilu\.app\/social\/(carousel|screens)\/((?:[A-Za-z0-9][A-Za-z0-9_-]*\/){1,4})(\d{1,2})\.jpg$/u;
 export const REEL_EXCLUDED_CAMPAIGNS = Object.freeze(['amazon_picks_instagram']);
 
@@ -138,10 +140,23 @@ export async function resolveStoryMedia(post, env = {}) {
   return DAILY_STORY.fallback_image;
 }
 
+async function reelCoverResponse(request, env, key) {
+  if (!['GET', 'HEAD'].includes(request.method)) return new Response('method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  if (!env.SOCIAL_MEDIA_BUCKET) return new Response('unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+  const object = await (request.method === 'HEAD' ? env.SOCIAL_MEDIA_BUCKET.head(key) : env.SOCIAL_MEDIA_BUCKET.get(key)).catch(() => null);
+  if (!object) return new Response('not found', { status: 404, headers: { 'cache-control': 'no-store' } });
+  const headers = new Headers({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' });
+  if (object.httpEtag) headers.set('etag', object.httpEtag);
+  if (Number.isSafeInteger(Number(object.size))) headers.set('content-length', String(object.size));
+  return new Response(request.method === 'HEAD' ? null : object.body, { headers });
+}
+
 // GET/HEAD /social/reels/<carousel|screens>/<…>.mp4: 自動で作った縦動画を R2 から返す（Instagram が取りに来る）。
 export async function handleSlideReelRoute(request, env = {}) {
   let url;
   try { url = new URL(request.url); } catch { return null; }
+  const cover = REEL_COVER_ROUTE.exec(url.pathname);
+  if (cover) return reelCoverResponse(request, env, cover[1]);
   const match = REEL_ROUTE.exec(url.pathname);
   if (!match) return null;
   if (!['GET', 'HEAD'].includes(request.method)) {

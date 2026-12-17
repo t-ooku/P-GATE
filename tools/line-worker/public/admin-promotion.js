@@ -16,6 +16,7 @@ const shopSellerGrid = document.querySelector('#shopSellerGrid');
 const shopStockGrid = document.querySelector('#shopStockGrid');
 const buyFunnelGrid = document.querySelector('#buyFunnelGrid');
 const priceRecordingGrid = document.querySelector('#priceRecordingGrid');
+const reelShelfGrid = document.querySelector('#reelShelfGrid');
 let businessKpis = null;
 let kpiPeriod = '7d';
 
@@ -390,8 +391,21 @@ function activateTab(name) {
 document.querySelectorAll('[data-kpi-tab]').forEach(button => button.addEventListener('click', () => activateTab(button.dataset.kpiTab)));
 try { const saved = localStorage.getItem(TAB_KEY); if (saved && document.querySelector(`[data-kpi-tab="${saved}"]`)) activateTab(saved); } catch {}
 
+// 2026-12-18 トップの「Instagramで紹介中」の棚
+function renderReelShelf() {
+  if (!reelShelfGrid) return;
+  const period = tabData.home_reel_shelf?.periods?.[kpiPeriod];
+  if (!period) { reelShelfGrid.replaceChildren(element('p', '棚のデータを取得できません。', 'empty-row')); return; }
+  reelShelfGrid.replaceChildren(
+    metric('棚が見えた', formatNumber(period.views), '', `${period.days}日｜Instagramから ${formatNumber(period.view_instagram)}・それ以外 ${formatNumber(period.view_other)}`),
+    metric('棚から商品を押した', formatNumber(period.clicks), period.clicks ? 'success' : '', `押した率 ${rate(period.click_rate)}（Instagramから ${rate(period.click_rate_instagram)}・それ以外 ${rate(period.click_rate_other)}）`),
+    metric('棚から開いた商品ページ', formatNumber(period.product_detail_view), '', 'utm_medium=home_reel_shelf'),
+    metric('棚経由の購入先クリック', formatNumber(period.marketplace_click), period.marketplace_click ? 'success' : '', 'utm_medium=home_reel_shelf')
+  );
+}
+
 function renderBusinessKpis() {
-  renderSearchQuality(); renderShopSeller(); renderBuyFunnel();
+  renderSearchQuality(); renderShopSeller(); renderBuyFunnel(); renderReelShelf();
   if (!businessKpis) return;
   if (businessKpis.status !== 'READY') {
     unavailable.hidden = false;
@@ -455,7 +469,7 @@ async function load() {
     if (!response.ok) throw new Error('PROMOTION_STATUS_FAILED');
     const payload = await response.json();
     businessKpis = payload.business_kpis;
-    tabData = { search_quality: payload.search_quality || null, shop_seller: payload.shop_seller || null, buy_funnel: payload.buy_funnel || null };
+    tabData = { search_quality: payload.search_quality || null, shop_seller: payload.shop_seller || null, buy_funnel: payload.buy_funnel || null, home_reel_shelf: payload.home_reel_shelf || null };
     renderBusinessKpis();
     grid.replaceChildren(...(payload.channels || []).map(renderChannel));
     const warning = payload.social_warnings?.length ? '・SNSデータの一部を取得できません' : '';

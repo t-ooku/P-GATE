@@ -1,0 +1,21 @@
+/* 2026-12-18 受信箱 2026-12-18-cowork-home-reel-shelf.md: 「Instagramで紹介中」の棚。
+   並べ方・カードの大きさは「今日の値下がり」（top-drops.css）の部品をそのまま使い、ここでは見た目の差分だけ。
+   外枠は同じ形で、枠線だけ淡いピンク→紫→オレンジのグラデーション（Instagram のロゴ画像は使わない）。 */
+.top-drops.reel-shelf{border:1.5px solid transparent;background:linear-gradient(135deg,#fff7fb,#f6f2ff) padding-box,linear-gradient(120deg,#ffb4d3,#b28bff 52%,#ffc58f) border-box}
+.reel-shelf .top-drops-head h2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* トップの h2 span には別の決まり（細字・背景なし）が当たるので、id で強く指定する */
+#reelShelf .reel-shelf-title-text{display:inline!important;font-weight:800!important;background:linear-gradient(100deg,#e5266f,#7357ff 60%,#f08a24)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important}
+#reelShelf .reel-shelf-pr{display:inline-block!important;font-weight:800!important;background:#fff!important;flex:none;padding:1px 6px;border:1px solid #c9c3dc;border-radius:6px;color:#6d6b80;font-size:10px;font-weight:800;line-height:1.4;-webkit-text-fill-color:#6d6b80}
+.reel-shelf-lead{margin:-6px 0 10px;color:#6d6b80;font-size:11px;font-weight:700;line-height:1.5}
+.reel-shelf .top-drop-card{border-color:#f0e1f3}
+.reel-shelf .top-drop-card:hover,.reel-shelf .top-drop-card:focus-visible{border-color:#b28bff}
+.reel-shelf-figure{overflow:hidden;background:#f4eefb}
+.reel-shelf-figure img.reel-shelf-cover{object-fit:cover}
+.reel-shelf-badge{background:linear-gradient(110deg,#7357ff,#e5266f);font-size:11px;letter-spacing:.02em}
+.reel-shelf-photo{position:absolute;right:6px;bottom:6px;width:34%!important;height:34%!important;object-fit:contain;border:2px solid #fff;border-radius:10px;background:#fff;box-shadow:0 4px 12px rgba(48,35,102,.25)}
+.reel-shelf-checked{color:#8a879a}
+.reel-shelf .top-drop-prices b{font-size:15px;font-weight:900}
+@media(max-width:520px){
+  .reel-shelf-badge{font-size:10px}
+  .reel-shelf .top-drop-prices b{font-size:13px}
+}

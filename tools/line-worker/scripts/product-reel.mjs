@@ -37,6 +37,8 @@ const WRANGLER = ['--yes', 'wrangler@4.121.0'];
 // BGM（大隆さん 12/17「明るい音楽もBGMで流した方が良い」）: 既存の明るいポップ（hoshilu-reel-9malls-pop-v1）を全編に。
 // 統括レビュー 12/17（1 本目）: BGM だけの区間が平均 -32.8 dB で聞こえなかった → 声も BGM も先に -14 LUFS にそろえ、
 // 女優が話す間の BGM は約 10 dB 下（0.32）、話し終わった後はそのまま（1.0）。最後 1.2 秒でフェードアウト。音割れは limiter で防ぐ
+// 棚のカードの画: 1080×1920 の 0 秒の画から、見出し〜顔〜商品名の 1080×1080 を切り出して 540px に
+const REEL_COVER_FILTER = 'crop=1080:1080:0:240,scale=540:540:flags=lanczos';
 const LOUDNORM = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100';
 const BGM_UNDER_VOICE = 0.32;
 const BGM_FULL = 1.0;
@@ -221,6 +223,9 @@ if (actressCut) {
     '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], { stdio: 'inherit' });
 }
 rmSync(framesDir, { recursive: true, force: true });
+// 2026-12-18 トップの「Instagramで紹介中」の棚のカード用: 0 秒の画（商品の写真が出る前の 0.15 秒）を正方形に切り出す
+const coverFile = path.join(WORK, 'cover.jpg');
+execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', '0.15', '-i', out, '-frames:v', '1', '-vf', REEL_COVER_FILTER, '-q:v', '3', coverFile]);
 // 確認用のスクショ（0・7・13 秒）は、できあがった動画から切り出す（女優の映像も入った見た目）
 for (const second of [0, 7, 13]) {
   const file = path.join(WORK, `still-${String(second).padStart(2, '0')}s.jpg`);
@@ -268,6 +273,7 @@ if (dryRun) finish({ ok: true, dry_run: true, file: out, caption, checks, stills
 // ---------- 6. R2・確認用のスクショ・記録 ----------
 const r2Key = `reels/product/${date.replaceAll('-', '')}.mp4`;
 run('npx', [...WRANGLER, 'r2', 'object', 'put', `hoshilu-social-media/${r2Key}`, '--file', out, '--content-type', 'video/mp4', '--remote']);
+run('npx', [...WRANGLER, 'r2', 'object', 'put', `hoshilu-social-media/${r2Key.replace(/\.mp4$/u, '-cover.jpg')}`, '--file', coverFile, '--content-type', 'image/jpeg', '--remote']);
 const mediaUrl = `${BASE}/social/${r2Key}`;
 const head = await fetch(mediaUrl, { method: 'HEAD' });
 if (!head.ok || !/video\/mp4/u.test(head.headers.get('content-type') || '')) finish({ ok: false, reason: `MEDIA_NOT_SERVED_${head.status}`, media_url: mediaUrl });

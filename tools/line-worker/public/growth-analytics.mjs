@@ -373,7 +373,18 @@ document.addEventListener('submit', event => {
 document.addEventListener('click', event => {
   if (event.target?.closest?.('#quickQueries button.chip')) send('search_example_clicked');
   else if (event.target?.closest?.('#topDrops a.top-drop-card')) send('top_drop_clicked');
+  else {
+    // 2026-12-18 「Instagramで紹介中」の棚: どのリールの商品を押したか（日付と商品キーだけ。検索文は送らない）
+    const card = event.target?.closest?.('#reelShelf a.reel-shelf-card');
+    if (card) send('home_reel_shelf_click', { content: reelShelfContent(card.dataset.reelDate, card.dataset.reelKey) });
+  }
 }, true);
+function reelShelfContent(date, key) {
+  const day = String(date || '').replaceAll('-', '').replace(/[^0-9]/gu, '').slice(0, 8);
+  return ['home_reel_shelf', day, String(key || '').replaceAll(':', '.').replace(/[^A-Za-z0-9_.-]/gu, '')].filter(Boolean).join('.').slice(0, 80);
+}
+// 棚が見えた（reel-shelf.mjs が 1 回だけ知らせる）。Instagram から来た人かどうかは source（instagram）で分かる
+window.addEventListener('hoshilu:reel-shelf-view', () => send('home_reel_shelf_view', { content: 'home_reel_shelf.view' }));
 
 // search_started is emitted only after the browser accepts a submit. Keep a
 // separate attempt signal so malformed optional URL input and any future
