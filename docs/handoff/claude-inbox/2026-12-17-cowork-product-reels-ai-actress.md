@@ -44,3 +44,14 @@ kpi: purchase_clicks
 - 0 円版の直し（統括レビュー）が合格した後、最初の月・水・金に AI 女優版を 1 本。スクショ 3 枚（0・7・13 秒）＋ 動画の R2 の場所を記録に貼り、統括の合格を待って公開。
 
 ## Claude 記録
+
+### 2026-12-17 19:00 JST Claude Code: 許可の分離（kill_switch を 0 に戻す前の準備）を入れた
+- **火・金 20:15 の楽しいリール**（`scripts/auto-runway-reel.mjs`、main の auto-runway-reel.yml）
+  - `tools/line-worker/ops/runway/auto/themes.json` の `fun_reels_enabled: false` で止める。kill_switch とは別の止め方。
+  - kill_switch を 0 に戻しても、定期実行は job を作らずに終わる（outcome `fun_reels_disabled`、費用 0）。
+  - 再開は `fun_reels_enabled` を true にした時だけ。手での `/approve`（job_id を固定した再実行）は今までどおり。
+- **商品紹介リールの AI 女優**: 許可は `tools/line-worker/ops/social/product-reel-settings.json` の `ai_actress` に置いた。
+  - enabled true、月・水・金、2026-12-18〜12-31、作るのは 9 本まで（6 本＋作り直し 3 本）。
+  - kill_switch=1 の間は作らず、0 円版で出す。
+- **AI 女優版の生成**: 次の PR で入れる。最初の 1 本は、0 円版の直しが合格した後の最初の月・水・金。
+- **統括へ**: この分離はすでに本線に入っています。確認できたら kill_switch を 0 に戻してください。Claude Code は kill_switch を触りません。

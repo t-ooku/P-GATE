@@ -1,0 +1,16 @@
+{
+  "note": "商品紹介リール（scripts/product-reel.mjs）の設定。2026-12-17 受信箱 2026-12-17-cowork-product-reels-ai-actress.md・video-spec。",
+  "first_reviews_required": 3,
+  "ai_actress": {
+    "enabled": true,
+    "note": "商品紹介リール専用の AI 女優（Runway）の許可。火・金の楽しいリール（themes.json fun_reels_enabled）とは別。kill_switch=1 の間は作らず 0 円版で出す。",
+    "weekdays": [
+      "mon",
+      "wed",
+      "fri"
+    ],
+    "trial_from": "2026-12-18",
+    "trial_to": "2026-12-31",
+    "max_jobs": 9
+  }
+}

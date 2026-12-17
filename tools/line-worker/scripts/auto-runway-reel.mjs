@@ -103,6 +103,16 @@ report.slot = { ...slot, publish_at: slot.publish_at.toISOString(), theme: theme
 const RUNWAY_POLICY_SQL = 'SELECT enabled,kill_switch FROM runway_budget_policy WHERE policy_id=1;';
 // 2026-12-12 大隆さん決定: AI 女優のリールを止めている間（kill_switch=1）は、定期実行で job を作らず正常終了する。
 // 既に BUDGET_BLOCKED の job がある枠でも触らない（毎回「不合格・要確認」の Issue を作らない）。20:15 は 19:30 の代替リール。
+// 2026-12-17 大隆さん・統括: kill_switch とは別に、火・金の楽しいリールだけを止める設定（themes.json fun_reels_enabled）。
+// kill_switch を 0 に戻しても（商品紹介リールの AI 女優のため）、この定期実行は job を作らない。
+if (!fixedJobId && themes.fun_reels_enabled !== true) {
+  report.outcome = { ok: true, paused: true, note: 'fun_reels_disabled',
+    reason: 'fun_reels_disabled: ops/runway/auto/themes.json の fun_reels_enabled が true ではない。Runway の job は作っていない（費用 0）。20:15 は 19:30 の代替リール（0 円）が入る' };
+  report.finished_at = new Date().toISOString();
+  writeFileSync(path.join(WORK, 'report.json'), JSON.stringify(report, null, 2));
+  console.log(`[auto-reel] OUTCOME ${JSON.stringify(report.outcome)}`);
+  process.exit(0);
+}
 if (!fixedJobId && runwayGenerationPaused(d1(RUNWAY_POLICY_SQL))) {
   report.outcome = { ok: true, paused: true, note: 'runway_paused',
     reason: 'runway_paused: runway_budget_policy.kill_switch=1。Runway の job は作っていない（費用 0）。20:15 は 19:30 の代替リール（0 円）が入る' };

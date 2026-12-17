@@ -86,14 +86,22 @@ export function productReelLink(pick) {
   return url.toString();
 }
 
-export function productReelInsertSql({ pick, mediaUrl, scheduledAt, caption, now = new Date() }) {
+// slotDate: 出す日（JST）。統括の確認待ちで作った日より後に出すことがある。作った日（＝価格を確かめた商品の選び）は creative_asset_id に残す
+export function productReelInsertSql({ pick, mediaUrl, scheduledAt, caption, now = new Date(), slotDate = pick.date }) {
   const at = now.toISOString();
   return `INSERT OR IGNORE INTO social_post_queue
 (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
-VALUES (${sqlText(productReelPostId(pick.date))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
+VALUES (${sqlText(productReelPostId(slotDate))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
  ${sqlText(caption)},${sqlText(productReelLink(pick))},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
- ${sqlText(at)},${sqlText(at)},'','','REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(pick.date)},0,'','');`;
+ ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,'','');`;
+}
+
+// 最初の N 本は統括の合格（approvals に {date, ok:true}）があるものだけ予約する（video-spec「最初の 3 本」）
+export function reviewState({ queuedCount = 0, required = 3, approvals = [], pickDate = '' } = {}) {
+  if (Number(queuedCount) >= Number(required)) return { ok: true, note: 'review_not_required' };
+  const approved = (Array.isArray(approvals) ? approvals : []).some((item) => String(item?.date) === String(pickDate) && item?.ok === true);
+  return approved ? { ok: true, note: 'approved' } : { ok: false, note: `awaiting_review_${Number(queuedCount) + 1}_of_${required}` };
 }
 
 export function picksSyncSql(picks, now = new Date()) {
@@ -129,20 +137,26 @@ export function productReelScenes(pick) {
   const drop = pick.type === 'price_drop' && Number(pick.max_price) > Number(pick.price) ? Number(pick.max_price) - Number(pick.price) : 0;
   const checked = `${md(pick.checked_on || pick.date)} 確認・送料別`;
   const features = (Array.isArray(pick.features) ? pick.features : []).slice(0, 2);
+  const gap = two ? (pick.gap || (offers[offers.length - 1].price - offers[0].price)) : 0;
+  const cheapest = [...offers].sort((a, b) => a.price - b.price)[0];
   return {
     hook: {
-      kicker: pick.source === 'owner_pick' ? 'SNSで話題の' : drop ? '値下がり速報' : 'いま売れている',
+      // 統括レビュー 12/17: 最初の 1 秒にいちばん強い「値段の差」。問いかけはその下に小さく。
+      headline: two ? `同じ商品で ${priceYen(gap)}差` : drop ? `2週間で ${priceYen(drop)} 下がった` : `${cheapest.label}で ${priceYen(cheapest.price)}`,
+      // 「SNSで話題の」は根拠（大隆さんが SNS で見た = seen_on）がある指名の時だけ。値下がりは事実の言葉
+      kicker: pick.seen_on ? 'SNSで話題の' : drop ? '値下がり中の' : '',
       title: label,
       question: two ? ['楽天とYahoo!、', 'どっちが安い？'] : drop ? ['いくら下がった？'] : ['どこで、', 'いくらで買える？']
     },
     features: features.length ? features : [shortProductName(pick.product_name, 22)],
     featureNote: features.length ? '販売ページの記載より' : '',
     prices: offers.map((offer) => ({ label: offer.label, price: Math.round(Number(offer.price) || 0) })),
-    verdict: two ? `${priceYen(pick.gap || (offers[offers.length - 1].price - offers[0].price))}の差`
-      : drop ? `2週間で ${priceYen(drop)} 下がった` : 'HOSHILUで毎日記録',
+    verdict: two ? `${priceYen(gap)}の差` : drop ? `2週間で ${priceYen(drop)} 下がった` : 'HOSHILUで毎日記録',
     checked,
     proofLabel: 'HOSHILUの価格の記録',
-    cta: ['今の値段は', 'プロフのリンクから']
+    cta: ['今の値段は', 'プロフのリンクから'],
+    // 統括レビュー 12/17: 最後まで「どの商品の話か」分かるように、写真と「楽天市場 796円〜」を残す
+    ctaPrice: `${cheapest.label} ${priceYen(cheapest.price)}〜`
   };
 }
 
@@ -179,7 +193,8 @@ export function productReelHtml({ pick, photo, proof }) {
 *{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#140f2e;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff}
 .scene{position:absolute;inset:0;opacity:0}
 .bg{position:absolute;inset:-60px;background:center/cover no-repeat;filter:blur(40px) brightness(.55) saturate(1.2)}
-.photo{position:absolute;left:50%;width:820px;height:820px;margin-left:-410px;border-radius:44px;background:#fff center/contain no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.photo{position:absolute;left:50%;width:940px;height:940px;margin-left:-470px;background:center/contain no-repeat}
+.headline{font-size:90px;color:#ffd84d}
 .txt{position:absolute;left:60px;right:60px;text-align:center;font-weight:900;line-height:1.25;text-shadow:0 4px 18px rgba(0,0,0,.5)}
 .kicker{font-size:52px;color:#ffd84d}.title{font-size:104px}.q{font-size:64px;line-height:1.3;background:#ff4f8b;border-radius:28px;padding:20px 34px;display:inline-block}
 .chip{display:block;margin:0 auto 34px;width:fit-content;max-width:940px;font-size:76px;font-weight:900;background:#fff;color:#2a1a7a;border-radius:32px;padding:26px 40px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
@@ -192,10 +207,10 @@ export function productReelHtml({ pick, photo, proof }) {
 .pill{display:inline-block;margin-top:40px;font-size:84px;font-weight:900;background:#fff;color:#4a2fd0;border-radius:999px;padding:24px 60px}
 </style></head><body>
 <div class="pr" data-safe>PR</div>
-<section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:520px;background-image:url('${photo}')"></div>
- <div class="txt" style="top:280px" data-safe><div class="kicker">${htmlEscape(s.hook.kicker)}</div><div class="title">${htmlEscape(s.hook.title)}</div></div>
- <div class="txt" style="top:1420px" data-safe><span class="q">${s.hook.question.map(htmlEscape).join('<br>')}</span></div></section>
-<section class="scene" id="s2"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p2" style="top:330px;width:560px;height:560px;margin-left:-280px;background-image:url('${photo}')"></div>
+<section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:560px;width:900px;height:900px;margin-left:-450px;background-image:url('${photo}')"></div>
+ <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><span class="q" style="font-size:44px;padding:10px 28px;margin-top:8px">${s.hook.question.map(htmlEscape).join('')}</span></div>
+ <div class="txt" style="top:1490px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:84px">${htmlEscape(s.hook.title)}</div></div></section>
+<section class="scene" id="s2"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p2" style="top:290px;width:640px;height:640px;margin-left:-320px;background-image:url('${photo}')"></div>
  <div class="txt" style="top:960px" data-safe>${s.features.map((feature, index) => `<span class="chip" id="f${index}">${htmlEscape(feature)}</span>`).join('')}${s.featureNote ? `<div class="note">${htmlEscape(s.featureNote)}</div>` : ''}</div></section>
 <section class="scene" id="s3" style="background:linear-gradient(170deg,#2a1a7a,#140f2e)">
  <div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.hook.title)}</div><div class="note" style="margin-top:12px">${htmlEscape(s.checked)}</div></div>
@@ -203,8 +218,9 @@ export function productReelHtml({ pick, photo, proof }) {
  <div class="txt" style="top:1300px" data-safe><span class="verdict" id="v">${htmlEscape(s.verdict)}</span></div></section>
 <section class="scene" id="s4" style="background:#140f2e"><div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.proofLabel)}</div></div>
  <div class="proof" style="top:430px;height:1180px;background-image:url('${proof}')"></div></section>
-<section class="scene" id="s5" style="background:linear-gradient(160deg,#6d4aff,#2a1a7a)"><div class="txt" style="top:640px" data-safe><div class="title" style="font-size:96px">${s.cta.map(htmlEscape).join('<br>')}</div><span class="pill">hoshilu.app</span>
- <div class="note" style="margin-top:60px">価格は変わることがあります</div></div></section>
+<section class="scene" id="s5" style="background:linear-gradient(160deg,#6d4aff,#2a1a7a)"><div class="photo" style="top:300px;width:420px;height:420px;margin-left:-210px;background-image:url('${photo}')"></div>
+ <div class="txt" style="top:750px" data-safe><div class="kicker" style="font-size:56px">${htmlEscape(s.ctaPrice)}</div><div class="title" style="font-size:88px;margin-top:24px">${s.cta.map(htmlEscape).join('<br>')}</div><span class="pill">hoshilu.app</span>
+ <div class="note" style="margin-top:40px">価格は変わることがあります</div></div></section>
 <script>
 const D=${data};
 const ease=(x)=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
@@ -213,7 +229,7 @@ const yen=(n)=>Math.round(n).toLocaleString('ja-JP')+'円';
 window.seek=(t)=>{
   const sc=[['s1',0,2.2],['s2',2.2,6],['s3',6,9.6],['s4',9.6,11.2],['s5',11.2,${REEL_SECONDS}.5]];
   for(const [id,a,b] of sc){document.getElementById(id).style.opacity=fade(t,a-(a?0.25:1),b+.25);}
-  const z=1+0.08*ease(t/2.2), r=Math.sin(t*3)*1.2;
+  const z=1+0.06*ease(t/2.2), r=Math.sin(t*3)*0.8;
   document.getElementById('p1').style.transform='scale('+z+') rotate('+r+'deg)';
   document.getElementById('p2').style.transform='scale('+(1+0.04*ease((t-2.2)/3.8))+')';
   [0,1].forEach((i)=>{const c=document.getElementById('f'+i);if(c){const k=ease((t-2.5-i*1.3)/.35);c.style.opacity=k;c.style.transform='translateY('+(40*(1-k))+'px) scale('+(0.9+0.1*k)+')';}});
@@ -248,13 +264,13 @@ export function productReelThreadsCaption(pick) {
   return [first, `PR｜${scenes.prices.map((item) => `${item.label} ${priceYen(item.price)}`).join('／')}（${scenes.checked}）`, '今の値段と価格の記録はこちら', THREADS_DISCLOSURE]
     .join('\n').replace(/最安値?/gu, '');
 }
-export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date() }) {
+export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date }) {
   const at = now.toISOString();
   const link = productReelThreadsLink(pick);
   return `INSERT OR IGNORE INTO social_post_queue
 (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
-VALUES (${sqlText(productReelThreadsPostId(pick.date))},'THREADS',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
+VALUES (${sqlText(productReelThreadsPostId(slotDate))},'THREADS',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
  ${sqlText(productReelThreadsCaption(pick))},${sqlText(link)},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
- ${sqlText(at)},${sqlText(at)},'','','VIDEO',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(pick.date)},0,${sqlText(productReelPostId(pick.date))},'');`;
+ ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'VIDEO',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate))},'');`;
 }
