@@ -49,7 +49,9 @@ const finish = (outcome) => { report.outcome = outcome; writeFileSync(path.join(
 
 const run = (cmd, cmdArgs) => execFileSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const d1Rows = (out) => JSON.parse(out)[0]?.results || [];
-const d1 = (sql) => (offline ? [] : d1Rows(run('npx', [...WRANGLER, 'd1', 'execute', 'PRODUCT_DB', '--remote', '--json', '--command', sql])));
+// 本番 D1 の読み書きは、一時的な失敗（12/17 Runway の待ち中に 1 回）で止めないよう 3 回までやり直す
+const retry = (fn) => { let last; for (let attempt = 1; attempt <= 3; attempt += 1) { try { return fn(); } catch (error) { last = error; spawnSync('sleep', [String(attempt * 5)]); } } throw last; };
+const d1 = (sql) => (offline ? [] : retry(() => d1Rows(run('npx', [...WRANGLER, 'd1', 'execute', 'PRODUCT_DB', '--remote', '--json', '--command', sql]))));
 const d1File = (sql, name) => { const file = path.join(WORK, name); writeFileSync(file, sql); return offline ? '' : run('npx', [...WRANGLER, 'd1', 'execute', 'PRODUCT_DB', '--remote', '--json', '--file', file, '--yes']); };
 const readJson = (file, fallback) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; } };
 const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
