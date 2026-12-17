@@ -172,3 +172,20 @@ test('商品紹介リール（中身）: 15 秒の場面・1 行目に結論の 
   assert.equal(drop.hook.kicker, '値下がり速報');
   assert.equal(drop.verdict, '2週間で 2,200円 下がった');
 });
+
+test('商品紹介リール: 値下がりで選んだ後に指名が足されたら、指名で選び直す（指名が優先）', async () => {
+  const db = fakeDb();
+  const now = new Date('2026-12-17T10:00:00Z');
+  const env = { PRODUCT_DB: db, RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k' };
+  const drop = { record_key: 'RAKUTEN:s:1', product_name: '加湿器', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP' };
+  const current = async () => ({ status: 'OK', candidates: [{ offers: [{ price: 8800, marketplace: 'RAKUTEN_JP' }] }] });
+  const first = await resolveProductReelPick(env, { now, forDate: '2026-12-18', drops: async () => [drop], current });
+  assert.equal(first.source, 'price_drop');
+  db.rows.set('HOSHILU|product_picks|PICKS', { payload_json: JSON.stringify([{ query: '生え際 ペン', by: 'owner' }]), expires_at: '2099-12-31T00:00:00Z' });
+  const fetcher = async () => Response.json({ Items: [{ itemName: '生え際 ペン', itemCode: 'shop:pen1', itemPrice: 1980, itemUrl: 'https://item.rakuten.co.jp/shop/pen1/', mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/p.jpg'], availability: 1 }] });
+  const second = await resolveProductReelPick(env, { now, forDate: '2026-12-18', fetcher, record: async () => {}, drops: async () => [drop], current });
+  assert.equal(second.source, 'owner_pick');
+  assert.equal(second.record_key, 'RAKUTEN:shop:pen1');
+  const third = await resolveProductReelPick(env, { now, forDate: '2026-12-18', fetcher: async () => { throw new Error('no call'); }, drops: async () => [], current });
+  assert.equal(third.record_key, 'RAKUTEN:shop:pen1', '指名で選んだ後は選び直さない');
+});
