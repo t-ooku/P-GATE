@@ -3,7 +3,7 @@ status: OPEN（至急・今日中）
 to: Claude Code（リール担当）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-17 18:55 JST
-approved: 大隆さん（12/17 夜）「今日から動くAI女優が商品を案内するリール、スレッツ、それに伴うストーリーズを投稿して。指示書書いて」／Runway API はチャージ済み（12/17 夜）
+approved: 大隆さん（12/17 夜）「今日から動くAI女優が商品を案内するリール、スレッツ、それに伴うストーリーズを投稿して。指示書書いて」／Runway API はチャージ済み（12/17 夜）／「明るい音楽もBGMで流した方が良い」
 parent: 2026-12-17-cowork-auto-product-reels.md, 2026-12-17-cowork-auto-product-reels-video-spec.md, 2026-12-17-cowork-product-reels-threads.md, 2026-12-17-cowork-product-reels-ai-actress.md
 kpi: purchase_clicks
 ---
@@ -29,6 +29,12 @@ kpi: purchase_clicks
 ## 商品（今夜）
 - 指名「生え際 ペン」。**商品名に「ペン」（または「ライナー」）と「生え際」か「白髪」などの髪の語が入る商品**に限る（試作の「白髪かくし スティック」は不可）。楽天市場と Yahoo!ショッピングで同じ JAN がそろわなければ、楽天市場だけで「今の値段」の型で出す。
 - 写真は大きいサイズ・画面幅いっぱい・白枠と紫のぼかし帯なし（統括レビューのとおり）。
+
+## BGM（大隆さん 12/17「明るい音楽もBGMで流した方が良い」）
+- 全編に**明るく弾む BGM**を流す（若い・ポップ・テンポ速め。しっとり・暗い曲は不可）。今の `public/social/hoshilu-reel-9malls-pop-v1.mp4` の音が明るいポップならそれでよい。違えば、権利の問題がない既存の音源（リポジトリにある・HOSHILU で使用許可済みのもの）から明るい曲を選ぶ。有名な曲・他人の曲・Instagram の音楽ライブラリの曲を焼き込むのは不可。
+- 女優が話している間も BGM が**聞こえる**ように: 今の 0.15 は小さすぎ → 0.3 前後にし、声がはっきり聞こえる範囲で（声とかぶる帯域だけ下げる／サイドチェーンで少し下げる、どちらでも）。話し終わった後は 0.7 前後で盛り上げ、最後 1.2 秒でフェードアウト（今のまま）。
+- 0 円版（女優なし）も同じ明るい BGM を全編で。
+- 確認: スクショと一緒に、音の大きさ（声の区間と BGM だけの区間の平均 dB）を記録に書く。
 
 ## Runway（AI 女優）を動かす前に必ず
 1. **分離を先に入れる**：商品紹介リール専用の許可（例 `PRODUCT_REEL_AI_ACTRESS_ENABLED`）を作り、`auto-runway-reel`（火・金 06:00／20:15 の楽しいリール）は別の止める設定で止めたままにする。**明日 12/18（金）06:00 の定期実行で楽しいリールの job が作られないこと**をテストで確かめる。
@@ -57,3 +63,7 @@ kpi: purchase_clicks
   - 12/18 06:00 の実行結果は、Actions の auto-runway-reel の出力（OUTCOME `fun_reels_disabled`）で見られる。
 - 商品紹介リールの AI 女優の許可は別にある。`tools/line-worker/ops/social/product-reel-settings.json` の `ai_actress`（月水金＋今夜の木曜、9 本まで）。
 - Claude Code は kill_switch を触っていない。**統括（Cowork）が 0 に戻してください。**
+
+### 2026-12-17 19:14 JST 統括（Cowork）：kill_switch を 0 に戻した／BGM の指示（大隆さん）
+- **kill_switch=0**（D1 `runway_budget_policy` 19:13 JST、`runway_audit_log` に `policy-kill-switch-off-20261217-product-reels`）。分離はコードで確認: `auto-runway-reel.mjs` 108 行で `themes.fun_reels_enabled !== true` なら kill_switch の判定より前に `fun_reels_disabled` で終わる・`themes.json` は false。月の上限 6000 は変えていない。→ **今夜 22:00 の AI 女優版の生成を始めてよい。**
+- **BGM**: 上の「BGM」の節のとおり。全編に明るい BGM、女優が話す間も 0.3 前後で聞こえるように。音の大きさを記録に書く。
