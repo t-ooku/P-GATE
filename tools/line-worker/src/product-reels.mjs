@@ -231,3 +231,32 @@ export async function handleProductReelPickRoute(request, env, deps = {}) {
   const pick = await resolveProductReelPick(env, { ...deps, forDate: url.searchParams.get('for') || '' }).catch(() => ({ source: 'none', reason: 'RESOLVE_FAILED' }));
   return Response.json({ ok: pick?.source !== 'none', pick }, { headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
+
+// 2026-12-17 受信箱 2026-12-17-cowork-product-reels-threads.md: Threads のリンクは検索ページではなく商品ページへ直行。
+// Threads はリンクに日本語・% があると「invalid link attachment」で落ちる（12/5 の事故）ので、ASCII だけの /p/<id> にする。
+// id は商品キー（RAKUTEN:店:商品 など）の base64url。開くと /product?key=… へ 302（utm と ?qa=1 は引き継ぐ）。
+const PRODUCT_KEY_PATTERN = /^(?:RAKUTEN|YAHOO|JAN):[A-Za-z0-9_.:-]{1,150}$/u;
+export function productShortId(recordKey) {
+  const key = String(recordKey || '');
+  if (!PRODUCT_KEY_PATTERN.test(key)) return '';
+  return btoa(key).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '');
+}
+export function productKeyFromShortId(id) {
+  const value = String(id || '');
+  if (!/^[A-Za-z0-9_-]{4,220}$/u.test(value)) return '';
+  try {
+    const key = atob(value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4));
+    return PRODUCT_KEY_PATTERN.test(key) ? key : '';
+  } catch { return ''; }
+}
+export function productShortRedirect(requestUrl) {
+  const url = new URL(requestUrl);
+  const key = productKeyFromShortId(url.pathname.slice('/p/'.length).replace(/\/+$/u, ''));
+  const target = new URL(key ? '/product' : '/', url.origin);
+  if (key) target.searchParams.set('key', key);
+  for (const [name, value] of url.searchParams) {
+    if (/^utm_(?:source|medium|campaign|content)$/u.test(name)) target.searchParams.set(name, value.slice(0, 120));
+  }
+  if (url.searchParams.get('qa') === '1') target.searchParams.set('qa', '1');
+  return Response.redirect(target.toString(), 302);
+}

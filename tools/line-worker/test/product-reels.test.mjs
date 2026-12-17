@@ -189,3 +189,42 @@ test('商品紹介リール: 値下がりで選んだ後に指名が足された
   const third = await resolveProductReelPick(env, { now, forDate: '2026-12-18', fetcher: async () => { throw new Error('no call'); }, drops: async () => [], current });
   assert.equal(third.record_key, 'RAKUTEN:shop:pen1', '指名で選んだ後は選び直さない');
 });
+
+// 2026-12-17 受信箱 2026-12-17-cowork-product-reels-threads.md
+import { productKeyFromShortId, productShortId, productShortRedirect } from '../src/product-reels.mjs';
+import { productReelThreadsCaption, productReelThreadsInsertSql, productReelThreadsLink, THREADS_DISCLOSURE } from '../scripts/product-reel-lib.mjs';
+
+test('Threads: 商品ページへ直行する ASCII だけの /p/<id>（日本語・% を入れない）。開くと /product?key=… へ 302', () => {
+  const key = 'RAKUTEN:at-life:12337186';
+  const id = productShortId(key);
+  assert.match(id, /^[A-Za-z0-9_-]+$/);
+  assert.equal(productKeyFromShortId(id), key);
+  assert.equal(productShortId('RAKUTEN:<script>'), '');
+  assert.equal(productKeyFromShortId('%E3%81%82'), '');
+  const response = productShortRedirect(`https://hoshilu.app/p/${id}?utm_source=threads&utm_medium=social&utm_campaign=hoshilu-product-reel&utm_content=20261218&qa=1&x=1`);
+  assert.equal(response.status, 302);
+  const to = new URL(response.headers.get('location'));
+  assert.equal(to.pathname, '/product');
+  assert.equal(to.searchParams.get('key'), key);
+  assert.equal(to.searchParams.get('utm_source'), 'threads');
+  assert.equal(to.searchParams.get('qa'), '1');
+  assert.equal(to.searchParams.get('x'), null);
+  assert.equal(new URL(productShortRedirect('https://hoshilu.app/p/!!').headers.get('location')).pathname, '/', '知らない id はトップへ');
+  assert.match(readFileSync(new URL('../src/index.mjs', import.meta.url), 'utf8'), /url\.pathname\.startsWith\('\/p\/'\)\) return productShortRedirect\(request\.url\)/);
+});
+
+test('Threads: 同じ動画を 15 分後に。1 行目に結論、PR、確認日・送料別、文末にアフィリエイトの一文。リンクは ASCII だけ', () => {
+  const pick = { date: '2026-12-18', checked_on: '2026-12-17', source: 'owner_pick', type: 'price_gap', query: '生え際 ペン', label: '生え際ペン', product_name: 'x', offers: [{ label: '楽天市場', price: 796 }, { label: 'Yahoo!ショッピング', price: 1050 }], gap: 254, price: 796, record_key: 'RAKUTEN:at-life:12337186', product_path: '/product?key=RAKUTEN%3Aat-life%3A12337186' };
+  const caption = productReelThreadsCaption(pick);
+  assert.equal(caption.split('\n')[0], '楽天市場とYahoo!ショッピングで254円差｜生え際ペン');
+  assert.match(caption, /PR｜楽天市場 796円／Yahoo!ショッピング 1,050円（12\/17 確認・送料別）/);
+  assert.ok(caption.endsWith(THREADS_DISCLOSURE));
+  assert.doesNotMatch(caption, /最安/);
+  const link = productReelThreadsLink(pick);
+  assert.match(link, /^https:\/\/hoshilu\.app\/p\/[A-Za-z0-9_-]+\?utm_source=threads&utm_medium=social&utm_campaign=hoshilu-product-reel&utm_content=20261218$/);
+  assert.ok([caption, link].join('\n').length <= 500);
+  const sql = productReelThreadsInsertSql({ pick, mediaUrl: 'https://hoshilu.app/social/reels/product/20261218.mp4', scheduledAt: new Date('2026-12-18T03:30:00Z'), now: new Date('2026-12-17T10:00:00Z') });
+  assert.match(sql, /'hoshilu-product-reel-threads-20261218','THREADS','hoshilu-product-reel'/);
+  assert.match(sql, /'2026-12-18T03:30:00.000Z','APPROVED',1/);
+  assert.match(sql, /'VIDEO','auto_product_reel:owner_pick','2026-12-18',0,'hoshilu-product-reel-instagram-20261218'/);
+});
