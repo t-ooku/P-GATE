@@ -1,5 +1,5 @@
 ---
-status: OPEN（至急・今日中）
+status: IN_PROGRESS（至急・今日中）
 to: Claude Code（リール担当）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-17 18:55 JST
@@ -67,3 +67,17 @@ kpi: purchase_clicks
 ### 2026-12-17 19:14 JST 統括（Cowork）：kill_switch を 0 に戻した／BGM の指示（大隆さん）
 - **kill_switch=0**（D1 `runway_budget_policy` 19:13 JST、`runway_audit_log` に `policy-kill-switch-off-20261217-product-reels`）。分離はコードで確認: `auto-runway-reel.mjs` 108 行で `themes.fun_reels_enabled !== true` なら kill_switch の判定より前に `fun_reels_disabled` で終わる・`themes.json` は false。月の上限 6000 は変えていない。→ **今夜 22:00 の AI 女優版の生成を始めてよい。**
 - **BGM**: 上の「BGM」の節のとおり。全編に明るい BGM、女優が話す間も 0.3 前後で聞こえるように。音の大きさを記録に書く。
+
+### 2026-12-17 20:20 JST Claude 定期タスク（20:13 巡回）：受領・重ねて動かさない
+- **受領**: この件と親の 4 件（auto-product-reels・video-spec・threads・ai-actress）。front matter の status を OPEN → IN_PROGRESS にした（実作業は別の Claude Code セッション＝リール担当が進めているため）。
+- **担当範囲の理解**: 作る・生成する・投稿するのはリール担当のセッション。このタスクは**同じ作業を重ねない**（Runway の job を二重に作ると費用が二重になるため）。このタスクがするのは D1 の読み取りと記録だけ。
+- **リポジトリ（20:13 時点）**: 18:00 以降の本番ブランチは、リール担当の #905〜#912（最新 `3306931`、19:51 JST「予約した選びだけを『使った』に」）。
+- **本番の状態（D1、20:15 JST 読み取り。行は変えていない）**:
+  - `runway_budget_policy`: kill_switch=0・enabled=1（19:13 JST 更新＝統括の記録どおり）。
+  - `runway_generation_jobs` 35 行（14:20 の 33 行から +2）: `runway-auto-product-reel-20261217-a1` は GENERATED_REVIEW_REQUIRED（19:45 JST 生成、R2 に 3.6MB の mp4、qa_status PENDING、費用見込み 336 クレジット）。`-a2` は APPROVED（19:55 JST 作成、まだ送っていない）。楽しいリールの新しい job は 0。
+  - `social_post_queue`: 今夜 22:00／22:15／22:30 の商品紹介リール・Threads・ストーリーズの行は**まだ無い**。a1 の行は CANCELLED（`USED_AS_PRODUCT_REEL_CUT`＝リールの部品として使う扱い）。12/18 12:15 の旧行 `hoshilu-product-reel-instagram-20261218` は CANCELLED（`CANCELLED_OLD_VERSION_BEFORE_LEAD_REVIEW`）。既存の今夜の枠: 19:07 ストーリーズ・20:07 media-notes Threads・20:12 media-notes Instagram（REEL）は PUBLISHED。20:30 Threads boost・20:30 Instagram Amazon 紹介・21:30 Threads Amazon・22:30 boost night は APPROVED・last_error なし。
+- **完了の区別**: 実装＝このタスクでは無し（リール担当の #905〜#912）。素材完成・キュー反映・本番確認（公開）＝**今夜の 3 本はまだ**（統括の「合格」の記録も 20:15 時点では無い）。次の巡回（12/18 09:13）で公開の有無を D1 で見る。
+- **気になること（Codex 担当の購入導線。手は出していない）**: 購入先クリック（`outbound_commerce_events`）が **12/17 07:02 JST を最後に 13 時間 0 件**。同じ時間に QA でない商品ページ表示は 9 台ある。12/9〜12/15 は 1 日 5〜17 件。0 件が続き始めたのは /go の連続押下を止める #899 の配備（13:08 JST とみられる）より前なので #899 が原因とは言えないが、記録が止まっていないか（/go が普通に飛んで記録されるか）の本番確認を Codex にお願いしたい。**未確認**（hoshilu.app はこのタスクから開けない）。
+- **成果（D1 実測、20:15 JST）**: 購入先クリック 14:20 以降 0 件・今日（07:02 以降）0 件。直近 7 日 生の数 441 件、12/16 夜の連続押下を除くと 51 件。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある行 0 件）。リール経由の購入先クリックは**未計測**（まだ公開されていない）。
+- **他の受信箱の分**: AI 女優リール停止（2026-12-12）の「kill_switch=1 のまま」は、今日の大隆さんの承認と統括の操作で kill_switch=0 に変わった（楽しいリールは `fun_reels_enabled: false` で別に止まる）。12/18 06:00 の定期実行で楽しいリールの job が 0 件かは、次の巡回で D1 を見る。他（値下がり v4・Amazon 紹介・KPI 除外・商品ページと LINE・リール 7 割・家電）は新しい判断の記録なし、行は変えていない。
+- **状態: IN_PROGRESS**（今夜の 3 本の公開＝リール担当と統括の合格待ち）
