@@ -281,6 +281,10 @@ test('許可の分離: 火・金の楽しいリールは fun_reels_enabled が t
   assert.equal(settings.first_reviews_required, 3);
   assert.deepEqual(settings.ai_actress.weekdays, ['mon', 'wed', 'fri']);
   assert.equal(settings.ai_actress.max_jobs, 9);
+  // BGM（大隆さん 12/17）: 女優が話す間も 0.3、その後 0.7
+  const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(reelScript, /const BGM_UNDER_VOICE = 0\.3;/);
+  assert.match(reelScript, /const BGM_FULL = 0\.7;/);
 });
 
 // 2026-12-17 受信箱 …-product-reels-ai-actress.md・…-today.md
