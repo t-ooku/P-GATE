@@ -134,3 +134,13 @@ kpi: purchase_clicks
 - 予定: 2026-12-17T13:00:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
 - 動画: https://hoshilu.app/social/reels/product/20261217.mp4
 - スクショ（0・7・13 秒）: ![2026-12-17-product-reel-00s.jpg](assets/2026-12-17-product-reel-00s.jpg) ![2026-12-17-product-reel-07s.jpg](assets/2026-12-17-product-reel-07s.jpg) ![2026-12-17-product-reel-13s.jpg](assets/2026-12-17-product-reel-13s.jpg)
+
+### 2026-12-17 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-17 を作成（統括の確認待ち。合格なら tools/line-worker/ops/social/product-reel-approvals.json に {"date": "2026-12-17", "ok": true, "by": "cowork"} を足す）
+- 商品: 【2本セット】アイブロウペンシル ウォータープルーフ 野生眉 眉毛 生え際 眉ティント 落ちにくい 眉ペン リキッドアイブロウ 極細 ライン 眉毛ペン 自然眉 リアル眉 防水 防汗 フォーク型 長持ち 眉メイク 黒髪 初心者（RAKUTEN:d-start:10008843）・選び方 owner_pick／where_to_buy
+- 価格: 楽天市場 1,020円（12/17 確認・送料別）
+- 1 行目: PR｜生え際ペン、楽天市場で1,020円
+- 音: 0〜6.5 秒（女優の声＋BGM）平均 -17 dB、7〜14 秒（BGM だけ）平均 -32.8 dB（BGM の音量 0.3 → 0.7）
+- AI 女優: あり（runway-auto-product-reel-20261217-a2・セリフ「これ、気になってたやつ！いまの値段、チェックしてみて！」）
+- 予定: 2026-12-17T13:00:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261217.mp4
+- スクショ（0・7・13 秒）: ![2026-12-17-product-reel-00s.jpg](assets/2026-12-17-product-reel-00s.jpg) ![2026-12-17-product-reel-07s.jpg](assets/2026-12-17-product-reel-07s.jpg) ![2026-12-17-product-reel-13s.jpg](assets/2026-12-17-product-reel-13s.jpg)

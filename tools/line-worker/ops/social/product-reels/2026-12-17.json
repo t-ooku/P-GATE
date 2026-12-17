@@ -35,14 +35,14 @@
     "tried": [],
     "resolved_at": "2026-12-17T10:55:32.486Z"
   },
-  "caption": "PR｜生え際ペン、楽天市場で1,020円\nアイブロウペンシル ウォータープルーフ 野生眉 眉毛 生え際 眉ティント…\n楽天市場：1,020円\n（12/17 確認・送料別）\n今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。\n\n#生え際 #ペン #価格比較 #楽天市場 #値下がり #HOSHILU",
+  "caption": "PR｜生え際ペン、楽天市場で1,020円\nアイブロウペンシル ウォータープルーフ 野生眉 眉毛 生え際 眉ティント…\n楽天市場：1,020円\n（12/17 確認・送料別）\n今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。\n\n#生え際 #ペン #価格比較 #楽天市場 #値下がり #HOSHILU\n※この動画はAI生成・AI加工映像です",
   "media_url": "https://hoshilu.app/social/reels/product/20261217.mp4",
   "stills": [
     "2026-12-17-product-reel-00s.jpg",
     "2026-12-17-product-reel-07s.jpg",
     "2026-12-17-product-reel-13s.jpg"
   ],
-  "built_at": "2026-12-17T11:37:03.323Z",
+  "built_at": "2026-12-17T12:02:40.281Z",
   "checks": {
     "size_1080x1920": true,
     "duration_12_to_16": true,
@@ -57,13 +57,14 @@
     "numbers_from_pick": true
   },
   "loudness": {
-    "voice_section_db": -32.5,
+    "voice_section_db": -17,
     "bgm_only_db": -32.8,
     "bgm_under_voice": 0.3,
     "bgm_full": 0.7
   },
-  "actress": null,
-  "publish_at": "2026-12-17T13:00:00Z",
-  "dropped_at": "2026-12-17T11:43:58.227Z",
-  "dropped_reason": "rebuild"
+  "actress": {
+    "job_id": "runway-auto-product-reel-20261217-a2",
+    "spoken_line": "これ、気になってたやつ！いまの値段、チェックしてみて！"
+  },
+  "publish_at": "2026-12-17T13:00:00Z"
 }
