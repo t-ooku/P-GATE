@@ -35,9 +35,11 @@ const BASE = process.env.PRODUCT_REEL_BASE || 'https://hoshilu.app';
 const MUSIC = path.join(ROOT, 'public/social/hoshilu-reel-9malls-pop-v1.mp4');
 const WRANGLER = ['--yes', 'wrangler@4.121.0'];
 // BGM（大隆さん 12/17「明るい音楽もBGMで流した方が良い」）: 既存の明るいポップ（hoshilu-reel-9malls-pop-v1）を全編に。
-// 女優が話す間も聞こえる 0.3、話し終わった後は 0.7。最後 1.2 秒でフェードアウト
-const BGM_UNDER_VOICE = 0.3;
-const BGM_FULL = 0.7;
+// 統括レビュー 12/17（1 本目）: BGM だけの区間が平均 -32.8 dB で聞こえなかった → 声も BGM も先に -14 LUFS にそろえ、
+// 女優が話す間の BGM は約 10 dB 下（0.32）、話し終わった後はそのまま（1.0）。最後 1.2 秒でフェードアウト。音割れは limiter で防ぐ
+const LOUDNORM = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100';
+const BGM_UNDER_VOICE = 0.32;
+const BGM_FULL = 1.0;
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--([^=]+)=(.*)$/.exec(a); return m ? [m[1], m[2]] : [a.replace(/^--/, ''), 'true']; }));
 const dryRun = args['dry-run'] === 'true';
 const offline = process.env.PRODUCT_REEL_OFFLINE === '1';
@@ -206,15 +208,15 @@ if (actressCut) {
       '[base][1:v]overlay=0:0:shortest=1,format=yuv420p[a]',
       '[2:v]format=yuv420p,setsar=1[b]',
       '[a][b]concat=n=2:v=1:a=0,format=yuv420p[vout]',
-      `[0:a]atrim=0:${ACTRESS_SECONDS},asetpts=PTS-STARTPTS,afade=t=out:st=${ACTRESS_SECONDS - 0.4}:d=0.4,apad=whole_dur=${REEL_SECONDS}[voice]`,
-      `[3:a]atrim=0:${REEL_SECONDS},asetpts=PTS-STARTPTS,volume='if(lt(t,${ACTRESS_SECONDS}),${BGM_UNDER_VOICE},${BGM_FULL})':eval=frame,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2[bgm]`,
-      '[voice][bgm]amix=inputs=2:normalize=0:duration=longest[aout]'
+      `[0:a]atrim=0:${ACTRESS_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},afade=t=out:st=${ACTRESS_SECONDS - 0.4}:d=0.4,apad=whole_dur=${REEL_SECONDS}[voice]`,
+      `[3:a]atrim=0:${REEL_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},volume='if(lt(t,${ACTRESS_SECONDS}),${BGM_UNDER_VOICE},${BGM_FULL})':eval=frame,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2[bgm]`,
+      '[voice][bgm]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.89[aout]'
     ].join(';'),
     '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
     '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-movflags', '+faststart', out], { stdio: 'inherit' });
 } else {
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(framesDir, 'f%04d.jpg'), '-stream_loop', '-1', '-i', MUSIC,
-    '-filter_complex', `[0:v]format=yuv420p[vout];[1:a]atrim=0:${REEL_SECONDS},afade=t=in:d=0.3,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2,volume=${BGM_FULL}[aout]`,
+    '-filter_complex', `[0:v]format=yuv420p[vout];[1:a]atrim=0:${REEL_SECONDS},afade=t=in:d=0.3,${LOUDNORM},afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2,volume=${BGM_FULL},alimiter=limit=0.89[aout]`,
     '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
     '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], { stdio: 'inherit' });
 }
@@ -231,13 +233,18 @@ const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format
 const video = probe.streams.find((stream) => stream.codec_type === 'video');
 const audio = probe.streams.find((stream) => stream.codec_type === 'audio');
 const duration = Number(probe.format.duration);
-// 音の大きさ（記録用）: 声の区間（0〜6.5 秒）と BGM だけの区間（7〜14 秒）の平均 dB
-const meanDb = (from, to) => {
-  const result = spawnSync('ffmpeg', ['-v', 'info', '-ss', String(from), '-t', String(to - from), '-i', out, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
-  const match = /mean_volume:\s*(-?[\d.]+) dB/u.exec(String(result.stderr || ''));
-  return match ? Number(match[1]) : null;
+// 音の大きさ（記録用）: 声の区間（0〜6.5 秒）と BGM だけの区間（7〜14 秒）の平均 dB とラウドネス（LUFS）
+const measure = (from, to) => {
+  const result = spawnSync('ffmpeg', ['-v', 'info', '-ss', String(from), '-t', String(to - from), '-i', out, '-vn', '-af', 'volumedetect,ebur128', '-f', 'null', '-'], { encoding: 'utf8' });
+  const text = String(result.stderr || '');
+  const db = /mean_volume:\s*(-?[\d.]+) dB/u.exec(text);
+  const lufs = [...text.matchAll(/^\s*I:\s*(-?[\d.]+) LUFS/gmu)].pop();
+  return { db: db ? Number(db[1]) : null, lufs: lufs ? Number(lufs[1]) : null };
 };
-const loudness = { voice_section_db: meanDb(0, ACTRESS_SECONDS), bgm_only_db: meanDb(7, 14), bgm_under_voice: BGM_UNDER_VOICE, bgm_full: BGM_FULL };
+const voiceSection = measure(0, ACTRESS_SECONDS);
+const bgmSection = measure(7, 14);
+const loudness = { voice_section_db: voiceSection.db, voice_section_lufs: voiceSection.lufs, bgm_only_db: bgmSection.db, bgm_only_lufs: bgmSection.lufs,
+  bgm_under_voice: BGM_UNDER_VOICE, bgm_full: BGM_FULL, target: 'BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下' };
 const caption = actressCut ? `${productReelCaptionV2(pick)}\n※この動画はAI生成・AI加工映像です` : productReelCaptionV2(pick);
 const scenes = productReelScenes(pick);
 const sceneText = JSON.stringify(scenes);
@@ -280,7 +287,7 @@ appendFileSync(RECORD_FILE, `
 - 商品: ${pick.product_name}（${pick.record_key}${pick.yahoo_record_key ? ` / ${pick.yahoo_record_key}` : ''}）・選び方 ${pick.source}／${pick.type}
 - 価格: ${scenes.prices.map((item) => `${item.label} ${item.price.toLocaleString('ja-JP')}円`).join('、')}（${scenes.checked}）
 - 1 行目: ${caption.split('\n')[0]}
-- 音: 0〜6.5 秒（${actressCut ? '女優の声＋BGM' : 'BGM'}）平均 ${loudness.voice_section_db} dB、7〜14 秒（BGM だけ）平均 ${loudness.bgm_only_db} dB（BGM の音量 ${BGM_UNDER_VOICE} → ${BGM_FULL}）
+- 音: 0〜6.5 秒（${actressCut ? '女優の声＋BGM' : 'BGM'}）平均 ${loudness.voice_section_db} dB（${loudness.voice_section_lufs} LUFS）、7〜14 秒（BGM だけ）平均 ${loudness.bgm_only_db} dB（${loudness.bgm_only_lufs} LUFS）。-14 LUFS にそろえた後の BGM の音量 ${BGM_UNDER_VOICE} → ${BGM_FULL}
 - AI 女優: ${actressCut ? `あり（${actressCut.job_id}・セリフ「${actressCut.spoken_line}」）` : 'なし（0 円版）'}
 - 予定: ${meta.publish_at ? `${meta.publish_at}（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）` : '12:15 JST'}・Threads 15 分後・ストーリーズ 30 分後
 - 動画: ${mediaUrl}

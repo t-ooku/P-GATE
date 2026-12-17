@@ -157,15 +157,17 @@ export function productReelScenes(pick) {
     hook: {
       // 統括レビュー 12/17: 最初の 1 秒にいちばん強い「値段の差」。問いかけはその下に小さく。
       headline: two ? `同じ商品で ${priceYen(gap)}差` : drop ? `2週間で ${priceYen(drop)} 下がった` : `${cheapest.label}で ${priceYen(cheapest.price)}`,
-      // 「SNSで話題の」は根拠（大隆さんが SNS で見た = seen_on）がある指名の時だけ。値下がりは事実の言葉
-      kicker: pick.seen_on ? 'SNSで話題の' : drop ? '値下がり中の' : '',
+      // 「SNSで見かける」は根拠（大隆さんが SNS で見た = seen_on）がある指名の時だけ（統括 12/17: 「話題の」より事実に近い言い方）。
+      // 値下がりは事実の言葉
+      kicker: pick.seen_on ? 'SNSで見かける' : drop ? '値下がり中の' : '',
       title: label,
       question: two ? ['楽天とYahoo!、', 'どっちが安い？'] : drop ? ['いくら下がった？'] : ['どこで、', 'いくらで買える？']
     },
     features: features.length ? features : [shortProductName(pick.product_name, 22)],
     featureNote: features.length ? '販売ページの記載より' : '',
     prices: offers.map((offer) => ({ label: offer.label, price: Math.round(Number(offer.price) || 0) })),
-    verdict: two ? `${priceYen(gap)}の差` : drop ? `2週間で ${priceYen(drop)} 下がった` : 'HOSHILUで毎日記録',
+    // 統括 12/17: 「HOSHILUで毎日記録」では中身が分からない → 何を記録しているかの言葉に
+    verdict: two ? `${priceYen(gap)}の差` : drop ? `2週間で ${priceYen(drop)} 下がった` : '値段を毎日記録',
     checked,
     proofLabel: 'HOSHILUの価格の記録',
     cta: ['今の値段は', 'プロフのリンクから'],
@@ -182,7 +184,7 @@ export function productReelCaptionV2(pick) {
     : pick.type === 'price_drop' && dropLine(pick) ? `${scenes.hook.title}、${scenes.verdict}`
       : `${scenes.hook.title}、${scenes.prices[0].label}で${priceYen(scenes.prices[0].price)}`;
   const words = String(pick?.query || '').normalize('NFKC').split(/[\s　]+/u).filter((word) => /^[\p{L}\p{N}ー]{2,15}$/u.test(word));
-  const tags = [...new Set([...words.map((word) => `#${word}`), '#価格比較', '#楽天市場', ...(two ? ['#Yahooショッピング'] : ['#値下がり']), '#HOSHILU'])]
+  const tags = [...new Set([...words.map((word) => `#${word}`), '#価格比較', '#楽天市場', ...(two ? ['#Yahooショッピング'] : pick.type === 'price_drop' ? ['#値下がり'] : []), '#HOSHILU'])]
     .filter((tag) => !/最安/u.test(tag)).slice(0, 6).join(' ');
   return [
     `PR｜${conclusion}`,
@@ -223,7 +225,7 @@ export function productReelHtml({ pick, photo, proof, actress = false }) {
 </style></head><body>
 <div class="pr" data-safe>PR</div>
 ${actress ? `<section class="scene" id="sa" style="background:transparent">
- <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><div class="note" style="margin-top:6px;text-shadow:0 2px 8px rgba(0,0,0,.8)">この動画はAI生成・AI加工映像です</div></div>
+ <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><div class="note" style="margin-top:10px;display:inline-block;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 20px;text-shadow:0 2px 6px rgba(0,0,0,.9)">この動画はAI生成・AI加工映像です</div></div>
  <div class="txt" style="top:900px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:76px">${htmlEscape(s.hook.title)}</div></div>
  <div class="photo" id="pa" style="top:1090px;width:520px;height:520px;margin-left:-260px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>` : ''}
 <section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:560px;width:900px;height:900px;margin-left:-450px;background-image:url('${photo}')"></div>
@@ -234,7 +236,8 @@ ${actress ? `<section class="scene" id="sa" style="background:transparent">
 <section class="scene" id="s3" style="background:linear-gradient(170deg,#2a1a7a,#140f2e)">
  <div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.hook.title)}</div><div class="note" style="margin-top:12px">${htmlEscape(s.checked)}</div></div>
  <div style="position:absolute;top:560px;left:60px;right:60px" data-safe>${s.prices.map((item, index) => `<div class="row${index === 0 && s.prices.length > 1 ? ' low' : ''}" id="r${index}"><span class="m">${htmlEscape(item.label)}</span><span class="p" id="n${index}">0円</span></div>`).join('')}</div>
- <div class="txt" style="top:1300px" data-safe><span class="verdict" id="v">${htmlEscape(s.verdict)}</span></div></section>
+ ${s.prices.length === 1 ? `<div class="photo" id="p3" style="top:860px;width:460px;height:460px;margin-left:-230px;border-radius:36px;background-color:#fff;background-image:url('${photo}');box-shadow:0 20px 60px rgba(0,0,0,.45)"></div>` : ''}
+ <div class="txt" style="top:${s.prices.length === 1 ? 1380 : 1300}px" data-safe><span class="verdict" id="v">${htmlEscape(s.verdict)}</span></div></section>
 <section class="scene" id="s4" style="background:#140f2e"><div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.proofLabel)}</div></div>
  <div class="proof" style="top:430px;height:1180px;background-image:url('${proof}')"></div></section>
 <section class="scene" id="s5" style="background:linear-gradient(160deg,#6d4aff,#2a1a7a)"><div class="photo" style="top:300px;width:420px;height:420px;margin-left:-210px;background-image:url('${photo}')"></div>
@@ -252,6 +255,7 @@ window.seek=(t)=>{
   const z=1+0.06*ease(t/2.2), r=Math.sin(t*3)*0.8;
   const p1=document.getElementById('p1');if(p1)p1.style.transform='scale('+z+') rotate('+r+'deg)';
   const p2=document.getElementById('p2');if(p2)p2.style.transform='scale('+(1+0.04*ease((t-2.2)/3.8))+')';
+  const p3=document.getElementById('p3');if(p3){const k=ease((t-P-0.1)/.35);p3.style.opacity=k;p3.style.transform='scale('+(0.85+0.15*k)+')';}
   const pa=document.getElementById('pa');if(pa){const k=ease((t-0.3)/.4);pa.style.opacity=k;pa.style.transform='translateY('+(60*(1-k))+'px) scale('+(1+0.03*Math.sin(t*2))+')';}
   [0,1].forEach((i)=>{const c=document.getElementById('f'+i);if(c){const k=ease((t-2.5-i*1.3)/.35);c.style.opacity=k;c.style.transform='translateY('+(40*(1-k))+'px) scale('+(0.9+0.1*k)+')';}});
   D.prices.forEach((p,i)=>{const k=ease((t-P+0.1-i*0.15)/.3);const n=document.getElementById('n'+i);n.textContent=yen(p.price*k);const row=document.getElementById('r'+i);row.style.opacity=Math.max(0,Math.min(1,(t-P+0.15-i*0.15)/.15));});
