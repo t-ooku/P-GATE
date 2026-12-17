@@ -35,7 +35,7 @@ parent: 2026-12-17-cowork-product-reels-today.md, 2026-12-17-cowork-auto-product
 
 ## Claude 記録
 
-### 2026-12-17 24:10 JST Claude Code
+### 2026-12-18 02:15 JST Claude Code
 **1 本目は公開済み**（D1 23:40 JST 読み取り）
 - `hoshilu-product-reel-instagram-20261217`: PUBLISHED 22:52 JST
 - `hoshilu-product-reel-threads-20261217`: PUBLISHED 23:02 JST
