@@ -125,3 +125,10 @@ test('top page: the shelf sits above 今日の値下がり and reuses the same h
 test('Turnstile stays on but only shows itself when it needs the visitor (interaction-only)', () => {
   assert.match(read('public/app.js'), /size:'flexible',appearance:'interaction-only',/u);
 });
+
+test('product page events carry the visit source so shelf visits can be followed to the mall click (utm_medium=home_reel_shelf)', () => {
+  const client = read('public/product-detail.mjs');
+  assert.match(client, /const attribution = window\.HoshiluGrowthAttribution \|\| \{\};/u);
+  assert.match(client, /\.\.\.origin, \.\.\.extra/u, '置き場所（content）は今までどおり');
+  assert.match(read('src/product-detail.mjs'), /growth-analytics\.mjs\?v=\d+"><\/script><script type="module" src="\/product-detail\.mjs\?v=8"/u, 'growth-analytics が先に読まれて流入元が決まる');
+});

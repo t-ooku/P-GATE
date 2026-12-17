@@ -15,7 +15,11 @@ const el = (tag, className, text) => {
 const send = (event_type, extra = {}) => {
   try {
     const identity = window.HoshiluGrowthIdentity;
-    const body = JSON.stringify({ event_type, visitor_id: identity?.visitorId?.() || '', session_id: identity?.sessionId?.() || '', ...extra });
+    // 2026-12-18 トップの「Instagramで紹介中」の棚: 商品ページ → 購入先クリックまで utm_medium=home_reel_shelf で追えるよう、
+    // growth-analytics.mjs が決めた流入元（source・medium・campaign）を付ける。content はこのページでの置き場所のまま
+    const attribution = window.HoshiluGrowthAttribution || {};
+    const origin = { source: attribution.source || '', medium: attribution.medium || '', campaign: attribution.campaign || '' };
+    const body = JSON.stringify({ event_type, visitor_id: identity?.visitorId?.() || '', session_id: identity?.sessionId?.() || '', ...origin, ...extra });
     if (navigator.sendBeacon?.('/api/events', new Blob([body], { type: 'application/json' }))) return;
     fetch('/api/events', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
   } catch {}
