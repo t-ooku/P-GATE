@@ -1,4 +1,5 @@
 import { recruitmentVerified, TRIAL_PENDING_COPY, TRIAL_COPY } from '../public/seller-trial-policy.mjs';
+import { goRateExceeded, goRateLimitedResponse } from './outbound-rate-guard.mjs';
 import { verifyPhotoSearchResult } from './photo-candidate-verify.mjs';
 import { recordPriceObservations } from './price-observations.mjs';
 import { handleProductDetailRoutes } from './product-detail.mjs';
@@ -1116,6 +1117,10 @@ async function handleRedirect(request, env, ctx) {
     const token = new URL(request.url).searchParams.get('token');
     const payload = await verifyTrackToken(token, env.LINK_SIGNING_SECRET);
     if (!isAllowedDestination(payload.d)) return new Response('destination not allowed', { status: 400 });
+    // 2026-12-17: 同じ接続元から 10 分に 20 回を超えたら購入先へ飛ばさない（楽天アフィリエイトへの自動クリックを防ぐ。outbound-rate-guard.mjs）。
+    if (await goRateExceeded(request, { secret: env.LINK_SIGNING_SECRET, disabled: String(env.GO_RATE_GUARD_ENABLED || '').toLowerCase() === 'false' })) {
+      return goRateLimitedResponse();
+    }
     const occurredAt = new Date().toISOString();
     const events = trackingEventsForPayload(payload, occurredAt);
     const channel = payload.c === 'PWA' ? 'PWA' : 'LINE';
