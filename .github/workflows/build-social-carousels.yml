@@ -46,6 +46,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 2026-12-17 商品紹介リール（毎日 12:15 JST）。定時（main の daily-social-screens）の時だけ。同じ日の 2 回目は何もしない。
+  product-reel:
+    if: github.event_name == 'schedule'
+    uses: t-ooku/P-GATE/.github/workflows/product-reel.yml@feature/ui-search-v2
+    secrets: inherit
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 35
