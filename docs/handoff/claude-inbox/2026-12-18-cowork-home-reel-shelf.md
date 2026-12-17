@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: DONE
 to: Claude Code（UI・リール担当）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-18 JST
@@ -90,3 +90,9 @@ kpi: purchase_clicks
 **変えていないもの**
 - 「今日の値下がり」・検索の動き。
 - テスト: tools/line-worker 3,421 件すべて通過。
+
+
+## Codex 確認（2026-12-18 07:55 JST）
+- **実装済み・本番確認済み**: 本線head `17ce39a`（#918/#919）、[CI 50117799609](https://github.com/t-ooku/P-GATE/actions/runs/50117799609) success、[production monitor 50157470651](https://github.com/t-ooku/P-GATE/actions/runs/50157470651) のproduction sourceも `17ce39a` で公開health PASS。
+- Claude記録の本番スマホ幅スクショ2枚、QAの棚表示・クリック・商品ページ流入イベントを確認。非QA利用者の棚経由購入先クリックは未計測で、成果改善とはまだ扱わない。
+- 通常スマホでTurnstile成功箱が消えることは未確認だが、棚の完了条件は満たしたため本依頼はDONE。成果は日次KPIで追跡する。
