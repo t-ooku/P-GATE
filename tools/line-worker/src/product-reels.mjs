@@ -13,6 +13,8 @@
 
 import { readRankingCache, writeRankingCache } from './marketplace-ranking.mjs';
 import { searchRakutenMarketplace, rakutenApiConfigured } from './rakuten-marketplace-api.mjs';
+import { searchYahooShopping, yahooShoppingApiConfigured } from './yahoo-shopping-api.mjs';
+import { hasC1ListingOptions } from './rakuten-jan-bridge.mjs';
 import { recordPriceObservations, jstDate } from './price-observations.mjs';
 import { loadSharedPriceDrops, notForYoung } from './owned-media.mjs';
 import { fetchCurrentProduct } from './product-detail.mjs';
@@ -74,17 +76,71 @@ function productPath(recordKey) {
   return `/product?key=${encodeURIComponent(recordKey)}`;
 }
 
+// 2026-12-17 動画の中身（受信箱 2026-12-17-cowork-auto-product-reels-video-spec.md 型 1「価格差」）:
+// 楽天とYahoo!で同じ商品かは、既存の C-1 の判定（同じ JAN がはっきり書かれ、選べる色・サイズの無い出品だけ）で決める。
+// 検索語で Yahoo! を探し、JAN のある上位 3 件まで、楽天をその JAN で引く（searchRakutenMarketplace の exactJan）。
+async function pairByJan(env, query, used, fetcher) {
+  if (!yahooShoppingApiConfigured(env) || !rakutenApiConfigured(env)) return null;
+  const yahoo = await searchYahooShopping(env, String(query), fetcher).catch(() => []);
+  const tokens = tokensOf(query);
+  const listed = (Array.isArray(yahoo) ? yahoo : []).filter((candidate) => /^JAN:\d{8,14}$/u.test(String(candidate?.record_key || ''))
+    && Number(candidate?.offers?.[0]?.price) > 0 && /^https:\/\//iu.test(String(candidate?.image_url || ''))
+    && tokens.every((token) => nameOf(candidate).normalize('NFKC').toLowerCase().includes(token))
+    && !hasC1ListingOptions(nameOf(candidate), candidate?.description || '', ''));
+  for (const candidate of listed.slice(0, 3)) {
+    const jan = String(candidate.record_key).slice(4);
+    const rakuten = await searchRakutenMarketplace(env, jan, fetcher, '', { exactJan: jan }).catch(() => []);
+    const match = (rakuten || []).find((item) => /^RAKUTEN:/u.test(String(item?.record_key || '')) && Number(item?.offers?.[0]?.price) > 0 && !used.keys.has(String(item.record_key)));
+    if (match) return { rakuten: match, yahoo: candidate };
+  }
+  return null;
+}
+
 async function resolveOwnerPick(env, pick, used, fetcher) {
   if (!rakutenApiConfigured(env)) return null;
   const itemCode = rakutenItemCodeFromUrl(pick.url);
+  if (!itemCode && pick.query) {
+    const pair = await pairByJan(env, pick.query, used, fetcher).catch(() => null);
+    if (pair) return pair;
+  }
   let candidates = [];
   if (itemCode) candidates = await searchRakutenMarketplace(env, '', fetcher, '', { itemCode }).catch(() => []);
   else if (pick.query) candidates = await searchRakutenMarketplace(env, String(pick.query), fetcher).catch(() => []);
   const chosen = itemCode
     ? (candidates || []).find((candidate) => String(candidate?.record_key || '') === `RAKUTEN:${itemCode}` && Number(candidate?.offers?.[0]?.price) > 0) || null
     : pickMatchingCandidate(candidates, pick.query, used.keys);
-  return chosen;
+  return chosen ? { rakuten: chosen, yahoo: null } : null;
 }
+
+// 販売ページ（商品名・キャッチコピー）に書いてある事実だけを短い言葉にする。効能・体験の言葉は作らない。
+const FEATURE_RULES = Object.freeze([
+  [/ウォーター\s?プルーフ|汗[・、]?水に強い|汗や水に強い|耐水/u, () => '汗・水に強いタイプ'],
+  [/全\s?(\d{1,2})\s?色/u, (m) => `全${m[1]}色`],
+  [/(\d{1,2})\s?色(?:から|展開)/u, (m) => `${m[1]}色から選べる`],
+  [/(\d{1,2})\s?本\s?(?:セット|入り?)/u, (m) => `${m[1]}本セット`],
+  [/(ペン|筆|スティック|ポンポン|パウダー|スプレー|マスカラ)\s?タイプ/u, (m) => `${m[1]}タイプ`],
+  [/日本製/u, () => '日本製'],
+  [/男女兼用|ユニセックス/u, () => '男女兼用'],
+  [/大容量/u, () => '大容量'],
+  [/(\d+(?:\.\d+)?)\s?(ml|mL|ML|g|L)(?![a-zA-Z])/u, (m) => `${m[1]}${m[2] === 'ML' ? 'mL' : m[2]}`],
+  [/コードレス/u, () => 'コードレス'],
+  [/(\d)\s?段階/u, (m) => `${m[1]}段階で調整`]
+]);
+export function productFeatures(...texts) {
+  const text = texts.map((value) => String(value || '').normalize('NFKC')).join(' ');
+  const found = [];
+  for (const [pattern, label] of FEATURE_RULES) {
+    const match = pattern.exec(text);
+    if (match && !found.includes(label(match))) found.push(label(match));
+    if (found.length >= 2) break;
+  }
+  return found;
+}
+
+const offerOf = (candidate) => {
+  const offer = candidate?.offers?.[0] || {};
+  return { marketplace: String(offer.marketplace || ''), label: MALL_LABEL[offer.marketplace] || String(offer.marketplace || ''), price: Math.round(Number(offer.price) || 0) };
+};
 
 // その日の商品を選ぶ（同じ日は D1 の結果を返すだけ）。
 // forDate: その日（JST）の分として選ぶ。今日か明日だけ（前の晩に翌日の分を作れるように）。それ以外は今日。
@@ -107,14 +163,20 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   for (const pick of Array.isArray(picks) ? picks : []) {
     const ref = pickRef(pick);
     if (!ref || pick.posted_at || used.refs.has(ref)) continue;
-    const chosen = await resolveOwnerPick(env, pick, used, fetcher);
-    if (!chosen) { tried.push(ref); continue; }
+    const found = await resolveOwnerPick(env, pick, used, fetcher);
+    if (!found) { tried.push(ref); continue; }
+    const chosen = found.rakuten;
     const offer = chosen.offers[0];
-    await record(env, [chosen], { source: PRODUCT_REEL.source, now }).catch(() => {});
+    await record(env, [chosen, found.yahoo].filter(Boolean), { source: PRODUCT_REEL.source, now }).catch(() => {});
+    const offers = [offerOf(chosen), ...(found.yahoo ? [offerOf(found.yahoo)] : [])].filter((item) => item.price > 0).sort((a, b) => a.price - b.price);
     result = {
-      date, source: 'owner_pick', pick_ref: ref, query: String(pick.query || ''), record_key: String(chosen.record_key),
+      date, source: 'owner_pick', type: offers.length > 1 ? 'price_gap' : 'where_to_buy', pick_ref: ref, query: String(pick.query || ''), record_key: String(chosen.record_key),
+      yahoo_record_key: found.yahoo ? String(found.yahoo.record_key) : '',
       product_name: nameOf(chosen).slice(0, 120), price: Math.round(Number(offer.price)), marketplace: String(offer.marketplace || 'RAKUTEN_JP'),
-      image_url: String(chosen.image_url || ''), product_path: productPath(chosen.record_key)
+      image_url: String(chosen.image_url || ''), product_path: productPath(chosen.record_key),
+      label: tokensOf(pick.query).join('').slice(0, 14),
+      features: productFeatures(nameOf(chosen), chosen.description, found.yahoo ? nameOf(found.yahoo) : '', found.yahoo?.description),
+      offers, gap: offers.length > 1 ? offers[offers.length - 1].price - offers[0].price : 0
     };
     break;
   }
@@ -130,8 +192,12 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
       const live = await current(env, String(row.record_key), fetcher).catch(() => null);
       const offer = live?.status === 'OK' ? (live.candidates?.[0]?.offers || []).find((item) => Number(item?.price) > 0) : null;
       if (!offer) { tried.push(String(row.record_key)); continue; }
+      const liveOffer = offerOf({ offers: [offer] });
       result = {
-        date, source: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
+        date, source: 'price_drop', type: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
+        label: String(row.product_name || '').normalize('NFKC').replace(/【[^】]*】|\[[^\]]*\]/gu, ' ').trim().split(/\s+/u).slice(0, 2).join(' ').slice(0, 14),
+        features: productFeatures(row.product_name, live.candidates?.[0]?.description),
+        offers: [liveOffer], gap: 0,
         product_name: String(row.product_name || '').replace(/\s+/gu, ' ').trim().slice(0, 120), price: Math.round(Number(offer.price)),
         marketplace: String(offer.marketplace || row.marketplace || 'RAKUTEN_JP'),
         image_url: String(row.image_url || ''), product_path: productPath(row.record_key),

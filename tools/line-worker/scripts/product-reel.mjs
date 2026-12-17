@@ -10,12 +10,12 @@
 // 6. 指名を出した時は product-picks.json の行に posted_at を書く（ワークフローがコミットする）
 // 検査に落ちた・商品が無い日は出さず、理由を出力する（作らない・ごまかさない）。
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { applyPhotoBands, PHOTO_BAND_RATIO } from './build-social-screens.mjs';
 import {
-  markPickPosted, picksSyncSql, productReelCaption, productReelInsertSql, productReelOverlays, productReelPostId, productReelSlot
+  REEL_SECONDS, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot
 } from './product-reel-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -60,13 +60,19 @@ const { pick } = pickFile
 if (!pick || pick.source === 'none' || !(pick.price > 0) || pick.date !== date) finish({ ok: false, reason: `NO_PRODUCT:${pick?.reason || pick?.source || 'unknown'}`, tried: pick?.tried || [] });
 log('pick', { source: pick.source, record_key: pick.record_key, price: pick.price, marketplace: pick.marketplace });
 
-// ---------- 3. 商品ページを撮る ----------
-const overlays = productReelOverlays(pick);
+// ---------- 3. 素材: HOSHILU の商品ページから「商品の写真」と「値段の証拠（価格の記録 or 今の価格）」を撮る ----------
+// 商品の写真は API の画像を直接使わず、HOSHILU の商品ページに出ている写真を切り出す（API 規約の SNS 利用が未確認のため。
+// video-spec「だめなら商品ページの画面の中の画像＋大きい文字で」）。店の写真の下側（価格などの焼き込み）はぼかす。
 const { chromium } = await import('playwright');
 const browser = await chromium.launch();
-const frames = [];
+const toDataUrl = (file) => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
+let photoFile = '';
+let proofFile = '';
+const stills = [];
+const out = path.join(WORK, `product-reel-${date.replaceAll('-', '')}.mp4`);
+let safety = [];
 try {
-  const context = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, locale: 'ja-JP', isMobile: true, hasTouch: true,
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, locale: 'ja-JP', isMobile: true, hasTouch: true,
     bypassCSP: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 HOSHILU-product-reel' });
   await context.route(/^https?:\/\/(?:[a-z0-9-]+\.)*valuecommerce\.(?:com|ne\.jp)(?:[/:?]|$)/iu, (route) => route.abort());
@@ -76,109 +82,83 @@ try {
   await page.waitForSelector('.product-now', { timeout: 30000 });
   await page.waitForSelector('.product-offers, .product-now-missing', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  const offerCount = await page.locator('.product-offer-table tr, .product-offers li').count();
   // 商品ページに「今の価格」が出ていない（販売終了・取得失敗）商品は出さない
   if (!(await page.locator('.product-now-price').count()) || await page.locator('.product-now-missing').count()) finish({ ok: false, reason: 'CURRENT_PRICE_NOT_SHOWN', record_key: pick.record_key });
   await page.addStyleTag({ content: `.tab-bar,.install-banner,.pwa-install,.toast,[role="dialog"],.cookie-banner,.sticky-cta{display:none!important}
-.topbar,.seo-header{position:static!important}
-.hoshilu-reel-photo{position:relative!important;display:block!important}
+.hoshilu-reel-photo{position:relative!important;display:block!important;background:#fff}
 .hoshilu-photo-band{position:absolute!important;inset:0!important;margin:0!important;overflow:hidden!important;background:#fff!important;clip-path:inset(${Math.round((1 - PHOTO_BAND_RATIO) * 100)}% 0 0 0)!important;z-index:1!important;pointer-events:none!important}
-.hoshilu-photo-band img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;filter:blur(12px) saturate(.7)!important;transform:scale(1.3)!important;transform-origin:50% 85%!important}
-#hoshilu-reel-cap{position:fixed;left:10px;right:10px;top:10px;z-index:2147483647;background:rgba(20,16,40,.86);color:#fff;border-radius:16px;padding:12px 14px;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-#hoshilu-reel-cap .k{font-size:11px;letter-spacing:.06em;color:#c9b8ff;margin:0 0 4px}
-#hoshilu-reel-cap .t{font-size:20px;font-weight:800;line-height:1.3;margin:0}
-#hoshilu-reel-cap .s{font-size:16px;font-weight:700;margin:6px 0 0;color:#ffe08a}
-#hoshilu-reel-cap .n{font-size:11px;margin:4px 0 0;color:#ddd}` });
-  // 店の写真の下側（価格などの焼き込み）をぼかす
+.hoshilu-photo-band img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;filter:blur(12px) saturate(.7)!important;transform:scale(1.3)!important;transform-origin:50% 85%!important}` });
   await page.evaluate(() => {
-    for (const img of document.querySelectorAll('.product-head > img')) {
+    for (const img of document.querySelectorAll('.product-head > img, .product-head img')) {
+      if (img.closest('.hoshilu-reel-photo')) continue;
       const wrap = document.createElement('span');
       wrap.className = 'hoshilu-reel-photo';
       img.replaceWith(wrap);
       wrap.append(img);
     }
   });
-  const bands = await page.evaluate(applyPhotoBands, ['.hoshilu-reel-photo', '.product-image-gallery']);
-  const shots = [
-    { selector: null, overlay: overlays[0] },
-    { selector: '.product-history', overlay: overlays[1] },
-    { selector: '.product-offers', overlay: overlays[2] }
-  ];
-  for (const [index, shot] of shots.entries()) {
-    await page.evaluate(([selector, overlay]) => {
-      const node = selector ? document.querySelector(selector) : null;
-      const y = node ? node.getBoundingClientRect().top + window.scrollY - 150 : 0;
-      window.scrollTo(0, Math.max(0, y));
-      document.getElementById('hoshilu-reel-cap')?.remove();
-      const cap = document.createElement('div');
-      cap.id = 'hoshilu-reel-cap';
-      for (const [cls, text] of [['k', overlay.kicker], ['t', overlay.title], ['s', overlay.sub], ['n', overlay.note]]) {
-        if (!text) continue;
-        const p = document.createElement('p'); p.className = cls; p.textContent = text; cap.append(p);
-      }
-      document.body.append(cap);
-    }, [shot.selector, shot.overlay]);
-    await page.waitForTimeout(600);
-    const file = path.join(WORK, `frame-${index + 1}.png`);
-    await page.screenshot({ path: file });
-    frames.push(file);
-  }
-  log('screens captured', { frames: frames.length, offers: offerCount, photos: bands.photos, masked: bands.masked });
-  if (bands.photos > bands.masked) finish({ ok: false, reason: 'PHOTO_BAND_NOT_APPLIED', bands });
-  // 最後の 1 枚（hoshilu.app へ）
-  const end = await context.newPage();
-  await end.setContent(`<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;width:360px;height:640px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(160deg,#6d4aff,#2a1a7a);color:#fff;font-family:'Noto Sans CJK JP','Noto Sans JP',sans-serif;text-align:center">
-<p style="font-size:13px;letter-spacing:.1em;color:#d9ceff;margin:0">PR</p>
-<p style="font-size:28px;font-weight:800;line-height:1.35;margin:14px 24px">どこで、いくら？<br>価格の記録は HOSHILU</p>
-<p style="font-size:22px;font-weight:800;margin:10px 0 0;background:#fff;color:#4a2fd0;border-radius:999px;padding:10px 22px">hoshilu.app</p>
-<p style="font-size:14px;margin:22px 24px 0;line-height:1.6">@hoshilu.app のプロフィールのリンクから</p>
-<p style="font-size:11px;margin:26px 24px 0;color:#d9ceff;line-height:1.5">価格は変わることがあります。購入前に販売ページで確認してください。</p></body></html>`);
-  const endFile = path.join(WORK, 'frame-4.png');
-  await end.screenshot({ path: endFile });
-  frames.push(endFile);
-} finally { await browser.close(); }
+  const bands = await page.evaluate(applyPhotoBands, ['.hoshilu-reel-photo']);
+  if (!bands.photos || bands.photos > bands.masked) finish({ ok: false, reason: 'PRODUCT_PHOTO_NOT_READY', bands });
+  photoFile = path.join(WORK, 'photo.png');
+  await page.locator('.hoshilu-reel-photo').first().screenshot({ path: photoFile });
+  // 値段の証拠: 価格の記録のグラフがあればそれ、無ければ「今いくら？」
+  const hasChart = await page.locator('.product-history .product-chart').count();
+  proofFile = path.join(WORK, 'proof.png');
+  await page.locator(hasChart ? '.product-history' : '.product-now').first().screenshot({ path: proofFile });
+  log('materials captured', { photo: true, proof: hasChart ? 'history' : 'now' });
 
-// ---------- 4. 動画 ----------
-const SECONDS = [3.6, 3.6, 3.4, 2.8];
-const FADE = 0.4;
-const out = path.join(WORK, `product-reel-${date.replaceAll('-', '')}.mp4`);
-const inputs = frames.flatMap((file, index) => ['-loop', '1', '-t', String(SECONDS[index] + FADE), '-i', file]);
-const scale = frames.map((_, index) => `[${index}:v]scale=1080:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p[v${index}]`).join(';');
-let chain = '[v0]';
-let offset = 0;
-const xf = [];
-for (let index = 1; index < frames.length; index += 1) {
-  offset += SECONDS[index - 1];
-  const label = index === frames.length - 1 ? '[vout]' : `[x${index}]`;
-  xf.push(`${chain}[v${index}]xfade=transition=fade:duration=${FADE}:offset=${offset.toFixed(2)}${label}`);
-  chain = label;
-}
-const total = SECONDS.reduce((sum, value) => sum + value, 0) + FADE;
-const musicIndex = frames.length;
-execFileSync('ffmpeg', ['-y', '-v', 'error', ...inputs, '-stream_loop', '-1', '-i', MUSIC,
-  '-filter_complex', `${scale};${xf.join(';')};[${musicIndex}:a]atrim=0:${total.toFixed(2)},afade=t=in:d=0.4,afade=t=out:st=${(total - 1.2).toFixed(2)}:d=1.2,volume=0.6[aout]`,
-  '-map', '[vout]', '-map', '[aout]', '-t', total.toFixed(2), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
+  // ---------- 4. 動画（30 コマ／秒で 1 コマずつ描いて ffmpeg でつなぐ） ----------
+  const stage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  await stage.setContent(productReelHtml({ pick, photo: toDataUrl(photoFile), proof: toDataUrl(proofFile) }), { waitUntil: 'load' });
+  await stage.evaluate(() => document.fonts.ready);
+  const framesDir = path.join(WORK, 'frames');
+  mkdirSync(framesDir, { recursive: true });
+  const FPS = 30;
+  const total = REEL_SECONDS * FPS;
+  for (let index = 0; index < total; index += 1) {
+    const t = index / FPS;
+    await stage.evaluate((value) => window.seek(value), t);
+    // 文字が安全域から出ていないか・欠けていないか（場面ごとに 1 回）
+    if ([30, 120, 255, 300, 360, 420].includes(index)) safety.push(...(await stage.evaluate(() => window.check())).map((item) => `${t.toFixed(1)}s ${item}`));
+    await stage.screenshot({ path: path.join(framesDir, `f${String(index).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
+  }
+  // 統括の確認用のスクショ（0 秒・7 秒・13 秒）
+  for (const second of [0, 7, 13]) {
+    const file = path.join(WORK, `still-${String(second).padStart(2, '0')}s.jpg`);
+    await stage.evaluate((value) => window.seek(value), second === 0 ? 0.6 : second);
+    await stage.screenshot({ path: file, type: 'jpeg', quality: 88 });
+    stills.push(file);
+  }
+} finally { await browser.close(); }
+execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(WORK, 'frames', 'f%04d.jpg'), '-stream_loop', '-1', '-i', MUSIC,
+  '-filter_complex', `[0:v]format=yuv420p[vout];[1:a]atrim=0:${REEL_SECONDS},afade=t=in:d=0.3,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2,volume=0.7[aout]`,
+  '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
   '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], { stdio: 'inherit' });
+
+// コマの画像は消す（成果物には動画・素材・確認用のスクショだけ残す）
+rmSync(path.join(WORK, 'frames'), { recursive: true, force: true });
 
 // ---------- 5. 自動検査 ----------
 const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_type,width,height', '-of', 'json', out]));
 const video = probe.streams.find((stream) => stream.codec_type === 'video');
 const audio = probe.streams.find((stream) => stream.codec_type === 'audio');
 const duration = Number(probe.format.duration);
-const caption = productReelCaption(pick);
-const overlayText = overlays.map((overlay) => Object.values(overlay).join(' ')).join(' ');
+const caption = productReelCaptionV2(pick);
+const scenes = productReelScenes(pick);
+const sceneText = JSON.stringify(scenes);
 const checks = {
   size_1080x1920: video?.width === 1080 && video?.height === 1920,
-  duration_5_to_90: duration >= 5 && duration <= 90,
+  duration_12_to_16: duration >= 12 && duration <= 16,
   has_audio: Boolean(audio),
   file_under_100mb: statSync(out).size < 100 * 1024 * 1024,
   caption_pr_first: caption.startsWith('PR｜'),
-  no_cheapest_claim: !/最安/u.test(`${caption} ${overlayText}`),
-  no_experience_or_effect_claim: !/使ってみた|効果があ|効いた|治る|生える|改善します/u.test(`${caption} ${overlayText}`),
-  numbers_from_pick: overlayText.includes(Math.round(pick.price).toLocaleString('ja-JP'))
+  text_inside_safe_area: safety.length === 0,
+  no_cheapest_claim: !/最安/u.test(`${caption} ${sceneText}`),
+  no_experience_or_effect_claim: !/使ってみた|効果があ|効いた|治る|生える|改善します/u.test(`${caption} ${sceneText}`),
+  numbers_from_pick: scenes.prices.every((item) => item.price > 0) && caption.includes(Math.round(scenes.prices[0].price).toLocaleString('ja-JP'))
 };
-log('qa', { checks, duration });
-if (!Object.values(checks).every(Boolean)) finish({ ok: false, reason: 'QA_FAILED', checks });
+log('qa', { checks, duration, safety: safety.slice(0, 10), stills: stills.map((file) => path.basename(file)) });
+if (!Object.values(checks).every(Boolean)) finish({ ok: false, reason: 'QA_FAILED', checks, safety: safety.slice(0, 10) });
 if (dryRun) finish({ ok: true, dry_run: true, file: out, caption, checks });
 
 // ---------- 6. R2 → 投稿の予約 ----------
