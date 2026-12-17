@@ -492,3 +492,22 @@ test('invalid JAN drops cannot affect the price baseline or consume the result l
   const drops = await loadPriceDrops(env, { now: NOW, rules: { ...DROP_RULES, limit: 1 } });
   assert.deepEqual(drops.map(row => [row.record_key, row.max_price]), [['RAKUTEN:shop:good', 2000]]);
 });
+
+// 2026-12-17 大隆さん「売上上げて」: 単価の高い家電を、季節の言葉で探す人の入口（場面のページ）
+test('場面のページ: 冬の寒さ・乾燥対策とおうち美容は、決めたジャンルの商品だけから選ぶ（服の電熱ベストは入れない）', () => {
+  const winter = MEDIA_SCENES.find((s) => s.slug === 'winter-warm');
+  const beauty = MEDIA_SCENES.find((s) => s.slug === 'home-beauty');
+  assert.ok(MEDIA_SCENE_PATHS.includes('/media/scene/winter-warm') && MEDIA_SCENE_PATHS.includes('/media/scene/home-beauty'));
+  const item = (key, name) => ({ record_key: key, product_name: name, rank: 1, history: [] });
+  const shelves = [
+    { id: 'humidifier', label: '加湿器', items: [item('h', '加湿器 スチーム式 大容量')] },
+    { id: 'ceramic_heater', label: 'セラミックヒーター・電気ファンヒーター', items: [item('c', 'セラミックヒーター 人感センサー')] },
+    { id: 'mens_fashion', label: 'メンズファッション', items: [item('v', '電熱ベスト ヒーター内蔵')] },
+    { id: 'hair_dryer_iron', label: 'ヘアドライヤー・ヘアアイロン', items: [item('d', 'ドライヤー 大風量')] }
+  ];
+  assert.deepEqual(sceneItems(winter, shelves).map((i) => i.record_key).sort(), ['c', 'h']);
+  assert.deepEqual(sceneItems(beauty, shelves).map((i) => i.record_key), ['d']);
+  const html = renderScenePage({ scene: winter, items: sceneItems(winter, shelves), now: new Date('2026-12-17T03:00:00Z') });
+  assert.match(html, /冬の寒さ・乾燥対策向けの売れ筋と価格の動き/);
+  assert.match(html, new RegExp(`${MEDIA_GENRES.length}ジャンル`));
+});

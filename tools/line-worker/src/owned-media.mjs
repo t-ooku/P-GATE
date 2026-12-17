@@ -704,7 +704,13 @@ export const MEDIA_SCENES = Object.freeze([
   { slug: 'commute', label: '通勤・通学・仕事', words: '通勤・通学・オフィス・ビジネス', pattern: /通勤|通学|オフィス|ビジネス|仕事用|スクール/u },
   { slug: 'travel', label: '旅行・持ち運び', words: '旅行・トラベル・機内・持ち運び・ポータブル', pattern: /旅行|トラベル|機内|持ち運び|携帯用|ポータブル|アウトドア/u },
   { slug: 'korean', label: '韓国系', words: '韓国・オルチャン', pattern: /韓国|オルチャン/u },
-  { slug: 'big-size', label: '大きいサイズ・ゆったり', words: '大きいサイズ・ゆったり・オーバーサイズ', pattern: /大きいサイズ|ゆったり|オーバーサイズ|ビッグシルエット/u }
+  { slug: 'big-size', label: '大きいサイズ・ゆったり', words: '大きいサイズ・ゆったり・オーバーサイズ', pattern: /大きいサイズ|ゆったり|オーバーサイズ|ビッグシルエット/u },
+  // 2026-12-17 大隆さん「売上上げて」: 単価の高い家電を、今の季節の言葉で探す人へ（家電の公式ランキング #892）。
+  // genres: そのジャンルの商品だけから選ぶ（服の「電熱ベスト ヒーター」などを混ぜない）。
+  { slug: 'winter-warm', label: '冬の寒さ・乾燥対策', words: '加湿器・ヒーター・空気清浄機・電気毛布', pattern: /加湿器|加湿機|ヒーター|ストーブ|空気清浄機|空気清浄器|電気毛布|ホットカーペット|こたつ|ホットマット/u,
+    genres: Object.freeze(['living_appliance', 'humidifier', 'air_purifier', 'ceramic_heater', 'interior', 'daily_goods']) },
+  { slug: 'home-beauty', label: 'おうち美容', words: 'ドライヤー・ヘアアイロン・美顔器', pattern: /ドライヤー|ヘアアイロン|カールアイロン|ストレートアイロン|美顔器|脱毛器|フェイスケア|頭皮|スカルプ|ヘアブラシ/u,
+    genres: Object.freeze(['hair_dryer_iron', 'beauty_health_appliance']) }
 ].map((scene) => Object.freeze(scene)));
 export const MEDIA_SCENE_PATHS = Object.freeze(MEDIA_SCENES.map((scene) => `/media/scene/${scene.slug}`));
 export const SCENE_RULES = Object.freeze({ items: 40, minIndexed: 6 });
@@ -730,6 +736,7 @@ export function sceneItems(scene, shelves = [], { limit = SCENE_RULES.items } = 
   const seen = new Set();
   const picked = [];
   for (const shelf of shelves) {
+    if (scene.genres && !scene.genres.includes(shelf.id)) continue;
     for (const item of shelf.items || []) {
       if (seen.has(item.record_key) || !scene.pattern.test(item.product_name)) continue;
       seen.add(item.record_key);
@@ -768,7 +775,7 @@ export function renderScenePage({ scene, items = [], now = new Date() } = {}) {
 <article><header class="media-hero media-hero-compact"><p class="media-issue"><span>SCENE × PRICE</span><time datetime="${today}">${issueLabel(now)} 号</time></p><h1>${esc(scene.label)}向けの売れ筋と価格の動き</h1><p class="media-lead">${esc(summary)}</p>
 <dl class="media-stats"><div><dt>値下がり</dt><dd>${down}<small>件</small></dd></div><div><dt>掲載</dt><dd>${items.length}<small>商品</small></dd></div><div><dt>更新</dt><dd>毎日</dd></div></dl></header>
 ${list ? `<section class="media-section" id="ranking">${sectionHead('RANKING × PRICE', `${scene.label}向けの商品と価格の推移`, '下がり幅の大きい順に並べています。バッジは、ホシルが記録した最初の日と比べた値動きです。商品を開くと、今の価格と在庫をその場でモールに確認して表示します。')}${list}</section>` : `<p class="media-empty">${esc(summary)}</p>`}
-<section class="media-rules"><h2>このページの決まり</h2><p>載せている商品は、楽天市場の公式ランキング（${GENRE_RULES.freshDays}日以内の保存、22ジャンル）の上位のうち、商品名に「${esc(scene.words)}」などの言葉がある物だけです。商品名の言葉だけで選んでいるので、場面に合うかは商品ページで確かめてください。価格はホシルが確認した時点の商品価格（送料は含みません）で、価格記録は${PRICE_RECORD_STARTED}から始まっています。これから上がるか下がるかの予想はしていません。</p></section>
+<section class="media-rules"><h2>このページの決まり</h2><p>載せている商品は、楽天市場の公式ランキング（${GENRE_RULES.freshDays}日以内の保存、${MEDIA_GENRES.length}ジャンル）の上位のうち、商品名に「${esc(scene.words)}」などの言葉がある物だけです。商品名の言葉だけで選んでいるので、場面に合うかは商品ページで確かめてください。価格はホシルが確認した時点の商品価格（送料は含みません）で、価格記録は${PRICE_RECORD_STARTED}から始まっています。これから上がるか下がるかの予想はしていません。</p></section>
 ${SEARCH_CTA}
 ${sceneNav(scene.slug)}
 ${genreNav()}
