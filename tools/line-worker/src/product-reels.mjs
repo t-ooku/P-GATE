@@ -55,14 +55,19 @@ export function pickMatchingCandidate(candidates = [], query = '', exclude = new
 
 const pickRef = (pick) => String(pick?.url || pick?.query || '').trim().slice(0, 200);
 
+// 「使った」は、実際に予約・投稿した商品紹介リールの選びだけ（作っただけ・取り消した・確認待ちの選びは数えない。
+// 12/17: 統括レビュー前の版が予約されて取り消された「生え際 ペン」を、使った扱いにして選ばなくなっていた）
 async function recentlyUsed(env, now) {
   const keys = new Set();
   const refs = new Set();
   try {
     const since = new Date(now.getTime() - PRODUCT_REEL.recentDays * 24 * 60 * 60 * 1000).toISOString();
-    const { results = [] } = await env.PRODUCT_DB.prepare(`SELECT payload_json FROM marketplace_ranking_cache
+    const { results: queued = [] } = await env.PRODUCT_DB.prepare(`SELECT creative_asset_id, jst_publish_date FROM social_post_queue
+      WHERE campaign_id=?1 AND status IN ('APPROVED','PUBLISHING','PUBLISHED') AND scheduled_at>=?2`).bind(PRODUCT_REEL.campaign, since).all();
+    const ids = new Set(queued.map((row) => productReelCacheId(/^product-reel-pick:(\d{4}-\d{2}-\d{2})$/u.exec(String(row.creative_asset_id || ''))?.[1] || String(row.jst_publish_date || ''))));
+    const { results = [] } = await env.PRODUCT_DB.prepare(`SELECT category_id, payload_json FROM marketplace_ranking_cache
       WHERE marketplace_id='HOSHILU' AND ranking_type='PICK' AND category_id LIKE 'product_reel_%' AND updated_at>=?1`).bind(since).all();
-    for (const row of results) {
+    for (const row of results.filter((item) => ids.has(String(item.category_id || '')))) {
       try {
         const [value] = JSON.parse(row.payload_json) || [];
         if (value?.record_key) keys.add(String(value.record_key));

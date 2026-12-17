@@ -155,7 +155,7 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
     const check = await checkCut(raw, work, theme, themes, run);
     log('actress qa', { job_id: jobId, ok: check.ok, problems: check.problems, speech: check.evidence.speech, faces: check.evidence.faces });
     // Worker が置いた確認待ちの行（hoshilu-runway-video）は、この素材を商品紹介リールに使うので出さない
-    d1(`UPDATE social_post_queue SET status='REJECTED',last_error='USED_AS_PRODUCT_REEL_CUT',updated_at='${new Date().toISOString()}' WHERE post_id='${buildPostId(jobId)}' AND status='REVIEW_REQUIRED';`);
+    d1(`UPDATE social_post_queue SET status='CANCELLED',last_error='USED_AS_PRODUCT_REEL_CUT',updated_at='${new Date().toISOString()}' WHERE post_id='${buildPostId(jobId)}' AND status='REVIEW_REQUIRED';`);
     if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, evidence: check.evidence };
   }
   return { ok: false, reason: 'ACTRESS_QA_FAILED_TWICE' };
