@@ -155,9 +155,13 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   const date = productReelDate(now, forDate);
   const cacheId = productReelCacheId(date);
   const cached = await readRankingCache(env, 'HOSHILU', cacheId, 'PICK', now.getTime());
-  if (cached?.[0]) return cached[0];
-  const used = await recentlyUsed(env, now);
   const picks = (await readRankingCache(env, 'HOSHILU', 'product_picks', 'PICKS', now.getTime())) || [];
+  // 指名が優先。値下がり・選べなかった結果を置いた後に指名が足された（まだ試していない指名がある）時だけ選び直す。
+  const openRefs = (Array.isArray(picks) ? picks : []).filter((pick) => !pick?.posted_at).map(pickRef).filter(Boolean);
+  if (cached?.[0] && (cached[0].source === 'owner_pick' || !openRefs.some((ref) => !(cached[0].tried || []).includes(ref)))) return cached[0];
+  const used = await recentlyUsed(env, now);
+  // 選び直す時は、この日の分として置いた値下がりの商品を「使った」に数えない
+  if (cached?.[0]?.record_key) used.keys.delete(String(cached[0].record_key));
   let result = null;
   const tried = [];
   for (const pick of Array.isArray(picks) ? picks : []) {

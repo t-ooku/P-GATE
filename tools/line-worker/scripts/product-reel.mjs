@@ -44,7 +44,8 @@ const date = /^\d{4}-\d{2}-\d{2}$/.test(String(args.date || '')) ? String(args.d
 
 // ---------- 1. 指名を D1 へ ----------
 const picks = existsSync(PICKS_FILE) ? JSON.parse(readFileSync(PICKS_FILE, 'utf8')) : [];
-if (!dryRun) d1File(picksSyncSql(picks, now), 'picks.sql');
+// 指名の写しは試作（--dry-run）でも行う（Worker が指名から選べるように。投稿の予約・R2 は試作では書かない）
+d1File(picksSyncSql(picks, now), 'picks.sql');
 log('picks synced', { count: picks.length, open: picks.filter((pick) => !pick.posted_at).length });
 
 // 同じ日の行が既にあれば何もしない（定時が 2 回走っても 1 本）
@@ -97,7 +98,12 @@ try {
       wrap.append(img);
     }
   });
-  const bands = await page.evaluate(applyPhotoBands, ['.hoshilu-reel-photo']);
+  // ぼかしの複製の写真が読み込まれるまで待ってから確かめる（読み込み前は masked が 0 になる）
+  let bands = await page.evaluate(applyPhotoBands, ['.hoshilu-reel-photo']);
+  for (let tries = 0; tries < 10 && bands.photos > bands.masked; tries += 1) {
+    await page.waitForTimeout(500);
+    bands = await page.evaluate(applyPhotoBands, ['.hoshilu-reel-photo']);
+  }
   if (!bands.photos || bands.photos > bands.masked) finish({ ok: false, reason: 'PRODUCT_PHOTO_NOT_READY', bands });
   photoFile = path.join(WORK, 'photo.png');
   await page.locator('.hoshilu-reel-photo').first().screenshot({ path: photoFile });
