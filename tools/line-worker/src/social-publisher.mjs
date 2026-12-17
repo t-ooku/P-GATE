@@ -997,7 +997,7 @@ function isTransientSocialPublishError(value) {
 
 // 値段の確認そのものができなかった（楽天 API の一時的な失敗）。値段が違う・在庫切れ・商品が見つからないは含めない
 export function isRetryableProductReelRecheck(value) {
-  return /^PRODUCT_REEL_RECHECK_FAILED:RAKUTEN_(?:API_FAILURE|UNAVAILABLE)$/u.test(clean(value, 300));
+  return /^PRODUCT_REEL_RECHECK_FAILED:RAKUTEN_(?:API_FAILURE|UNAVAILABLE)(?:_\d{3})?$/u.test(clean(value, 300));
 }
 
 function previousSocialRetry(value) {

@@ -288,13 +288,33 @@ export function productShortRedirect(requestUrl) {
 
 // 2026-12-17 video-spec「投稿直前の値段の再確認（必須）」: 公開の直前に、動画に出した各販売先の価格を公式 API で取り直す。
 // 1 円でも違う・在庫切れ・取れない・販売ページが別物 → その日は出さない（理由を返す。呼び出し側が REVIEW_REQUIRED にする）。
-export async function recheckProductReelPrices(env, pick, { fetcher = fetch, current = fetchCurrentProduct, yahooSearch = searchYahooShopping } = {}) {
+// 2026-12-17 夜: 22:00 の公開直前の確認が RAKUTEN_API_FAILURE で止まり、50 分後の同じ確認は通った（一時的な失敗）。
+// 楽天の応答の HTTP 状態だけを理由に残し（本文は残さない）、数秒あけて 2 回まで取り直す
+const RECHECK_RAKUTEN_ATTEMPTS = 3;
+async function currentRakutenWithRetry(env, key, fetcher, current, wait) {
+  let lastStatus = 0;
+  const observed = async (...args) => {
+    const response = await fetcher(...args);
+    if (!response.ok) lastStatus = Number(response.status) || 0;
+    return response;
+  };
+  let live = null;
+  for (let attempt = 1; attempt <= RECHECK_RAKUTEN_ATTEMPTS; attempt += 1) {
+    lastStatus = 0;
+    live = await current(env, key, observed).catch(() => null);
+    if (live?.status === 'OK' || live?.status === 'NOT_FOUND') return { live, lastStatus };
+    if (attempt < RECHECK_RAKUTEN_ATTEMPTS) await wait(attempt * 2000);
+  }
+  return { live, lastStatus };
+}
+
+export async function recheckProductReelPrices(env, pick, { fetcher = fetch, current = fetchCurrentProduct, yahooSearch = searchYahooShopping, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
   if (!pick || !Array.isArray(pick.offers) || !pick.offers.length) return { ok: false, reason: 'PICK_MISSING' };
   for (const shown of pick.offers) {
     if (shown.marketplace === 'RAKUTEN_JP') {
-      const live = await current(env, String(pick.record_key), fetcher).catch(() => null);
+      const { live, lastStatus } = await currentRakutenWithRetry(env, String(pick.record_key), fetcher, current, wait);
       const offer = live?.status === 'OK' ? (live.candidates?.[0]?.offers || [])[0] : null;
-      if (!offer) return { ok: false, reason: `RAKUTEN_${live?.status || 'UNAVAILABLE'}` };
+      if (!offer) return { ok: false, reason: `RAKUTEN_${live?.status || 'UNAVAILABLE'}${lastStatus && live?.status !== 'NOT_FOUND' ? `_${lastStatus}` : ''}` };
       if (String(offer.stock_status || '') === 'OUT_OF_STOCK') return { ok: false, reason: 'RAKUTEN_OUT_OF_STOCK' };
       if (Math.round(Number(offer.price)) !== Math.round(Number(shown.price))) return { ok: false, reason: `RAKUTEN_PRICE_${shown.price}_TO_${Math.round(Number(offer.price))}` };
     } else if (shown.marketplace === 'YAHOO_JP') {

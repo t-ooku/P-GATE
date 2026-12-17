@@ -154,10 +154,10 @@ test('商品紹介リール（中身）: 特徴は販売ページの言葉だけ
 test('商品紹介リール（中身）: 15 秒の場面・1 行目に結論の PR キャプション・安全域の検査がある', () => {
   const pick = { date: '2026-12-18', checked_on: '2026-12-17', source: 'owner_pick', type: 'price_gap', query: '生え際 ペン', label: '生え際ペン', product_name: '【公式】生え際 ペン', features: ['汗・水に強いタイプ', '全3色'], offers: [{ label: 'Yahoo!ショッピング', price: 2180 }, { label: '楽天市場', price: 2480 }], gap: 300, price: 2480, marketplace_label: '楽天市場' };
   const scenes = productReelScenes({ ...pick, seen_on: 'instagram' });
-  assert.equal(scenes.hook.kicker, 'SNSで話題の');
+  assert.equal(scenes.hook.kicker, 'SNSで見かける');
   assert.equal(scenes.hook.headline, '同じ商品で 300円差', '最初の 1 秒に値段の差（統括レビュー）');
   assert.equal(scenes.ctaPrice, 'Yahoo!ショッピング 2,180円〜');
-  assert.equal(productReelScenes(pick).hook.kicker, '', '根拠（seen_on）が無い指名は「SNSで話題の」と言わない');
+  assert.equal(productReelScenes(pick).hook.kicker, '', '根拠（seen_on）が無い指名は「SNSで見かける」と言わない');
   assert.deepEqual(scenes.hook.question, ['楽天とYahoo!、', 'どっちが安い？']);
   assert.equal(scenes.verdict, '300円の差');
   assert.equal(scenes.checked, '12/17 確認・送料別');
@@ -283,8 +283,11 @@ test('許可の分離: 火・金の楽しいリールは fun_reels_enabled が t
   assert.equal(settings.ai_actress.max_jobs, 9);
   // BGM（大隆さん 12/17）: 女優が話す間も 0.3、その後 0.7
   const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
-  assert.match(reelScript, /const BGM_UNDER_VOICE = 0\.3;/);
-  assert.match(reelScript, /const BGM_FULL = 0\.7;/);
+  // 統括 12/17: 声も BGM も -14 LUFS にそろえ、声の間の BGM は約 10 dB 下・その後はそのまま
+  assert.match(reelScript, /const LOUDNORM = 'loudnorm=I=-14:TP=-1\.5:LRA=11,aresample=44100';/);
+  assert.match(reelScript, /const BGM_UNDER_VOICE = 0\.32;/);
+  assert.match(reelScript, /const BGM_FULL = 1\.0;/);
+  assert.match(reelScript, /alimiter=limit=0\.89\[aout\]/);
 });
 
 // 2026-12-17 受信箱 …-product-reels-ai-actress.md・…-today.md
@@ -362,4 +365,49 @@ test('product reel recheck: only a temporary Rakuten API failure is retried, pri
   const source = (await import('node:fs')).readFileSync(new URL('../src/social-publisher.mjs', import.meta.url), 'utf8');
   assert.match(source, /isRetryableProductReelRecheck\(message\) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS/);
   assert.match(source, /\(isTransientSocialPublishError\(message\) \|\| recheckRetryable\) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS/);
+});
+
+// 2026-12-17 夜: 公開直前の確認が楽天の一時的な失敗で止まった。数秒あけて 2 回まで取り直し、それでも駄目なら HTTP 状態を理由に残す
+test('product reel recheck: a temporary Rakuten failure is retried, and the HTTP status is kept in the reason', async () => {
+  const { recheckProductReelPrices: recheck } = await import('../src/product-reels.mjs');
+  const { isRetryableProductReelRecheck } = await import('../src/social-publisher.mjs');
+  const pick = { record_key: 'RAKUTEN:d-start:10008843', offers: [{ marketplace: 'RAKUTEN_JP', price: 1020 }] };
+  const waits = [];
+  const wait = async (ms) => { waits.push(ms); };
+  let calls = 0;
+  const flaky = async (env, key, fetcher) => {
+    calls += 1;
+    await fetcher('https://openapi.rakuten.co.jp/x');
+    return calls < 3 ? { status: 'API_FAILURE', candidates: [] } : { status: 'OK', candidates: [{ offers: [{ price: 1020, stock_status: 'IN_STOCK' }] }] };
+  };
+  const fetcher429 = async () => ({ ok: false, status: 429 });
+  assert.deepEqual(await recheck({}, pick, { current: flaky, fetcher: fetcher429, wait }), { ok: true });
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [2000, 4000]);
+  const always = async (env, key, fetcher) => { await fetcher('https://openapi.rakuten.co.jp/x'); return { status: 'API_FAILURE', candidates: [] }; };
+  const failed = await recheck({}, pick, { current: always, fetcher: fetcher429, wait });
+  assert.equal(failed.reason, 'RAKUTEN_API_FAILURE_429');
+  assert.equal(isRetryableProductReelRecheck(`PRODUCT_REEL_RECHECK_FAILED:${failed.reason}`), true);
+  // 値段の違いはやり直さずすぐ止める
+  let priceCalls = 0;
+  const changed = async () => { priceCalls += 1; return { status: 'OK', candidates: [{ offers: [{ price: 1100, stock_status: 'IN_STOCK' }] }] }; };
+  assert.equal((await recheck({}, pick, { current: changed, wait })).reason, 'RAKUTEN_PRICE_1020_TO_1100');
+  assert.equal(priceCalls, 1);
+});
+
+// 統括 12/17（1 本目）の直し: 「SNSで見かける」・7 秒の真ん中に写真・「値段を毎日記録」・AI 表記は黒帯の上・値下がりでない時に #値下がり を付けない
+test('product reel review-1 fixes: wording, photo in the price scene, readable AI label, no #値下がり unless it dropped', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const pick = { date: '2026-12-18', source: 'owner_pick', type: 'where_to_buy', seen_on: 'instagram', query: '生え際 ペン', product_name: '生え際ペン 2本セット', label: '生え際ペン', price: 1020,
+    offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 1020 }], checked_on: '2026-12-18' };
+  const scenes = lib.productReelScenes(pick);
+  assert.equal(scenes.hook.kicker, 'SNSで見かける');
+  assert.equal(scenes.verdict, '値段を毎日記録');
+  const caption = lib.productReelCaptionV2(pick);
+  assert.doesNotMatch(caption, /#値下がり/u);
+  const html = lib.productReelHtml({ pick, photo: 'data:image/png;base64,AA', proof: 'data:image/png;base64,AA', actress: true });
+  assert.match(html, /id="p3"/u, '値段が 1 つの時は真ん中に写真');
+  assert.match(html, /background:rgba\(0,0,0,\.6\)[^>]*>この動画はAI生成・AI加工映像です/u);
+  assert.doesNotMatch(lib.productReelHtml({ pick: { ...pick, offers: [...pick.offers, { marketplace: 'YAHOO_JP', label: 'Yahoo!ショッピング', price: 1100 }] }, photo: 'x', proof: 'x' }), /id="p3"/u);
+  assert.match(lib.productReelCaptionV2({ ...pick, type: 'price_drop', max_price: 1200 }), /#値下がり/u);
 });
