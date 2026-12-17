@@ -11,7 +11,7 @@
 // 動画・画像は公開済みの物（自社の画面・自社で描いた画像）だけ。D1 の投稿行は Worker 自身が足す（INSERT OR IGNORE）。
 
 const ORIGIN = 'https://hoshilu.app';
-const REEL_ROUTE = /^\/social\/reels\/((?:carousel|screens)\/[A-Za-z0-9][A-Za-z0-9_-]*(?:\/[A-Za-z0-9][A-Za-z0-9_-]*){0,3})\.mp4$/u;
+const REEL_ROUTE = /^\/social\/reels\/((?:carousel|screens|product)\/[A-Za-z0-9][A-Za-z0-9_-]*(?:\/[A-Za-z0-9][A-Za-z0-9_-]*){0,3})\.mp4$/u;
 const SLIDE_URL = /^https:\/\/hoshilu\.app\/social\/(carousel|screens)\/((?:[A-Za-z0-9][A-Za-z0-9_-]*\/){1,4})(\d{1,2})\.jpg$/u;
 export const REEL_EXCLUDED_CAMPAIGNS = Object.freeze(['amazon_picks_instagram']);
 

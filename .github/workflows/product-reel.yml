@@ -1,0 +1,78 @@
+name: Product reel (daily 12:15 JST, free)
+
+# 2026-12-17 受信箱 docs/handoff/claude-inbox/2026-12-17-cowork-auto-product-reels.md（統括の修正が優先）。
+# 商品紹介リールを 1 日 1 本、人の操作なしで作って 12:15 JST（03:15Z）に予約する。Runway は使わない（0 円）。
+# 定時: main の daily-social-screens.yml（00:07Z / 03:07Z）→ build-social-carousels.yml → このファイル（同じ日は 2 回目で何もしない）。
+# 手動: workflow_dispatch（date を空にすると今日。前の晩に翌日の分を作る時は date に翌日）。
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'JST date (YYYY-MM-DD). Empty = today'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Build only (no D1 / R2 / queue)'
+        required: false
+        default: 'false'
+  workflow_call:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: product-reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/ui-search-v2
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install fonts, ffmpeg, Playwright
+        working-directory: tools/line-worker
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
+          npm ci
+          npm install --no-save --no-audit --no-fund playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Build and queue the product reel
+        id: reel
+        working-directory: tools/line-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRODUCT_REEL_WORKDIR: ${{ runner.temp }}/product-reel
+        run: |
+          set -euo pipefail
+          extra=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then extra="--dry-run"; fi
+          node scripts/product-reel.mjs ${{ inputs.date && format('--date={0}', inputs.date) || '' }} $extra | tee "$RUNNER_TEMP/product-reel.log"
+          echo '### Product reel' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 1 "$RUNNER_TEMP/product-reel.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the reel and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-reel
+          path: ${{ runner.temp }}/product-reel
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Record posted picks
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- tools/line-worker/ops/social/product-picks.json; then echo "picks unchanged"; exit 0; fi
+          git config user.name "hoshilu-patch-bot"
+          git config user.email "noreply@hoshilu.app"
+          git add tools/line-worker/ops/social/product-picks.json
+          git commit -m "chore(social): 商品紹介リールで出した指名に posted_at [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin feature/ui-search-v2 && git push origin HEAD:refs/heads/feature/ui-search-v2 && break; sleep 5; done

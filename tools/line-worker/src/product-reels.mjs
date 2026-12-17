@@ -1,0 +1,161 @@
+// 2026-12-17 受信箱 docs/handoff/claude-inbox/2026-12-17-cowork-auto-product-reels.md（大隆さん「売れそうな商品の紹介リールを
+// AI が拾ってきて、ホシルでリール作って投稿すれば成功に近づく」「まずは結果だして」「できるだけ自動で」）。
+//
+// 商品紹介リール（毎日 12:15 JST）の「その日の商品」を選ぶ（Worker 側。楽天の公式 API の鍵は Worker にしか無いため）。
+// - 1 番目: 指名（ops/social/product-picks.json。GitHub Actions が D1 marketplace_ranking_cache の
+//   HOSHILU/product_picks/PICKS に写す）。検索語なら楽天の公式 API の商品検索の上位から、言葉が全部入った商品。
+// - 2 番目: 値下がり（買い物ノートの値下がりと同じ記録・同じ並び）。
+// - 直近 14 日に紹介した商品・指名は選ばない。選んだ商品はその日の価格を price_observations に 1 行残す
+//   （商品ページの「今の価格・価格の記録」が初日から出るように）。数字は D1 の実測・公式 API の値だけ。
+// - 結果は D1 marketplace_ranking_cache の HOSHILU/product_reel_<YYYYMMDD>/PICK に 3 日置く（同じ日は選び直さない）。
+//   選べなかった時は 30 分だけ「選べなかった」を置き、そのあと選び直す。
+// GET /api/social/product-reel-pick が当日の結果を返す（公開してよい商品情報だけ。利用者の情報・検索は含まない）。
+
+import { readRankingCache, writeRankingCache } from './marketplace-ranking.mjs';
+import { searchRakutenMarketplace, rakutenApiConfigured } from './rakuten-marketplace-api.mjs';
+import { recordPriceObservations, jstDate } from './price-observations.mjs';
+import { loadSharedPriceDrops, notForYoung } from './owned-media.mjs';
+import { fetchCurrentProduct } from './product-detail.mjs';
+
+export const PRODUCT_REEL = Object.freeze({
+  campaign: 'hoshilu-product-reel',
+  recentDays: 14,
+  pickTtlMs: 3 * 24 * 60 * 60 * 1000,
+  missTtlMs: 30 * 60 * 1000,
+  source: 'product_reel_pick',
+  path: '/api/social/product-reel-pick'
+});
+const MALL_LABEL = Object.freeze({ RAKUTEN_JP: '楽天市場', YAHOO_JP: 'Yahoo!ショッピング' });
+
+export const productReelCacheId = (date) => `product_reel_${String(date).replaceAll('-', '')}`;
+
+const tokensOf = (query) => String(query || '').normalize('NFKC').toLowerCase().split(/[\s　]+/u).filter(Boolean);
+const nameOf = (candidate) => String(candidate?.display_name || candidate?.product_name || '').replace(/\s+/gu, ' ').trim();
+
+// 楽天の商品ページの URL（item.rakuten.co.jp/<店>/<商品>/）から商品コードの候補を作る。
+export function rakutenItemCodeFromUrl(url) {
+  const match = /^https?:\/\/item\.rakuten\.co\.jp\/([A-Za-z0-9_-]{1,60})\/([A-Za-z0-9_.-]{1,80})\/?/u.exec(String(url || '').trim());
+  return match ? `${match[1]}:${match[2]}` : '';
+}
+
+// 検索語の言葉が全部、商品名に入っている物（上から順。楽天の検索の並びのまま）。画像と価格の無い物は使わない。
+export function pickMatchingCandidate(candidates = [], query = '', exclude = new Set()) {
+  const tokens = tokensOf(query);
+  return (Array.isArray(candidates) ? candidates : []).find((candidate) => {
+    const key = String(candidate?.record_key || '');
+    const offer = Array.isArray(candidate?.offers) ? candidate.offers[0] : null;
+    const name = nameOf(candidate).normalize('NFKC').toLowerCase();
+    return /^RAKUTEN:/u.test(key) && !exclude.has(key) && Number(offer?.price) > 0
+      && /^https:\/\//iu.test(String(candidate?.image_url || '')) && tokens.length > 0 && tokens.every((token) => name.includes(token));
+  }) || null;
+}
+
+const pickRef = (pick) => String(pick?.url || pick?.query || '').trim().slice(0, 200);
+
+async function recentlyUsed(env, now) {
+  const keys = new Set();
+  const refs = new Set();
+  try {
+    const since = new Date(now.getTime() - PRODUCT_REEL.recentDays * 24 * 60 * 60 * 1000).toISOString();
+    const { results = [] } = await env.PRODUCT_DB.prepare(`SELECT payload_json FROM marketplace_ranking_cache
+      WHERE marketplace_id='HOSHILU' AND ranking_type='PICK' AND category_id LIKE 'product_reel_%' AND updated_at>=?1`).bind(since).all();
+    for (const row of results) {
+      try {
+        const [value] = JSON.parse(row.payload_json) || [];
+        if (value?.record_key) keys.add(String(value.record_key));
+        if (value?.pick_ref) refs.add(String(value.pick_ref));
+      } catch {}
+    }
+  } catch {}
+  return { keys, refs };
+}
+
+function productPath(recordKey) {
+  return `/product?key=${encodeURIComponent(recordKey)}`;
+}
+
+async function resolveOwnerPick(env, pick, used, fetcher) {
+  if (!rakutenApiConfigured(env)) return null;
+  const itemCode = rakutenItemCodeFromUrl(pick.url);
+  let candidates = [];
+  if (itemCode) candidates = await searchRakutenMarketplace(env, '', fetcher, '', { itemCode }).catch(() => []);
+  else if (pick.query) candidates = await searchRakutenMarketplace(env, String(pick.query), fetcher).catch(() => []);
+  const chosen = itemCode
+    ? (candidates || []).find((candidate) => String(candidate?.record_key || '') === `RAKUTEN:${itemCode}` && Number(candidate?.offers?.[0]?.price) > 0) || null
+    : pickMatchingCandidate(candidates, pick.query, used.keys);
+  return chosen;
+}
+
+// その日の商品を選ぶ（同じ日は D1 の結果を返すだけ）。
+// forDate: その日（JST）の分として選ぶ。今日か明日だけ（前の晩に翌日の分を作れるように）。それ以外は今日。
+export function productReelDate(now = new Date(), forDate = '') {
+  const today = jstDate(now);
+  const tomorrow = jstDate(new Date(now.getTime() + 24 * 60 * 60 * 1000));
+  return [today, tomorrow].includes(String(forDate)) ? String(forDate) : today;
+}
+
+export async function resolveProductReelPick(env, { now = new Date(), forDate = '', fetcher = fetch, record = recordPriceObservations, drops = loadSharedPriceDrops, current = fetchCurrentProduct } = {}) {
+  if (!env?.PRODUCT_DB) return { source: 'none', reason: 'NO_DB' };
+  const date = productReelDate(now, forDate);
+  const cacheId = productReelCacheId(date);
+  const cached = await readRankingCache(env, 'HOSHILU', cacheId, 'PICK', now.getTime());
+  if (cached?.[0]) return cached[0];
+  const used = await recentlyUsed(env, now);
+  const picks = (await readRankingCache(env, 'HOSHILU', 'product_picks', 'PICKS', now.getTime())) || [];
+  let result = null;
+  const tried = [];
+  for (const pick of Array.isArray(picks) ? picks : []) {
+    const ref = pickRef(pick);
+    if (!ref || pick.posted_at || used.refs.has(ref)) continue;
+    const chosen = await resolveOwnerPick(env, pick, used, fetcher);
+    if (!chosen) { tried.push(ref); continue; }
+    const offer = chosen.offers[0];
+    await record(env, [chosen], { source: PRODUCT_REEL.source, now }).catch(() => {});
+    result = {
+      date, source: 'owner_pick', pick_ref: ref, query: String(pick.query || ''), record_key: String(chosen.record_key),
+      product_name: nameOf(chosen).slice(0, 120), price: Math.round(Number(offer.price)), marketplace: String(offer.marketplace || 'RAKUTEN_JP'),
+      image_url: String(chosen.image_url || ''), product_path: productPath(chosen.record_key)
+    };
+    break;
+  }
+  if (!result) {
+    // 値下がり（買い物ノートと同じ記録・同じ並び）。若い人が見ない物（作業着など）は選ばない
+    // 商品ページで「今の価格」を公式 API から取り直せる商品だけ（楽天の商品コード・JAN）。Yahoo! の店舗内コードは取り直せないので使わない。
+    // 今の価格は公式 API の値（取れなかった商品は飛ばす）。最大 5 商品まで確かめる。
+    const rows = ((await drops(env, now).catch(() => null)) || [])
+      .filter((item) => item.image_url && /^(?:RAKUTEN|JAN):/u.test(String(item.record_key || '')) && !used.keys.has(String(item.record_key)) && !notForYoung(item))
+      .sort((a, b) => (Number(a.focus) || 99) - (Number(b.focus) || 99) || (Number(b.drop_rate) || 0) - (Number(a.drop_rate) || 0))
+      .slice(0, 5);
+    for (const row of rows) {
+      const live = await current(env, String(row.record_key), fetcher).catch(() => null);
+      const offer = live?.status === 'OK' ? (live.candidates?.[0]?.offers || []).find((item) => Number(item?.price) > 0) : null;
+      if (!offer) { tried.push(String(row.record_key)); continue; }
+      result = {
+        date, source: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
+        product_name: String(row.product_name || '').replace(/\s+/gu, ' ').trim().slice(0, 120), price: Math.round(Number(offer.price)),
+        marketplace: String(offer.marketplace || row.marketplace || 'RAKUTEN_JP'),
+        image_url: String(row.image_url || ''), product_path: productPath(row.record_key),
+        max_price: Math.round(Number(row.max_price) || 0), drop_rate: Number(row.drop_rate) || 0, days: Number(row.days) || 0
+      };
+      break;
+    }
+  }
+  if (!result || !(result.price > 0)) {
+    const miss = { date, source: 'none', reason: 'NO_PRODUCT', tried };
+    await writeRankingCache(env, 'HOSHILU', cacheId, 'PICK', [miss], now.getTime(), PRODUCT_REEL.missTtlMs);
+    return miss;
+  }
+  result.marketplace_label = MALL_LABEL[result.marketplace] || result.marketplace;
+  result.tried = tried;
+  result.resolved_at = now.toISOString();
+  await writeRankingCache(env, 'HOSHILU', cacheId, 'PICK', [result], now.getTime(), PRODUCT_REEL.pickTtlMs);
+  return result;
+}
+
+export async function handleProductReelPickRoute(request, env, deps = {}) {
+  const url = new URL(request.url);
+  if (url.pathname !== PRODUCT_REEL.path) return null;
+  if (request.method !== 'GET') return new Response('method not allowed', { status: 405, headers: { allow: 'GET' } });
+  const pick = await resolveProductReelPick(env, { ...deps, forDate: url.searchParams.get('for') || '' }).catch(() => ({ source: 'none', reason: 'RESOLVE_FAILED' }));
+  return Response.json({ ok: pick?.source !== 'none', pick }, { headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+}
