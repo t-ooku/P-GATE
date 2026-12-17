@@ -15,7 +15,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { applyPhotoBands, PHOTO_BAND_RATIO } from './build-social-screens.mjs';
 import {
-  REEL_SECONDS, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot
+  REEL_SECONDS, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
+  productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId
 } from './product-reel-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -176,9 +177,20 @@ if (!head.ok || !/video\/mp4/u.test(head.headers.get('content-type') || '')) fin
 const existing = d1(`SELECT scheduled_at FROM social_post_queue WHERE platform='INSTAGRAM' AND status IN ('APPROVED','PUBLISHING','PUBLISHED') AND scheduled_at BETWEEN '${date}T02:00:00Z' AND '${date}T05:00:00Z'`).map((row) => row.scheduled_at);
 const slot = productReelSlot(date, existing, new Date());
 if (!slot) finish({ ok: false, reason: 'SLOT_PASSED', date });
-d1File(productReelInsertSql({ pick, mediaUrl, scheduledAt: slot, caption, now: new Date() }), 'insert.sql');
+// Instagram と Threads は同じ検査を通った同じ動画を、1 つの SQL で一緒に入れる（どちらかだけは出さない）。Threads は 15 分後。
+const threadsSlot = new Date(slot.getTime() + 15 * 60 * 1000);
+const threadsLink = productReelThreadsLink(pick);
+if (!threadsLink || /[^\x21-\x7e]/u.test(threadsLink) || threadsLink.includes('%')) finish({ ok: false, reason: 'THREADS_LINK_NOT_ASCII' });
+d1File([
+  productReelInsertSql({ pick, mediaUrl, scheduledAt: slot, caption, now: new Date() }),
+  productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt: threadsSlot, now: new Date() })
+].join('\n'), 'insert.sql');
 const queued = d1(`SELECT post_id,status,scheduled_at,content_format FROM social_post_queue WHERE post_id='${postId}'`)[0];
-log('queued', queued || {});
+const threadsQueued = d1(`SELECT post_id,status,scheduled_at,content_format FROM social_post_queue WHERE post_id='${productReelThreadsPostId(date)}'`)[0];
+log('queued', { instagram: queued || null, threads: threadsQueued || null });
+// 着地の確認: Threads のリンクが商品ページへ 302 すること
+const landing = await fetch(`${threadsLink}&qa=1`, { redirect: 'manual' });
+log('threads link', { status: landing.status, to_product: /^\/product\?key=|hoshilu\.app\/product\?key=/u.test(landing.headers.get('location') || '') });
 if (!queued) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED' });
 
 // ---------- 7. 指名に posted_at ----------
@@ -186,4 +198,4 @@ if (pick.source === 'owner_pick') {
   writeFileSync(PICKS_FILE, `${JSON.stringify(markPickPosted(picks, pick), null, 2)}\n`);
   log('pick marked posted', { pick_ref: pick.pick_ref });
 }
-finish({ ok: true, post_id: postId, scheduled_at: queued.scheduled_at, media_url: mediaUrl, source: pick.source, record_key: pick.record_key });
+finish({ ok: true, post_id: postId, threads_post_id: threadsQueued?.post_id || '', scheduled_at: queued.scheduled_at, media_url: mediaUrl, source: pick.source, record_key: pick.record_key });

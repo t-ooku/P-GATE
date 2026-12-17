@@ -135,7 +135,7 @@ import {
 } from './runway-generation.mjs';
 import { handleRunwayMediaRoute } from './social-media-r2.mjs';
 import { handleSlideReelRoute } from './instagram-reels.mjs';
-import { handleProductReelPickRoute } from './product-reels.mjs';
+import { handleProductReelPickRoute, productShortRedirect } from './product-reels.mjs';
 import { renderSeoPage, seoHubPaths, seoPagePaths } from './seo-pages.mjs';
 import { MEDIA_GENRE_PATHS, MEDIA_PATHS, MEDIA_SCENE_PATHS, handleOwnedMediaRoutes, handleTopDropsApi } from './owned-media.mjs';
 import { searchModeForMarketplace } from './marketplace-search-mode.mjs';
@@ -4284,6 +4284,8 @@ export default {
     // 2026-11-08 値下がりカードの「もっと下がったらLINEで知らせる」→ LINE を「見張る：番号」入力済みで開く
     // 2026-12-05: Amazon 紹介（Threads）の短い検索リンク。/s/<ASCII id> → /?q=<言葉>（src/amazon-picks-threads.mjs）
     if (request.method === 'GET' && url.pathname.startsWith('/s/')) return shortSearchRedirect(request.url);
+    // 2026-12-17: 商品紹介リール（Threads）の短い商品リンク。/p/<ASCII id> → /product?key=…（src/product-reels.mjs）
+    if (request.method === 'GET' && url.pathname.startsWith('/p/')) return productShortRedirect(request.url);
     // 2026-12-06: Amazon 紹介のページ /picks/<YYYYMMDD>・/picks/latest（Instagram のプロフィールのリンク先。src/amazon-picks-page.mjs）。
     // 購入先は /go の署名トークン（so=AMAZON_PICKS で outbound_commerce_events.source_marketplace に残り、他の送客と分けて数える）。
     const amazonPicksResponse = await handleAmazonPicksRoutes(request, env, {

@@ -5,6 +5,8 @@
 // - 楽天市場・Yahoo!ショッピングは文字の名前で出してよい（12/17〜。ロゴは使わない・公式に見せない）
 // - 体験・効能は言わない（価格と買える場所だけ）。数字は D1 の実測・公式 API の値だけ
 
+import { productShortId } from '../src/product-reels.mjs';
+
 export const PRODUCT_REEL_CAMPAIGN = 'hoshilu-product-reel';
 export const SLOT_UTC = Object.freeze({ primary: '03:15', fallback: '03:45' });
 
@@ -222,4 +224,37 @@ window.check=()=>{const bad=[];for(const n of document.querySelectorAll('[data-s
   for(const e of [n,...n.querySelectorAll('*')]){if(!e.textContent.trim())continue;const r=e.getBoundingClientRect();if(!r.width)continue;
    if(r.top<D.safe.top-1||r.bottom>D.safe.bottom+1||r.left<D.safe.left-1||r.right>D.safe.right+1||e.scrollWidth>e.clientWidth+2)bad.push((e.id||e.className||e.tagName)+':'+Math.round(r.top)+'-'+Math.round(r.bottom));}}return bad;};
 </script></body></html>`;
+}
+
+// ---------- 2026-12-17 Threads にも同じ動画（受信箱 2026-12-17-cowork-product-reels-threads.md） ----------
+// Instagram の 15 分後。文は短く、1 行目に結論。リンクは ASCII だけの /p/<id>（商品ページへ直行）。文末にアフィリエイトの一文。
+export const THREADS_DISCLOSURE = '※リンク先にはアフィリエイト広告を含む場合があります。';
+export function productReelThreadsPostId(date) {
+  return `${PRODUCT_REEL_CAMPAIGN}-threads-${String(date).replaceAll('-', '')}`;
+}
+export function productReelThreadsLink(pick) {
+  const id = productShortId(pick.record_key);
+  if (!id) return '';
+  const params = new URLSearchParams({ utm_source: 'threads', utm_medium: 'social', utm_campaign: PRODUCT_REEL_CAMPAIGN, utm_content: String(pick.date).replaceAll('-', '') });
+  return `https://hoshilu.app/p/${id}?${params}`;
+}
+export function productReelThreadsCaption(pick) {
+  const scenes = productReelScenes(pick);
+  const two = scenes.prices.length > 1;
+  const first = two
+    ? `楽天市場とYahoo!ショッピングで${scenes.verdict.replace('の差', '差')}｜${scenes.hook.title}`
+    : pick.type === 'price_drop' && dropLine(pick) ? `${scenes.hook.title}、${scenes.verdict}`
+      : `${scenes.hook.title}、${scenes.prices[0].label}で${priceYen(scenes.prices[0].price)}`;
+  return [first, `PR｜${scenes.prices.map((item) => `${item.label} ${priceYen(item.price)}`).join('／')}（${scenes.checked}）`, '今の値段と価格の記録はこちら', THREADS_DISCLOSURE]
+    .join('\n').replace(/最安値?/gu, '');
+}
+export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date() }) {
+  const at = now.toISOString();
+  const link = productReelThreadsLink(pick);
+  return `INSERT OR IGNORE INTO social_post_queue
+(post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
+ created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
+VALUES (${sqlText(productReelThreadsPostId(pick.date))},'THREADS',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
+ ${sqlText(productReelThreadsCaption(pick))},${sqlText(link)},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
+ ${sqlText(at)},${sqlText(at)},'','','VIDEO',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(pick.date)},0,${sqlText(productReelPostId(pick.date))},'');`;
 }

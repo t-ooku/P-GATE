@@ -294,8 +294,21 @@ function fillDaily(start, end, rows = []) {
   return daily;
 }
 
+// 2026-12-17 受信箱 2026-12-17-cowork-product-reels-threads.md §4: 同じ流入元が種類（medium）違いで 2 行に分かれていた
+// （threads の参照元由来と utm 由来など）。数え方は変えず、表示の前に流入元ごとに 1 行へ足し合わせる。
 function sourceRows(rows = []) {
-  return rows.map(row => ({
+  const merged = new Map();
+  for (const row of rows) {
+    const source = String(row.source || 'DIRECT').toLowerCase();
+    const medium = String(row.medium || 'NONE').toLowerCase();
+    const current = merged.get(source);
+    if (!current) { merged.set(source, { ...row, source, medium }); continue; }
+    for (const field of ['visitors', 'sessions', 'search_sessions', 'completed_search_sessions', 'value_sessions', 'outbound_sessions', 'watch_set_sessions']) {
+      current[field] = safeCount(current[field]) + safeCount(row[field]);
+    }
+    if (!current.medium.split('+').includes(medium)) current.medium = `${current.medium}+${medium}`;
+  }
+  return [...merged.values()].map(row => ({
     source: String(row.source || 'DIRECT').toLowerCase(),
     medium: String(row.medium || 'NONE').toLowerCase(),
     visitors: safeCount(row.visitors), sessions: safeCount(row.sessions),
