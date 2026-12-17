@@ -1,135 +1,157 @@
 #!/usr/bin/env node
-// 商品紹介リール（毎日 12:15 JST・0 円・Runway は使わない）。GitHub Actions の product-reel.yml から呼ぶ。
-// 受信箱 docs/handoff/claude-inbox/2026-12-17-cowork-auto-product-reels.md（統括の修正 12/17 が優先）。
+// 商品紹介リール（毎日 12:15 JST）。GitHub Actions の product-reel.yml から呼ぶ。
+// 受信箱（12/17）: 2026-12-17-cowork-auto-product-reels.md（統括の修正が優先）・…-video-spec.md（動画の中身・統括レビュー）・
+// …-product-reels-threads.md（Threads 12:30・商品ページ直行）・…-product-reels-ai-actress.md（月水金の AI 女優版。別の PR）。
 //
-// 1. ops/social/product-picks.json（指名）を D1 に写す（Worker が楽天の公式 API で商品を探すため）
-// 2. Worker の /api/social/product-reel-pick でその日の商品を受け取る（指名 → 値下がり の順。数字は D1・公式 API の値）
-// 3. HOSHILU の商品ページ（本番）を 3 画面撮る（商品と今の価格・価格の記録・買える場所）。店の画像の下側はぼかす
-// 4. 字幕を画面の上に重ね、最後の 1 枚（hoshilu.app へ）を足して ffmpeg で 1080×1920 の動画にする
-// 5. 自動検査（長さ・大きさ・音・字幕の禁止語）→ R2 reels/product/<日付>.mp4 → social_post_queue に APPROVED（12:15 JST）
-// 6. 指名を出した時は product-picks.json の行に posted_at を書く（ワークフローがコミットする）
-// 検査に落ちた・商品が無い日は出さず、理由を出力する（作らない・ごまかさない）。
+// 流れ
+// 1. ops/social/product-picks.json（指名）を D1 に写す（Worker が楽天・Yahoo! の公式 API で商品を探すため）
+// 2. まだ予約していない「作った動画」（ops/social/product-reels/<日付>.json）があれば、それを先に扱う:
+//    最初の 3 本は統括の合格（ops/social/product-reel-approvals.json）があるものだけ予約。合格待ちの間は新しく作らない。
+// 3. 無ければ、Worker の /api/social/product-reel-pick でその日の商品を受け取り、動画を作る（15 秒・1080×1920）:
+//    商品の写真（大きいサイズ）・値段の差・販売ページの特徴・楽天と Yahoo! の価格・HOSHILU の価格の記録・プロフへ
+// 4. 自動検査 → R2 reels/product/<日付>.mp4 → 確認用のスクショ 3 枚（0・7・13 秒）と記録を repo に置く
+// 5. 予約: Instagram 12:15（前後 30 分に他の行があれば 12:45）・Threads はその 15 分後。2 行は 1 つの SQL で入れる。
+//    公開の直前に Worker が価格を公式 API で取り直し、1 円でも違えば出さない（src/product-reels.mjs）。
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, statSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { applyPhotoBands, PHOTO_BAND_RATIO } from './build-social-screens.mjs';
 import {
   REEL_SECONDS, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
-  productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId
+  productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState
 } from './product-reel-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const REPO = path.resolve(ROOT, '..', '..');
 const PICKS_FILE = path.join(ROOT, 'ops/social/product-picks.json');
+const SETTINGS_FILE = path.join(ROOT, 'ops/social/product-reel-settings.json');
+const APPROVALS_FILE = path.join(ROOT, 'ops/social/product-reel-approvals.json');
+const BUILT_DIR = path.join(ROOT, 'ops/social/product-reels');
+const RECORD_FILE = path.join(REPO, 'docs/handoff/claude-inbox/2026-12-17-cowork-auto-product-reels-video-spec.md');
+const ASSETS_DIR = path.join(REPO, 'docs/handoff/claude-inbox/assets');
 const WORK = path.resolve(process.env.PRODUCT_REEL_WORKDIR || path.join(ROOT, 'product-reel-work'));
 const BASE = process.env.PRODUCT_REEL_BASE || 'https://hoshilu.app';
 const MUSIC = path.join(ROOT, 'public/social/hoshilu-reel-9malls-pop-v1.mp4');
 const WRANGLER = ['--yes', 'wrangler@4.121.0'];
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = /^--([^=]+)=(.*)$/.exec(a); return m ? [m[1], m[2]] : [a.replace(/^--/, ''), 'true']; }));
 const dryRun = args['dry-run'] === 'true';
+const offline = process.env.PRODUCT_REEL_OFFLINE === '1';
 mkdirSync(WORK, { recursive: true });
+mkdirSync(BUILT_DIR, { recursive: true });
 const report = { started_at: new Date().toISOString(), steps: [] };
 const log = (message, extra = {}) => { report.steps.push({ at: new Date().toISOString(), message, ...extra }); console.log(`[product-reel] ${message}${Object.keys(extra).length ? ' ' + JSON.stringify(extra) : ''}`); };
 const finish = (outcome) => { report.outcome = outcome; writeFileSync(path.join(WORK, 'report.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(outcome)); process.exit(0); };
 
 const run = (cmd, cmdArgs) => execFileSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const d1Rows = (out) => JSON.parse(out)[0]?.results || [];
-const d1 = (sql) => d1Rows(run('npx', [...WRANGLER, 'd1', 'execute', 'PRODUCT_DB', '--remote', '--json', '--command', sql]));
-const d1File = (sql, name) => { const file = path.join(WORK, name); writeFileSync(file, sql); return run('npx', [...WRANGLER, 'd1', 'execute', 'PRODUCT_DB', '--remote', '--json', '--file', file, '--yes']); };
+const d1 = (sql) => (offline ? [] : d1Rows(run('npx', [...WRANGLER, 'd1', 'execute', 'PRODUCT_DB', '--remote', '--json', '--command', sql])));
+const d1File = (sql, name) => { const file = path.join(WORK, name); writeFileSync(file, sql); return offline ? '' : run('npx', [...WRANGLER, 'd1', 'execute', 'PRODUCT_DB', '--remote', '--json', '--file', file, '--yes']); };
+const readJson = (file, fallback) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; } };
+const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 
 const jstDate = (date = new Date()) => new Date(date.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
 const now = new Date();
-// 日付の指定が無い時: 15:00 JST（06:00Z）より前なら今日、後なら翌日の分（夕方の手動・遅れた定時でも翌日の 12:15 に間に合わせる）
+// 日付の指定が無い時: 15:00 JST（06:00Z）より前なら今日、後なら翌日の分
 const date = /^\d{4}-\d{2}-\d{2}$/.test(String(args.date || '')) ? String(args.date)
   : now.getUTCHours() >= 6 ? jstDate(new Date(now.getTime() + 24 * 3600e3)) : jstDate(now);
 
-// ---------- 1. 指名を D1 へ ----------
-const picks = existsSync(PICKS_FILE) ? JSON.parse(readFileSync(PICKS_FILE, 'utf8')) : [];
-// 指名の写しは試作（--dry-run）でも行う（Worker が指名から選べるように。投稿の予約・R2 は試作では書かない）
+// ---------- 1. 指名を D1 へ（試作でも行う。予約・R2 は試作では書かない） ----------
+const picks = readJson(PICKS_FILE, []);
+const settings = readJson(SETTINGS_FILE, {});
+const approvals = readJson(APPROVALS_FILE, []);
 d1File(picksSyncSql(picks, now), 'picks.sql');
 log('picks synced', { count: picks.length, open: picks.filter((pick) => !pick.posted_at).length });
 
-// 同じ日の行が既にあれば何もしない（定時が 2 回走っても 1 本）
-const postId = productReelPostId(date);
-if (!dryRun && d1(`SELECT post_id FROM social_post_queue WHERE post_id='${postId}'`).length) finish({ ok: true, skipped: 'ALREADY_QUEUED', post_id: postId });
+// ---------- 2. 作ったが予約していない動画を先に扱う ----------
+const pendingBuilt = readdirSync(BUILT_DIR).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/u.test(name)).sort()
+  .map((name) => ({ file: path.join(BUILT_DIR, name), meta: readJson(path.join(BUILT_DIR, name), null) }))
+  .filter((item) => item.meta && !item.meta.queued_at && !item.meta.dropped_at);
+const queuedCount = Number(d1("SELECT COUNT(*) AS n FROM social_post_queue WHERE campaign_id='hoshilu-product-reel' AND platform='INSTAGRAM' AND status IN ('APPROVED','PUBLISHING','PUBLISHED')")[0]?.n || 0);
 
-// ---------- 2. その日の商品 ----------
-// 試し（--dry-run だけ）: PRODUCT_REEL_PICK_FILE にその日の商品の JSON を置くと、Worker に聞かずにそれで作る
+async function queueBuilt({ file, meta }) {
+  const review = reviewState({ queuedCount, required: Number(settings.first_reviews_required ?? 3), approvals, pickDate: meta.pick.date });
+  if (!review.ok) finish({ ok: true, awaiting_review: true, pick_date: meta.pick.date, note: review.note });
+  // 予約する日（今日の枠に間に合わなければ明日）。動画の価格は公開の直前に Worker が取り直す
+  const slotDate = now.getUTCHours() >= 6 ? jstDate(new Date(now.getTime() + 24 * 3600e3)) : jstDate(now);
+  if (d1(`SELECT post_id FROM social_post_queue WHERE post_id='${productReelPostId(slotDate)}'`).length) finish({ ok: true, skipped: 'SLOT_ALREADY_QUEUED', slot_date: slotDate });
+  const existing = d1(`SELECT scheduled_at FROM social_post_queue WHERE platform='INSTAGRAM' AND status IN ('APPROVED','PUBLISHING','PUBLISHED') AND scheduled_at BETWEEN '${slotDate}T02:00:00Z' AND '${slotDate}T05:00:00Z'`).map((row) => row.scheduled_at);
+  const slot = productReelSlot(slotDate, existing, new Date());
+  if (!slot) finish({ ok: true, skipped: 'SLOT_PASSED', slot_date: slotDate });
+  const threadsLink = productReelThreadsLink(meta.pick);
+  if (!threadsLink || /[^\x21-\x7e]/u.test(threadsLink) || threadsLink.includes('%')) finish({ ok: false, reason: 'THREADS_LINK_NOT_ASCII' });
+  if (dryRun) finish({ ok: true, dry_run: true, would_queue: { slot_date: slotDate, slot: slot.toISOString() } });
+  d1File([
+    productReelInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: slot, caption: meta.caption, now: new Date(), slotDate }),
+    productReelThreadsInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 15 * 60 * 1000), now: new Date(), slotDate })
+  ].join('\n'), 'insert.sql');
+  const queued = d1(`SELECT post_id,status,scheduled_at FROM social_post_queue WHERE post_id IN ('${productReelPostId(slotDate)}','${productReelThreadsPostId(slotDate)}')`);
+  log('queued', { rows: queued });
+  if (queued.length !== 2) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED', rows: queued });
+  const landing = await fetch(`${threadsLink}&qa=1`, { redirect: 'manual' });
+  log('threads link', { status: landing.status, to_product: /\/product\?key=/u.test(landing.headers.get('location') || '') });
+  writeJson(file, { ...meta, queued_at: new Date().toISOString(), slot_date: slotDate, scheduled_at: slot.toISOString() });
+  if (meta.pick.source === 'owner_pick') writeJson(PICKS_FILE, markPickPosted(picks, { ...meta.pick, date: slotDate }));
+  finish({ ok: true, queued: true, slot_date: slotDate, scheduled_at: slot.toISOString(), pick_date: meta.pick.date, media_url: meta.media_url });
+}
+if (pendingBuilt.length && !dryRun) await queueBuilt(pendingBuilt[0]);
+
+// ---------- 3. その日の商品 ----------
 const pickFile = dryRun ? String(process.env.PRODUCT_REEL_PICK_FILE || '') : '';
 const { pick } = pickFile
   ? { pick: JSON.parse(readFileSync(pickFile, 'utf8')) }
   : await (await fetch(`${BASE}/api/social/product-reel-pick?for=${date}`, { headers: { accept: 'application/json', 'user-agent': 'HOSHILU-product-reel' } })).json();
 if (!pick || pick.source === 'none' || !(pick.price > 0) || pick.date !== date) finish({ ok: false, reason: `NO_PRODUCT:${pick?.reason || pick?.source || 'unknown'}`, tried: pick?.tried || [] });
-log('pick', { source: pick.source, record_key: pick.record_key, price: pick.price, marketplace: pick.marketplace });
+if (!dryRun && existsSync(path.join(BUILT_DIR, `${date}.json`))) finish({ ok: true, skipped: 'ALREADY_BUILT', date });
+log('pick', { source: pick.source, type: pick.type, record_key: pick.record_key, offers: pick.offers });
 
-// ---------- 3. 素材: HOSHILU の商品ページから「商品の写真」と「値段の証拠（価格の記録 or 今の価格）」を撮る ----------
-// 商品の写真は API の画像を直接使わず、HOSHILU の商品ページに出ている写真を切り出す（API 規約の SNS 利用が未確認のため。
-// video-spec「だめなら商品ページの画面の中の画像＋大きい文字で」）。店の写真の下側（価格などの焼き込み）はぼかす。
+// ---------- 4. 素材と動画 ----------
 const { chromium } = await import('playwright');
 const browser = await chromium.launch();
-const toDataUrl = (file) => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
-let photoFile = '';
-let proofFile = '';
+const toDataUrl = (buffer, type) => `data:${type};base64,${Buffer.from(buffer).toString('base64')}`;
 const stills = [];
 const out = path.join(WORK, `product-reel-${date.replaceAll('-', '')}.mp4`);
-let safety = [];
+const safety = [];
 try {
+  // 商品の写真（統括レビュー: 大きいサイズ。小さい写真しか無い商品は出さない）
+  const photoResponse = await fetch(pick.photo_url || '', { headers: { 'user-agent': 'HOSHILU-product-reel' } }).catch(() => null);
+  if (!photoResponse?.ok) finish({ ok: false, reason: 'PHOTO_FETCH_FAILED', photo_url: pick.photo_url || '' });
+  const photoType = (photoResponse.headers.get('content-type') || 'image/jpeg').split(';')[0];
+  const photo = toDataUrl(await photoResponse.arrayBuffer(), photoType);
+  const probePage = await browser.newPage();
+  await probePage.setContent(`<img id="i" src="${photo}">`);
+  const photoSize = await probePage.evaluate(() => new Promise((resolve) => { const i = document.getElementById('i'); const done = () => resolve({ w: i.naturalWidth, h: i.naturalHeight }); if (i.complete) done(); else i.onload = done; }));
+  await probePage.close();
+  if (Math.min(photoSize.w, photoSize.h) < 400) finish({ ok: false, reason: 'LOW_RES_PHOTO', photoSize });
+
+  // 値段の証拠（HOSHILU の商品ページ。価格の記録のグラフ、無ければ「今いくら？」）。?qa=1 で人の訪問に数えない
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, locale: 'ja-JP', isMobile: true, hasTouch: true,
     bypassCSP: true, serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 HOSHILU-product-reel' });
   await context.route(/^https?:\/\/(?:[a-z0-9-]+\.)*valuecommerce\.(?:com|ne\.jp)(?:[/:?]|$)/iu, (route) => route.abort());
   const page = await context.newPage();
-  // ?qa=1: 人の訪問に数えない（KPI の除外）
   await page.goto(`${BASE}${pick.product_path}&qa=1`, { waitUntil: 'load', timeout: 60000 });
   await page.waitForSelector('.product-now', { timeout: 30000 });
   await page.waitForSelector('.product-offers, .product-now-missing', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  // 商品ページに「今の価格」が出ていない（販売終了・取得失敗）商品は出さない
   if (!(await page.locator('.product-now-price').count()) || await page.locator('.product-now-missing').count()) finish({ ok: false, reason: 'CURRENT_PRICE_NOT_SHOWN', record_key: pick.record_key });
-  await page.addStyleTag({ content: `.tab-bar,.install-banner,.pwa-install,.toast,[role="dialog"],.cookie-banner,.sticky-cta{display:none!important}
-.hoshilu-reel-photo{position:relative!important;display:block!important;background:#fff}
-.hoshilu-photo-band{position:absolute!important;inset:0!important;margin:0!important;overflow:hidden!important;background:#fff!important;clip-path:inset(${Math.round((1 - PHOTO_BAND_RATIO) * 100)}% 0 0 0)!important;z-index:1!important;pointer-events:none!important}
-.hoshilu-photo-band img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;filter:blur(12px) saturate(.7)!important;transform:scale(1.3)!important;transform-origin:50% 85%!important}` });
-  await page.evaluate(() => {
-    for (const img of document.querySelectorAll('.product-head > img, .product-head img')) {
-      if (img.closest('.hoshilu-reel-photo')) continue;
-      const wrap = document.createElement('span');
-      wrap.className = 'hoshilu-reel-photo';
-      img.replaceWith(wrap);
-      wrap.append(img);
-    }
-  });
-  // ぼかしの複製の写真が読み込まれるまで待ってから確かめる（読み込み前は masked が 0 になる）
-  let bands = await page.evaluate(applyPhotoBands, ['.hoshilu-reel-photo']);
-  for (let tries = 0; tries < 10 && bands.photos > bands.masked; tries += 1) {
-    await page.waitForTimeout(500);
-    bands = await page.evaluate(applyPhotoBands, ['.hoshilu-reel-photo']);
-  }
-  if (!bands.photos || bands.photos > bands.masked) finish({ ok: false, reason: 'PRODUCT_PHOTO_NOT_READY', bands });
-  photoFile = path.join(WORK, 'photo.png');
-  await page.locator('.hoshilu-reel-photo').first().screenshot({ path: photoFile });
-  // 値段の証拠: 価格の記録のグラフがあればそれ、無ければ「今いくら？」
+  await page.addStyleTag({ content: '.tab-bar,.install-banner,.pwa-install,.toast,[role="dialog"],.cookie-banner,.sticky-cta{display:none!important}' });
   const hasChart = await page.locator('.product-history .product-chart').count();
-  proofFile = path.join(WORK, 'proof.png');
+  const proofFile = path.join(WORK, 'proof.png');
   await page.locator(hasChart ? '.product-history' : '.product-now').first().screenshot({ path: proofFile });
-  log('materials captured', { photo: true, proof: hasChart ? 'history' : 'now' });
+  log('materials', { photo: photoSize, proof: hasChart ? 'history' : 'now' });
 
-  // ---------- 4. 動画（30 コマ／秒で 1 コマずつ描いて ffmpeg でつなぐ） ----------
   const stage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-  await stage.setContent(productReelHtml({ pick, photo: toDataUrl(photoFile), proof: toDataUrl(proofFile) }), { waitUntil: 'load' });
+  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png') }), { waitUntil: 'load' });
   await stage.evaluate(() => document.fonts.ready);
   const framesDir = path.join(WORK, 'frames');
   mkdirSync(framesDir, { recursive: true });
   const FPS = 30;
-  const total = REEL_SECONDS * FPS;
-  for (let index = 0; index < total; index += 1) {
+  for (let index = 0; index < REEL_SECONDS * FPS; index += 1) {
     const t = index / FPS;
     await stage.evaluate((value) => window.seek(value), t);
-    // 文字が安全域から出ていないか・欠けていないか（場面ごとに 1 回）
-    if ([30, 120, 255, 300, 360, 420].includes(index)) safety.push(...(await stage.evaluate(() => window.check())).map((item) => `${t.toFixed(1)}s ${item}`));
+    if ([15, 120, 225, 300, 360, 420].includes(index)) safety.push(...(await stage.evaluate(() => window.check())).map((item) => `${t.toFixed(1)}s ${item}`));
     await stage.screenshot({ path: path.join(framesDir, `f${String(index).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
   }
-  // 統括の確認用のスクショ（0 秒・7 秒・13 秒）
   for (const second of [0, 7, 13]) {
     const file = path.join(WORK, `still-${String(second).padStart(2, '0')}s.jpg`);
     await stage.evaluate((value) => window.seek(value), second === 0 ? 0.6 : second);
@@ -141,8 +163,6 @@ execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join
   '-filter_complex', `[0:v]format=yuv420p[vout];[1:a]atrim=0:${REEL_SECONDS},afade=t=in:d=0.3,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2,volume=0.7[aout]`,
   '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
   '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], { stdio: 'inherit' });
-
-// コマの画像は消す（成果物には動画・素材・確認用のスクショだけ残す）
 rmSync(path.join(WORK, 'frames'), { recursive: true, force: true });
 
 // ---------- 5. 自動検査 ----------
@@ -161,41 +181,37 @@ const checks = {
   caption_pr_first: caption.startsWith('PR｜'),
   text_inside_safe_area: safety.length === 0,
   no_cheapest_claim: !/最安/u.test(`${caption} ${sceneText}`),
-  no_experience_or_effect_claim: !/使ってみた|効果があ|効いた|治る|生える|改善します/u.test(`${caption} ${sceneText}`),
+  no_experience_or_effect_claim: !/使ってみた|効果があ|効いた|治る|生える|改善します|おすすめ/u.test(`${caption} ${sceneText}`),
+  sns_claim_only_with_basis: !scenes.hook.kicker.includes('SNS') || Boolean(pick.seen_on),
   numbers_from_pick: scenes.prices.every((item) => item.price > 0) && caption.includes(Math.round(scenes.prices[0].price).toLocaleString('ja-JP'))
 };
-log('qa', { checks, duration, safety: safety.slice(0, 10), stills: stills.map((file) => path.basename(file)) });
+log('qa', { checks, duration, safety: safety.slice(0, 10) });
 if (!Object.values(checks).every(Boolean)) finish({ ok: false, reason: 'QA_FAILED', checks, safety: safety.slice(0, 10) });
-if (dryRun) finish({ ok: true, dry_run: true, file: out, caption, checks });
+if (dryRun) finish({ ok: true, dry_run: true, file: out, caption, checks, stills: stills.map((file) => path.basename(file)) });
 
-// ---------- 6. R2 → 投稿の予約 ----------
+// ---------- 6. R2・確認用のスクショ・記録 ----------
 const r2Key = `reels/product/${date.replaceAll('-', '')}.mp4`;
 run('npx', [...WRANGLER, 'r2', 'object', 'put', `hoshilu-social-media/${r2Key}`, '--file', out, '--content-type', 'video/mp4', '--remote']);
 const mediaUrl = `${BASE}/social/${r2Key}`;
 const head = await fetch(mediaUrl, { method: 'HEAD' });
 if (!head.ok || !/video\/mp4/u.test(head.headers.get('content-type') || '')) finish({ ok: false, reason: `MEDIA_NOT_SERVED_${head.status}`, media_url: mediaUrl });
-const existing = d1(`SELECT scheduled_at FROM social_post_queue WHERE platform='INSTAGRAM' AND status IN ('APPROVED','PUBLISHING','PUBLISHED') AND scheduled_at BETWEEN '${date}T02:00:00Z' AND '${date}T05:00:00Z'`).map((row) => row.scheduled_at);
-const slot = productReelSlot(date, existing, new Date());
-if (!slot) finish({ ok: false, reason: 'SLOT_PASSED', date });
-// Instagram と Threads は同じ検査を通った同じ動画を、1 つの SQL で一緒に入れる（どちらかだけは出さない）。Threads は 15 分後。
-const threadsSlot = new Date(slot.getTime() + 15 * 60 * 1000);
-const threadsLink = productReelThreadsLink(pick);
-if (!threadsLink || /[^\x21-\x7e]/u.test(threadsLink) || threadsLink.includes('%')) finish({ ok: false, reason: 'THREADS_LINK_NOT_ASCII' });
-d1File([
-  productReelInsertSql({ pick, mediaUrl, scheduledAt: slot, caption, now: new Date() }),
-  productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt: threadsSlot, now: new Date() })
-].join('\n'), 'insert.sql');
-const queued = d1(`SELECT post_id,status,scheduled_at,content_format FROM social_post_queue WHERE post_id='${postId}'`)[0];
-const threadsQueued = d1(`SELECT post_id,status,scheduled_at,content_format FROM social_post_queue WHERE post_id='${productReelThreadsPostId(date)}'`)[0];
-log('queued', { instagram: queued || null, threads: threadsQueued || null });
-// 着地の確認: Threads のリンクが商品ページへ 302 すること
-const landing = await fetch(`${threadsLink}&qa=1`, { redirect: 'manual' });
-log('threads link', { status: landing.status, to_product: /^\/product\?key=|hoshilu\.app\/product\?key=/u.test(landing.headers.get('location') || '') });
-if (!queued) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED' });
-
-// ---------- 7. 指名に posted_at ----------
-if (pick.source === 'owner_pick') {
-  writeFileSync(PICKS_FILE, `${JSON.stringify(markPickPosted(picks, pick), null, 2)}\n`);
-  log('pick marked posted', { pick_ref: pick.pick_ref });
-}
-finish({ ok: true, post_id: postId, threads_post_id: threadsQueued?.post_id || '', scheduled_at: queued.scheduled_at, media_url: mediaUrl, source: pick.source, record_key: pick.record_key });
+mkdirSync(ASSETS_DIR, { recursive: true });
+const stillNames = stills.map((file) => {
+  const name = `${date}-product-reel-${path.basename(file).replace(/^still-/u, '')}`;
+  copyFileSync(file, path.join(ASSETS_DIR, name));
+  return name;
+});
+const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at: new Date().toISOString(), checks };
+writeJson(path.join(BUILT_DIR, `${date}.json`), meta);
+const review = reviewState({ queuedCount, required: Number(settings.first_reviews_required ?? 3), approvals, pickDate: date });
+appendFileSync(RECORD_FILE, `
+### ${jstDate(new Date())} 自動（scripts/product-reel.mjs）: 商品紹介リール ${date} を作成${review.ok ? '' : `（統括の確認待ち。合格なら tools/line-worker/ops/social/product-reel-approvals.json に {"date": "${date}", "ok": true, "by": "cowork"} を足す）`}
+- 商品: ${pick.product_name}（${pick.record_key}${pick.yahoo_record_key ? ` / ${pick.yahoo_record_key}` : ''}）・選び方 ${pick.source}／${pick.type}
+- 価格: ${scenes.prices.map((item) => `${item.label} ${item.price.toLocaleString('ja-JP')}円`).join('、')}（${scenes.checked}）
+- 1 行目: ${caption.split('\n')[0]}
+- 動画: ${mediaUrl}
+- スクショ（0・7・13 秒）: ${stillNames.map((name) => `![${name}](assets/${name})`).join(' ')}
+`);
+log('built', { media_url: mediaUrl, stills: stillNames, awaiting_review: !review.ok });
+if (!review.ok) finish({ ok: true, awaiting_review: true, built: date, media_url: mediaUrl });
+await queueBuilt({ file: path.join(BUILT_DIR, `${date}.json`), meta });

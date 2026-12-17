@@ -1,6 +1,8 @@
 {
   "version": "2026-09-17",
   "note": "2026-09-06 大隆さん決定（指示書 2026-09-06 全面再設計版 §A）: 月・水・土は Runway 新規生成 Reel。scripts/auto-runway-reel.mjs がこのファイルから当日の型を選び、生成→後処理→自動QA→投稿キューまで無人で行う。セリフは固定・固有名詞なし・数字なし（架空の価格/割引/実績を言わせない）。 2026-09-08 追記: 生成映像に崩れた日本語のスマホ画面が写ったまま公開された事故を受け、機器・文字を写さない指示を強め、後処理前フレームの文字検出（Cloud Vision TEXT_DETECTION）で機械的に弾くようにした。指示だけでは動画モデルは守らない。 2026-09-11 追記（Cowork暫定主幹）: 2026-09-04 大隆さん決定「今後のAI女優は最初の女優（v1）」と 9/6 指示書「人物は25〜40代主婦層中心」に対し、このファイルは v2（22歳設定）参照のままで、9/7〜9/9 の自動生成Reel（3本）が v2、希望価格ウォッチ推し静止画Reel（build-watch-reel.py）が v1 と、同じアカウントで顔が2人に割れていた。以後は v1 参照に統一する。 2026-09-17 大隆さん決定: リールは週2回（火・金 20:15 JST、生成は当日 06:00 JST）、必ず AI 女優 v1 の声付き新規生成。内容はユーザー向けとショップ・セラー向けを半々にする（火=ユーザー向け、金=セラー向けを週ごとに順送り）。カルーセル画像（月・水・土）は ops/social/carousels-v3.json。 2026-10-23 大隆さん「女優が説明しながらスマホ映像をメインで、価格履歴の画面を案内しよう。最後に女優が出てくる構成」: 生成の声はそのまま、最後の字幕の前までは実際の画面（ユーザー向け=商品ページの価格の記録、セラー向け=出品者向けページ）の録画に声を重ね、最後の字幕から女優を出す（scripts/auto-runway-reel.mjs composeVoiceover）。火の型に price_history_check を追加。セラー向けの最後の案内は theme.ui_caption。",
+  "fun_reels_enabled": false,
+  "fun_reels_note": "2026-12-17 大隆さん・統括: 火・金 20:15 の AI 女優の楽しいリール（この themes.json の auto-runway-reel）は、runway_budget_policy.kill_switch を 0 に戻しても再開しない。再開は fun_reels_enabled を true にした時だけ。商品紹介リールの AI 女優は ops/social/product-reel-settings.json の ai_actress で別に許可する。",
   "persona": "hoshilu-approved-model-reference-v1",
   "character_image_url": "https://hoshilu.app/social/runway/hoshilu-approved-model-reference-v1.jpg",
   "product_image_url": "https://hoshilu.app/social/runway/hoshilu-product-screen-v1.jpg",

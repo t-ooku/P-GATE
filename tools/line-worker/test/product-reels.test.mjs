@@ -153,8 +153,11 @@ test('商品紹介リール（中身）: 特徴は販売ページの言葉だけ
 
 test('商品紹介リール（中身）: 15 秒の場面・1 行目に結論の PR キャプション・安全域の検査がある', () => {
   const pick = { date: '2026-12-18', checked_on: '2026-12-17', source: 'owner_pick', type: 'price_gap', query: '生え際 ペン', label: '生え際ペン', product_name: '【公式】生え際 ペン', features: ['汗・水に強いタイプ', '全3色'], offers: [{ label: 'Yahoo!ショッピング', price: 2180 }, { label: '楽天市場', price: 2480 }], gap: 300, price: 2480, marketplace_label: '楽天市場' };
-  const scenes = productReelScenes(pick);
+  const scenes = productReelScenes({ ...pick, seen_on: 'instagram' });
   assert.equal(scenes.hook.kicker, 'SNSで話題の');
+  assert.equal(scenes.hook.headline, '同じ商品で 300円差', '最初の 1 秒に値段の差（統括レビュー）');
+  assert.equal(scenes.ctaPrice, 'Yahoo!ショッピング 2,180円〜');
+  assert.equal(productReelScenes(pick).hook.kicker, '', '根拠（seen_on）が無い指名は「SNSで話題の」と言わない');
   assert.deepEqual(scenes.hook.question, ['楽天とYahoo!、', 'どっちが安い？']);
   assert.equal(scenes.verdict, '300円の差');
   assert.equal(scenes.checked, '12/17 確認・送料別');
@@ -169,7 +172,8 @@ test('商品紹介リール（中身）: 15 秒の場面・1 行目に結論の 
   assert.equal(REEL_SECONDS, 15);
   // 値下がりの型
   const drop = productReelScenes({ ...pick, source: 'price_drop', type: 'price_drop', offers: [{ label: '楽天市場', price: 8800 }], max_price: 11000, price: 8800 });
-  assert.equal(drop.hook.kicker, '値下がり速報');
+  assert.equal(drop.hook.kicker, '値下がり中の');
+  assert.equal(drop.hook.headline, '2週間で 2,200円 下がった');
   assert.equal(drop.verdict, '2週間で 2,200円 下がった');
 });
 
@@ -227,4 +231,54 @@ test('Threads: 同じ動画を 15 分後に。1 行目に結論、PR、確認日
   assert.match(sql, /'hoshilu-product-reel-threads-20261218','THREADS','hoshilu-product-reel'/);
   assert.match(sql, /'2026-12-18T03:30:00.000Z','APPROVED',1/);
   assert.match(sql, /'VIDEO','auto_product_reel:owner_pick','2026-12-18',0,'hoshilu-product-reel-instagram-20261218'/);
+});
+
+// 2026-12-17 統括レビュー・video-spec「頻度と安全装置」・ai-actress（許可の分離）
+import { recheckProductReelPrices, largePhotoUrl, assertProductReelCurrent } from '../src/product-reels.mjs';
+import { reviewState, productReelInsertSql as insertV2 } from '../scripts/product-reel-lib.mjs';
+
+test('商品紹介リール: 写真は大きいサイズ（楽天の _ex=600x600）', () => {
+  assert.equal(largePhotoUrl('https://thumbnail.image.rakuten.co.jp/@0_mall/a/cabinet/x.jpg?_ex=128x128'), 'https://thumbnail.image.rakuten.co.jp/@0_mall/a/cabinet/x.jpg?_ex=600x600');
+  assert.equal(largePhotoUrl('https://thumbnail.image.rakuten.co.jp/@0_mall/a/cabinet/x.jpg'), 'https://thumbnail.image.rakuten.co.jp/@0_mall/a/cabinet/x.jpg?_ex=600x600');
+  assert.equal(largePhotoUrl('http://x/a.jpg'), '');
+});
+
+test('商品紹介リール: 最初の 3 本は統括の合格があるものだけ予約。4 本目からは確認なし', () => {
+  assert.equal(reviewState({ queuedCount: 0, required: 3, approvals: [], pickDate: '2026-12-18' }).ok, false);
+  assert.equal(reviewState({ queuedCount: 0, required: 3, approvals: [{ date: '2026-12-18', ok: true, by: 'cowork' }], pickDate: '2026-12-18' }).ok, true);
+  assert.equal(reviewState({ queuedCount: 2, required: 3, approvals: [{ date: '2026-12-18', ok: false }], pickDate: '2026-12-18' }).ok, false);
+  assert.equal(reviewState({ queuedCount: 3, required: 3, approvals: [], pickDate: '2026-12-21' }).ok, true);
+  const sql = insertV2({ pick: { date: '2026-12-18', source: 'owner_pick', product_path: '/product?key=RAKUTEN%3Aa%3A1' }, mediaUrl: 'https://hoshilu.app/social/reels/product/20261218.mp4', scheduledAt: new Date('2026-12-19T03:15:00Z'), caption: 'PR｜x', slotDate: '2026-12-19' });
+  assert.match(sql, /'hoshilu-product-reel-instagram-20261219'/, '出す日の post_id');
+  assert.match(sql, /'product-reel-pick:2026-12-18','REEL'/, '選んだ日は creative_asset_id に残す');
+});
+
+test('商品紹介リール: 投稿の直前に価格を取り直し、1 円でも違う・在庫切れ・別の販売ページなら出さない', async () => {
+  const pick = { record_key: 'RAKUTEN:shop:pen1', yahoo_record_key: 'JAN:4573606170119', yahoo_url: 'https://store.shopping.yahoo.co.jp/s/p.html', offers: [{ marketplace: 'RAKUTEN_JP', price: 796 }, { marketplace: 'YAHOO_JP', price: 1050 }] };
+  const current = (price, stock = 'IN_STOCK') => async () => ({ status: 'OK', candidates: [{ offers: [{ price, stock_status: stock }] }] });
+  const yahoo = (price, url = pick.yahoo_url) => async () => [{ offers: [{ price, product_url: url, stock_status: 'IN_STOCK' }] }];
+  assert.deepEqual(await recheckProductReelPrices({}, pick, { current: current(796), yahooSearch: yahoo(1050) }), { ok: true });
+  assert.equal((await recheckProductReelPrices({}, pick, { current: current(797), yahooSearch: yahoo(1050) })).reason, 'RAKUTEN_PRICE_796_TO_797');
+  assert.equal((await recheckProductReelPrices({}, pick, { current: current(796, 'OUT_OF_STOCK'), yahooSearch: yahoo(1050) })).reason, 'RAKUTEN_OUT_OF_STOCK');
+  assert.equal((await recheckProductReelPrices({}, pick, { current: current(796), yahooSearch: yahoo(1050, 'https://other') })).reason, 'YAHOO_LISTING_NOT_FOUND');
+  assert.equal((await recheckProductReelPrices({}, pick, { current: async () => ({ status: 'NOT_FOUND', candidates: [] }), yahooSearch: yahoo(1050) })).reason, 'RAKUTEN_NOT_FOUND');
+  // 公開の時の止め方: 理由つきで REVIEW_REQUIRED（social-publisher の既存の処理）
+  const source = readFileSync(new URL('../src/social-publisher.mjs', import.meta.url), 'utf8');
+  assert.match(source, /await assertProductReelCurrent\(env, row, \{ fetcher: fetchImpl \}\);\s*const externalId = await publishSocialPost/);
+  assert.match(source, /message\.startsWith\('PRODUCT_REEL_RECHECK_FAILED:'\)/);
+  // Threads は Instagram が止まっていたら出さない
+  const db = { prepare: () => ({ bind: () => ({ first: async () => ({ status: 'REVIEW_REQUIRED' }) }) }) };
+  await assert.rejects(assertProductReelCurrent({ PRODUCT_DB: db }, { campaign_id: 'hoshilu-product-reel', platform: 'THREADS', crosspost_group_id: 'hoshilu-product-reel-instagram-20261218', creative_asset_id: 'product-reel-pick:2026-12-18' }), /PRODUCT_REEL_RECHECK_FAILED:INSTAGRAM_REVIEW_REQUIRED/);
+  await assertProductReelCurrent({}, { campaign_id: 'other' });
+});
+
+test('許可の分離: 火・金の楽しいリールは fun_reels_enabled が true の時だけ（kill_switch を戻しても動かない）。商品紹介リールの AI 女優は別の設定', () => {
+  const themes = JSON.parse(readFileSync(new URL('../ops/runway/auto/themes.json', import.meta.url), 'utf8'));
+  assert.equal(themes.fun_reels_enabled, false);
+  const script = readFileSync(new URL('../scripts/auto-runway-reel.mjs', import.meta.url), 'utf8');
+  assert.ok(script.indexOf("themes.fun_reels_enabled !== true") > 0 && script.indexOf("themes.fun_reels_enabled !== true") < script.indexOf('runwayGenerationPaused(d1(RUNWAY_POLICY_SQL))'));
+  const settings = JSON.parse(readFileSync(new URL('../ops/social/product-reel-settings.json', import.meta.url), 'utf8'));
+  assert.equal(settings.first_reviews_required, 3);
+  assert.deepEqual(settings.ai_actress.weekdays, ['mon', 'wed', 'fri']);
+  assert.equal(settings.ai_actress.max_jobs, 9);
 });

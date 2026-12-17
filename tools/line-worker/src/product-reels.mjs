@@ -28,6 +28,7 @@ export const PRODUCT_REEL = Object.freeze({
   path: '/api/social/product-reel-pick'
 });
 const MALL_LABEL = Object.freeze({ RAKUTEN_JP: '楽天市場', YAHOO_JP: 'Yahoo!ショッピング' });
+export const PICK_VERSION = 2;
 
 export const productReelCacheId = (date) => `product_reel_${String(date).replaceAll('-', '')}`;
 
@@ -90,7 +91,9 @@ async function pairByJan(env, query, used, fetcher) {
   for (const candidate of listed.slice(0, 3)) {
     const jan = String(candidate.record_key).slice(4);
     const rakuten = await searchRakutenMarketplace(env, jan, fetcher, '', { exactJan: jan }).catch(() => []);
-    const match = (rakuten || []).find((item) => /^RAKUTEN:/u.test(String(item?.record_key || '')) && Number(item?.offers?.[0]?.price) > 0 && !used.keys.has(String(item.record_key)));
+    // 統括レビュー 12/17: 楽天側の商品名にも検索語の言葉が全部入っている物だけ（「生え際ペン」で白髪かくしのスティックを出さない）
+    const match = (rakuten || []).find((item) => /^RAKUTEN:/u.test(String(item?.record_key || '')) && Number(item?.offers?.[0]?.price) > 0 && !used.keys.has(String(item.record_key))
+      && tokens.every((token) => nameOf(item).normalize('NFKC').toLowerCase().includes(token)));
     if (match) return { rakuten: match, yahoo: candidate };
   }
   return null;
@@ -137,6 +140,14 @@ export function productFeatures(...texts) {
   return found;
 }
 
+// 統括レビュー 12/17: 写真は大きいサイズ（楽天の画像 URL の _ex=600x600）。
+export function largePhotoUrl(url) {
+  const value = String(url || '');
+  if (!/^https:\/\//iu.test(value)) return '';
+  if (/thumbnail\.image\.rakuten\.co\.jp/iu.test(value)) return /[?&]_ex=\d+x\d+/iu.test(value) ? value.replace(/([?&]_ex=)\d+x\d+/iu, '$1600x600') : `${value}${value.includes('?') ? '&' : '?'}_ex=600x600`;
+  return value;
+}
+
 const offerOf = (candidate) => {
   const offer = candidate?.offers?.[0] || {};
   return { marketplace: String(offer.marketplace || ''), label: MALL_LABEL[offer.marketplace] || String(offer.marketplace || ''), price: Math.round(Number(offer.price) || 0) };
@@ -158,10 +169,13 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   const picks = (await readRankingCache(env, 'HOSHILU', 'product_picks', 'PICKS', now.getTime())) || [];
   // 指名が優先。値下がり・選べなかった結果を置いた後に指名が足された（まだ試していない指名がある）時だけ選び直す。
   const openRefs = (Array.isArray(picks) ? picks : []).filter((pick) => !pick?.posted_at).map(pickRef).filter(Boolean);
-  if (cached?.[0] && (cached[0].source === 'owner_pick' || !openRefs.some((ref) => !(cached[0].tried || []).includes(ref)))) return cached[0];
+  // 選び方の決まりを変えた時（PICK_VERSION）は、置いた結果を使わずに選び直す（12/17 統括レビュー: 商品名に検索語の言葉が両方入る物だけ）
+  const kept = cached?.[0] && Number(cached[0].v) === PICK_VERSION ? cached[0] : null;
+  if (kept && (kept.source === 'owner_pick' || !openRefs.some((ref) => !(kept.tried || []).includes(ref)))) return kept;
   const used = await recentlyUsed(env, now);
-  // 選び直す時は、この日の分として置いた値下がりの商品を「使った」に数えない
+  // 選び直す時は、この日の分として置いた商品・指名を「使った」に数えない
   if (cached?.[0]?.record_key) used.keys.delete(String(cached[0].record_key));
+  if (cached?.[0]?.pick_ref) used.refs.delete(String(cached[0].pick_ref));
   let result = null;
   const tried = [];
   for (const pick of Array.isArray(picks) ? picks : []) {
@@ -180,7 +194,12 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
       image_url: String(chosen.image_url || ''), product_path: productPath(chosen.record_key),
       label: tokensOf(pick.query).join('').slice(0, 14),
       features: productFeatures(nameOf(chosen), chosen.description, found.yahoo ? nameOf(found.yahoo) : '', found.yahoo?.description),
-      offers, gap: offers.length > 1 ? offers[offers.length - 1].price - offers[0].price : 0
+      offers, gap: offers.length > 1 ? offers[offers.length - 1].price - offers[0].price : 0,
+      // 「SNSで話題の」と言える根拠（大隆さんが SNS で見た、など）。指名の行の seen_on をそのまま持つ
+      seen_on: String(pick.seen_on || '').slice(0, 40),
+      photo_url: largePhotoUrl(chosen.image_url) || largePhotoUrl(found.yahoo?.image_url),
+      // 投稿直前の価格の再確認に使う（同じ販売ページか）
+      rakuten_url: String(chosen.offers?.[0]?.product_url || ''), yahoo_url: String(found.yahoo?.offers?.[0]?.product_url || '')
     };
     break;
   }
@@ -201,7 +220,7 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
         date, source: 'price_drop', type: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
         label: String(row.product_name || '').normalize('NFKC').replace(/【[^】]*】|\[[^\]]*\]/gu, ' ').trim().split(/\s+/u).slice(0, 2).join(' ').slice(0, 14),
         features: productFeatures(row.product_name, live.candidates?.[0]?.description),
-        offers: [liveOffer], gap: 0,
+        offers: [liveOffer], gap: 0, seen_on: '', photo_url: largePhotoUrl(row.image_url), rakuten_url: String(offer.product_url || ''), yahoo_url: '',
         product_name: String(row.product_name || '').replace(/\s+/gu, ' ').trim().slice(0, 120), price: Math.round(Number(offer.price)),
         marketplace: String(offer.marketplace || row.marketplace || 'RAKUTEN_JP'),
         image_url: String(row.image_url || ''), product_path: productPath(row.record_key),
@@ -216,6 +235,7 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
     return miss;
   }
   result.marketplace_label = MALL_LABEL[result.marketplace] || result.marketplace;
+  result.v = PICK_VERSION;
   // 価格を確かめた日（JST）。前の晩に翌日の分を作った時は、投稿の日ではなくこの日を字幕に出す
   result.checked_on = jstDate(now);
   result.tried = tried;
@@ -259,4 +279,46 @@ export function productShortRedirect(requestUrl) {
   }
   if (url.searchParams.get('qa') === '1') target.searchParams.set('qa', '1');
   return Response.redirect(target.toString(), 302);
+}
+
+// 2026-12-17 video-spec「投稿直前の値段の再確認（必須）」: 公開の直前に、動画に出した各販売先の価格を公式 API で取り直す。
+// 1 円でも違う・在庫切れ・取れない・販売ページが別物 → その日は出さない（理由を返す。呼び出し側が REVIEW_REQUIRED にする）。
+export async function recheckProductReelPrices(env, pick, { fetcher = fetch, current = fetchCurrentProduct, yahooSearch = searchYahooShopping } = {}) {
+  if (!pick || !Array.isArray(pick.offers) || !pick.offers.length) return { ok: false, reason: 'PICK_MISSING' };
+  for (const shown of pick.offers) {
+    if (shown.marketplace === 'RAKUTEN_JP') {
+      const live = await current(env, String(pick.record_key), fetcher).catch(() => null);
+      const offer = live?.status === 'OK' ? (live.candidates?.[0]?.offers || [])[0] : null;
+      if (!offer) return { ok: false, reason: `RAKUTEN_${live?.status || 'UNAVAILABLE'}` };
+      if (String(offer.stock_status || '') === 'OUT_OF_STOCK') return { ok: false, reason: 'RAKUTEN_OUT_OF_STOCK' };
+      if (Math.round(Number(offer.price)) !== Math.round(Number(shown.price))) return { ok: false, reason: `RAKUTEN_PRICE_${shown.price}_TO_${Math.round(Number(offer.price))}` };
+    } else if (shown.marketplace === 'YAHOO_JP') {
+      const jan = String(pick.yahoo_record_key || '').replace(/^JAN:/u, '');
+      if (!/^\d{8,14}$/u.test(jan) || !pick.yahoo_url) return { ok: false, reason: 'YAHOO_REFERENCE_MISSING' };
+      const list = await yahooSearch(env, jan, fetcher).catch(() => null);
+      const same = (list || []).find((item) => String(item?.offers?.[0]?.product_url || '') === pick.yahoo_url);
+      if (!same) return { ok: false, reason: 'YAHOO_LISTING_NOT_FOUND' };
+      const offer = same.offers[0];
+      if (String(offer.stock_status || '') === 'OUT_OF_STOCK') return { ok: false, reason: 'YAHOO_OUT_OF_STOCK' };
+      if (Math.round(Number(offer.price)) !== Math.round(Number(shown.price))) return { ok: false, reason: `YAHOO_PRICE_${shown.price}_TO_${Math.round(Number(offer.price))}` };
+    }
+  }
+  return { ok: true };
+}
+
+export async function assertProductReelCurrent(env, row, deps = {}) {
+  if (String(row?.campaign_id || '') !== PRODUCT_REEL.campaign) return;
+  // 商品を選んだ日（作った日）。統括の確認待ちで後の日に出す時もこの日の選びで確かめる
+  const date = /^product-reel-pick:(\d{4}-\d{2}-\d{2})$/u.exec(String(row.creative_asset_id || ''))?.[1] || String(row.jst_publish_date || '');
+  // Threads は、同じ動画の Instagram が直前の確認で止まっていたら出さない（どちらかで落ちたら両方出さない）
+  if (String(row.platform || '') === 'THREADS' && row.crosspost_group_id) {
+    const sibling = await env.PRODUCT_DB.prepare('SELECT status,last_error FROM social_post_queue WHERE post_id=?1').bind(String(row.crosspost_group_id)).first().catch(() => null);
+    if (sibling && ['REVIEW_REQUIRED', 'FAILED'].includes(String(sibling.status))) throw new Error(`PRODUCT_REEL_RECHECK_FAILED:INSTAGRAM_${sibling.status}`);
+  }
+  const cached = await readRankingCache(env, 'HOSHILU', productReelCacheId(date), 'PICK', Date.parse(`${date}T00:00:00Z`) || Date.now());
+  const raw = cached?.[0] ? null : await env.PRODUCT_DB.prepare(`SELECT payload_json FROM marketplace_ranking_cache WHERE marketplace_id='HOSHILU' AND category_id=?1 AND ranking_type='PICK'`).bind(productReelCacheId(date)).first().catch(() => null);
+  let pick = cached?.[0] || null;
+  if (!pick && raw?.payload_json) { try { pick = JSON.parse(raw.payload_json)[0]; } catch {} }
+  const result = await recheckProductReelPrices(env, pick, deps);
+  if (!result.ok) throw new Error(`PRODUCT_REEL_RECHECK_FAILED:${result.reason}`);
 }

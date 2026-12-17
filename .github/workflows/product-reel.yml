@@ -5,6 +5,12 @@ name: Product reel (daily 12:15 JST, free)
 # 定時: main の daily-social-screens.yml（00:07Z / 03:07Z）→ build-social-carousels.yml → このファイル（同じ日は 2 回目で何もしない）。
 # 手動: workflow_dispatch（date を空にすると今日。前の晩に翌日の分を作る時は date に翌日）。
 on:
+  # 統括の合格（approvals）や指名（picks）を足したコミットで、すぐ予約・作成まで進める
+  push:
+    branches: [feature/ui-search-v2]
+    paths:
+      - tools/line-worker/ops/social/product-reel-approvals.json
+      - tools/line-worker/ops/social/product-picks.json
   workflow_dispatch:
     inputs:
       date:
@@ -36,7 +42,7 @@ concurrency:
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,12 +82,15 @@ jobs:
           path: ${{ runner.temp }}/product-reel
           retention-days: 14
           if-no-files-found: ignore
-      - name: Record posted picks
+      - name: Record the reel (built reels, stills, picks, record)
+        if: always()
         run: |
           set -euo pipefail
-          if git diff --quiet -- tools/line-worker/ops/social/product-picks.json; then echo "picks unchanged"; exit 0; fi
           git config user.name "hoshilu-patch-bot"
           git config user.email "noreply@hoshilu.app"
-          git add tools/line-worker/ops/social/product-picks.json
-          git commit -m "chore(social): 商品紹介リールで出した指名に posted_at [skip ci]"
+          for p in tools/line-worker/ops/social/product-picks.json tools/line-worker/ops/social/product-reels docs/handoff/claude-inbox/assets docs/handoff/claude-inbox/2026-12-17-cowork-auto-product-reels-video-spec.md; do
+            if [ -e "$p" ]; then git add "$p"; fi
+          done
+          if git diff --cached --quiet; then echo "nothing to record"; exit 0; fi
+          git commit -m "chore(social): 商品紹介リールの記録（作成・スクショ・予約） [skip ci]"
           for i in 1 2 3; do git pull --rebase origin feature/ui-search-v2 && git push origin HEAD:refs/heads/feature/ui-search-v2 && break; sleep 5; done

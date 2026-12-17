@@ -1,6 +1,7 @@
 import { withThreadsToken } from './threads-token.mjs';
 import { assertSellerMarketingCurrent } from './seller-marketing-guard.mjs';
 import { socialTrialCaption } from '../public/seller-trial-policy.mjs';
+import { assertProductReelCurrent } from './product-reels.mjs';
 import {
   getInstagramPublishCredentials, instagramOAuthReadiness
 } from './instagram-oauth.mjs';
@@ -1116,6 +1117,8 @@ export async function runDueSocialPosts(env, now = new Date(), fetchImpl = fetch
           WHERE post_id=?1 AND status='PUBLISHING'`).bind(row.post_id, liveCaption, now.toISOString()).run();
         row.caption = liveCaption;
       }
+      // 2026-12-17 商品紹介リール: 公開の直前に、動画に出した価格を公式 API で取り直す（違えば出さない）
+      await assertProductReelCurrent(env, row, { fetcher: fetchImpl });
       const externalId = await publishSocialPost(row, env, fetchImpl, {
         onJobCreated: async (jobId) => {
           await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET platform_job_id=?2,updated_at=?3
@@ -1135,10 +1138,10 @@ export async function runDueSocialPosts(env, now = new Date(), fetchImpl = fetch
       const message = clean(error?.message || error, 300);
       const previous = previousSocialRetry(row.last_error);
       const attempts = previous.count + 1;
-      if (message.includes(DAILY_AI_ACTRESS_POLICY_ERROR) || message.startsWith('SELLER_MARKETING_REVIEW_REQUIRED:')) {
+      if (message.includes(DAILY_AI_ACTRESS_POLICY_ERROR) || message.startsWith('SELLER_MARKETING_REVIEW_REQUIRED:') || message.startsWith('PRODUCT_REEL_RECHECK_FAILED:')) {
         await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET status='REVIEW_REQUIRED',last_error=?2,
           updated_at=?3 WHERE post_id=?1 AND status IN ('APPROVED','PUBLISHING')`)
-          .bind(row.post_id, message.startsWith('SELLER_MARKETING_REVIEW_REQUIRED:') ? message : DAILY_AI_ACTRESS_POLICY_ERROR, now.toISOString()).run();
+          .bind(row.post_id, message.startsWith('SELLER_MARKETING_REVIEW_REQUIRED:') || message.startsWith('PRODUCT_REEL_RECHECK_FAILED:') ? message : DAILY_AI_ACTRESS_POLICY_ERROR, now.toISOString()).run();
       } else if (isTransientSocialPublishError(message) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS) {
         // A Meta container that is still processing on the following cron has
         // already had at least five minutes plus two bounded polling windows.
