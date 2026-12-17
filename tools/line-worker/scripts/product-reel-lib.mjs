@@ -111,3 +111,115 @@ export function markPickPosted(picks, pick) {
       : entry;
   });
 }
+
+// ---------- 2026-12-17 動画の中身（受信箱 2026-12-17-cowork-auto-product-reels-video-spec.md が優先） ----------
+// 主役は商品。HOSHILU の画面は「値段の証拠」として短く。15 秒・1080×1920・1.5〜2 秒ごとに場面が変わる。
+// 文字は安全域（上下 250px を避ける）に置き、欠けていないかを撮る前に自動で確かめる（productReelHtml の check()）。
+export const REEL_SECONDS = 15;
+export const SAFE_AREA = Object.freeze({ top: 250, bottom: 1920 - 250, left: 40, right: 1080 - 40 });
+
+const priceYen = (n) => `${Math.round(Number(n) || 0).toLocaleString('ja-JP')}円`;
+
+export function productReelScenes(pick) {
+  const offers = Array.isArray(pick.offers) && pick.offers.length ? pick.offers : [{ label: pick.marketplace_label, price: pick.price }];
+  const two = offers.length > 1;
+  const label = String(pick.label || shortProductName(pick.product_name, 14));
+  const drop = pick.type === 'price_drop' && Number(pick.max_price) > Number(pick.price) ? Number(pick.max_price) - Number(pick.price) : 0;
+  const checked = `${md(pick.checked_on || pick.date)} 確認・送料別`;
+  const features = (Array.isArray(pick.features) ? pick.features : []).slice(0, 2);
+  return {
+    hook: {
+      kicker: pick.source === 'owner_pick' ? 'SNSで話題の' : drop ? '値下がり速報' : 'いま売れている',
+      title: label,
+      question: two ? ['楽天とYahoo!、', 'どっちが安い？'] : drop ? ['いくら下がった？'] : ['どこで、', 'いくらで買える？']
+    },
+    features: features.length ? features : [shortProductName(pick.product_name, 22)],
+    featureNote: features.length ? '販売ページの記載より' : '',
+    prices: offers.map((offer) => ({ label: offer.label, price: Math.round(Number(offer.price) || 0) })),
+    verdict: two ? `${priceYen(pick.gap || (offers[offers.length - 1].price - offers[0].price))}の差`
+      : drop ? `2週間で ${priceYen(drop)} 下がった` : 'HOSHILUで毎日記録',
+    checked,
+    proofLabel: 'HOSHILUの価格の記録',
+    cta: ['今の値段は', 'プロフのリンクから']
+  };
+}
+
+// 1 行目に結論。「PR｜」で始める（統括の 8）。ハッシュタグは 5 個前後、#最安値 は使わない。
+export function productReelCaptionV2(pick) {
+  const scenes = productReelScenes(pick);
+  const two = scenes.prices.length > 1;
+  const conclusion = two ? `楽天とYahoo!で${scenes.verdict}｜${scenes.hook.title}`
+    : pick.type === 'price_drop' && dropLine(pick) ? `${scenes.hook.title}、${scenes.verdict}`
+      : `${scenes.hook.title}、${scenes.prices[0].label}で${priceYen(scenes.prices[0].price)}`;
+  const words = String(pick?.query || '').normalize('NFKC').split(/[\s　]+/u).filter((word) => /^[\p{L}\p{N}ー]{2,15}$/u.test(word));
+  const tags = [...new Set([...words.map((word) => `#${word}`), '#価格比較', '#楽天市場', ...(two ? ['#Yahooショッピング'] : ['#値下がり']), '#HOSHILU'])]
+    .filter((tag) => !/最安/u.test(tag)).slice(0, 6).join(' ');
+  return [
+    `PR｜${conclusion}`,
+    `${shortProductName(pick.product_name, 40)}`,
+    ...scenes.prices.map((item) => `${item.label}：${priceYen(item.price)}`),
+    `（${scenes.checked}）`,
+    dropLine(pick),
+    '今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。',
+    '',
+    tags
+  ].filter((line, index, all) => line || index === all.length - 2).join('\n').replace(/最安値?/gu, '').trim();
+}
+
+const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/gu, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// 時刻 t（秒）を渡すと、その瞬間の画面になる 1 枚の HTML（window.seek(t)）。アニメーションは CSS ではなく seek で決める（毎回同じ絵になる）。
+export function productReelHtml({ pick, photo, proof }) {
+  const s = productReelScenes(pick);
+  const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA }).replace(/</gu, '\\u003c');
+  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#140f2e;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff}
+.scene{position:absolute;inset:0;opacity:0}
+.bg{position:absolute;inset:-60px;background:center/cover no-repeat;filter:blur(40px) brightness(.55) saturate(1.2)}
+.photo{position:absolute;left:50%;width:820px;height:820px;margin-left:-410px;border-radius:44px;background:#fff center/contain no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.txt{position:absolute;left:60px;right:60px;text-align:center;font-weight:900;line-height:1.25;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+.kicker{font-size:52px;color:#ffd84d}.title{font-size:104px}.q{font-size:64px;line-height:1.3;background:#ff4f8b;border-radius:28px;padding:20px 34px;display:inline-block}
+.chip{display:block;margin:0 auto 34px;width:fit-content;max-width:940px;font-size:76px;font-weight:900;background:#fff;color:#2a1a7a;border-radius:32px;padding:26px 40px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.note{font-size:34px;color:#d9ceff;font-weight:700}
+.row{display:block;background:rgba(255,255,255,.1);border-radius:30px;padding:28px 44px 22px;margin:0 0 30px}
+.row .m{display:block;font-size:48px;font-weight:800;white-space:nowrap}.row .p{display:block;text-align:right;font-size:120px;font-weight:900;color:#fff;white-space:nowrap;line-height:1.15}.row.low .p{color:#ffd84d}
+.verdict{font-size:110px;font-weight:900;color:#ff4f8b;background:#fff;border-radius:36px;padding:18px 40px;display:inline-block}
+.proof{position:absolute;left:60px;right:60px;border-radius:30px;background:#fff center/contain no-repeat}
+.pr{position:absolute;top:262px;left:50px;font-size:34px;font-weight:900;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:12px;padding:4px 16px;z-index:10}
+.pill{display:inline-block;margin-top:40px;font-size:84px;font-weight:900;background:#fff;color:#4a2fd0;border-radius:999px;padding:24px 60px}
+</style></head><body>
+<div class="pr" data-safe>PR</div>
+<section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:520px;background-image:url('${photo}')"></div>
+ <div class="txt" style="top:280px" data-safe><div class="kicker">${htmlEscape(s.hook.kicker)}</div><div class="title">${htmlEscape(s.hook.title)}</div></div>
+ <div class="txt" style="top:1420px" data-safe><span class="q">${s.hook.question.map(htmlEscape).join('<br>')}</span></div></section>
+<section class="scene" id="s2"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p2" style="top:330px;width:560px;height:560px;margin-left:-280px;background-image:url('${photo}')"></div>
+ <div class="txt" style="top:960px" data-safe>${s.features.map((feature, index) => `<span class="chip" id="f${index}">${htmlEscape(feature)}</span>`).join('')}${s.featureNote ? `<div class="note">${htmlEscape(s.featureNote)}</div>` : ''}</div></section>
+<section class="scene" id="s3" style="background:linear-gradient(170deg,#2a1a7a,#140f2e)">
+ <div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.hook.title)}</div><div class="note" style="margin-top:12px">${htmlEscape(s.checked)}</div></div>
+ <div style="position:absolute;top:560px;left:60px;right:60px" data-safe>${s.prices.map((item, index) => `<div class="row${index === 0 && s.prices.length > 1 ? ' low' : ''}" id="r${index}"><span class="m">${htmlEscape(item.label)}</span><span class="p" id="n${index}">0円</span></div>`).join('')}</div>
+ <div class="txt" style="top:1300px" data-safe><span class="verdict" id="v">${htmlEscape(s.verdict)}</span></div></section>
+<section class="scene" id="s4" style="background:#140f2e"><div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.proofLabel)}</div></div>
+ <div class="proof" style="top:430px;height:1180px;background-image:url('${proof}')"></div></section>
+<section class="scene" id="s5" style="background:linear-gradient(160deg,#6d4aff,#2a1a7a)"><div class="txt" style="top:640px" data-safe><div class="title" style="font-size:96px">${s.cta.map(htmlEscape).join('<br>')}</div><span class="pill">hoshilu.app</span>
+ <div class="note" style="margin-top:60px">価格は変わることがあります</div></div></section>
+<script>
+const D=${data};
+const ease=(x)=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+const fade=(t,a,b,f=.25)=>Math.max(0,Math.min(1,(t-a)/f,(b-t)/f));
+const yen=(n)=>Math.round(n).toLocaleString('ja-JP')+'円';
+window.seek=(t)=>{
+  const sc=[['s1',0,2.2],['s2',2.2,6],['s3',6,9.6],['s4',9.6,11.2],['s5',11.2,${REEL_SECONDS}.5]];
+  for(const [id,a,b] of sc){document.getElementById(id).style.opacity=fade(t,a-(a?0.25:1),b+.25);}
+  const z=1+0.08*ease(t/2.2), r=Math.sin(t*3)*1.2;
+  document.getElementById('p1').style.transform='scale('+z+') rotate('+r+'deg)';
+  document.getElementById('p2').style.transform='scale('+(1+0.04*ease((t-2.2)/3.8))+')';
+  [0,1].forEach((i)=>{const c=document.getElementById('f'+i);if(c){const k=ease((t-2.5-i*1.3)/.35);c.style.opacity=k;c.style.transform='translateY('+(40*(1-k))+'px) scale('+(0.9+0.1*k)+')';}});
+  D.prices.forEach((p,i)=>{const k=ease((t-6.1-i*0.2)/.45);const n=document.getElementById('n'+i);n.textContent=yen(p.price*k);const row=document.getElementById('r'+i);row.style.opacity=Math.max(0,Math.min(1,(t-6.05-i*0.2)/.15));});
+  const v=document.getElementById('v');const kv=ease((t-6.75)/.25);v.style.opacity=kv;v.style.transform='scale('+(0.6+0.4*kv+(kv>=1?0.04*Math.sin((t-7)*10):0))+')';
+};
+window.check=()=>{const bad=[];for(const n of document.querySelectorAll('[data-safe]')){const sc=n.closest('.scene');if(sc&&getComputedStyle(sc).opacity==='0')continue;
+  for(const e of [n,...n.querySelectorAll('*')]){if(!e.textContent.trim())continue;const r=e.getBoundingClientRect();if(!r.width)continue;
+   if(r.top<D.safe.top-1||r.bottom>D.safe.bottom+1||r.left<D.safe.left-1||r.right>D.safe.right+1||e.scrollWidth>e.clientWidth+2)bad.push((e.id||e.className||e.tagName)+':'+Math.round(r.top)+'-'+Math.round(r.bottom));}}return bad;};
+</script></body></html>`;
+}

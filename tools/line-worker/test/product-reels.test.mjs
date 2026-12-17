@@ -119,3 +119,56 @@ test('商品紹介リール: 予約の行（REEL・APPROVED・utm 付き）と�
   assert.equal(picks[0].query, '生え際 ペン');
   assert.equal(picks[0].by, 'owner');
 });
+
+// 2026-12-17 動画の中身（受信箱 2026-12-17-cowork-auto-product-reels-video-spec.md が優先）
+import { productFeatures } from '../src/product-reels.mjs';
+import { productReelCaptionV2, productReelHtml, productReelScenes, SAFE_AREA, REEL_SECONDS } from '../scripts/product-reel-lib.mjs';
+
+test('商品紹介リール（中身）: 指名は Yahoo! の JAN → 楽天の同じ JAN（既存の C-1 判定）で両方の価格をそろえる', async () => {
+  const db = fakeDb();
+  const now = new Date('2026-12-17T10:00:00Z');
+  db.rows.set('HOSHILU|product_picks|PICKS', { payload_json: JSON.stringify([{ query: '生え際 ペン', by: 'owner' }]), expires_at: '2099-12-31T00:00:00Z' });
+  const env = { PRODUCT_DB: db, RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k', YAHOO_SHOPPING_CLIENT_ID: 'y'.repeat(30) };
+  const jan = '4573606170119';
+  const fetcher = async (raw) => {
+    const url = new URL(String(raw));
+    if (/yahoo/u.test(url.hostname)) return Response.json({ hits: [{ name: '生え際 ペン ウォータープルーフ', price: 2180, url: 'https://store.shopping.yahoo.co.jp/s/p.html', janCode: jan, inStock: true, code: 's_p', image: { medium: 'https://item-shopping.c.yimg.jp/i/p.jpg' } }] });
+    return Response.json({ Items: [{ itemName: `生え際 ペン JAN:${jan}`, itemCaption: `JANコード：${jan}`, itemCode: 'shop:pen1', itemPrice: 2480, itemUrl: 'https://item.rakuten.co.jp/shop/pen1/', mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/p.jpg'], availability: 1 }] });
+  };
+  const pick = await resolveProductReelPick(env, { now, forDate: '2026-12-18', fetcher, record: async () => {}, drops: async () => [] });
+  assert.equal(pick.type, 'price_gap');
+  assert.equal(pick.record_key, 'RAKUTEN:shop:pen1');
+  assert.equal(pick.yahoo_record_key, `JAN:${jan}`);
+  assert.deepEqual(pick.offers.map((offer) => [offer.label, offer.price]), [['Yahoo!ショッピング', 2180], ['楽天市場', 2480]]);
+  assert.equal(pick.gap, 300);
+  assert.deepEqual(pick.features, ['汗・水に強いタイプ']);
+  assert.equal(pick.label, '生え際ペン');
+});
+
+test('商品紹介リール（中身）: 特徴は販売ページの言葉だけ（2 つまで）。効能は作らない', () => {
+  assert.deepEqual(productFeatures('白髪隠し ペンタイプ 生え際 ウォータープルーフ 全3色'), ['汗・水に強いタイプ', '全3色']);
+  assert.deepEqual(productFeatures('加湿器 大容量 4L 日本製'), ['日本製', '大容量']);
+  assert.deepEqual(productFeatures('ふつうの商品'), []);
+});
+
+test('商品紹介リール（中身）: 15 秒の場面・1 行目に結論の PR キャプション・安全域の検査がある', () => {
+  const pick = { date: '2026-12-18', checked_on: '2026-12-17', source: 'owner_pick', type: 'price_gap', query: '生え際 ペン', label: '生え際ペン', product_name: '【公式】生え際 ペン', features: ['汗・水に強いタイプ', '全3色'], offers: [{ label: 'Yahoo!ショッピング', price: 2180 }, { label: '楽天市場', price: 2480 }], gap: 300, price: 2480, marketplace_label: '楽天市場' };
+  const scenes = productReelScenes(pick);
+  assert.equal(scenes.hook.kicker, 'SNSで話題の');
+  assert.deepEqual(scenes.hook.question, ['楽天とYahoo!、', 'どっちが安い？']);
+  assert.equal(scenes.verdict, '300円の差');
+  assert.equal(scenes.checked, '12/17 確認・送料別');
+  const caption = productReelCaptionV2(pick);
+  assert.match(caption.split('\n')[0], /^PR｜楽天とYahoo!で300円の差｜生え際ペン$/);
+  assert.doesNotMatch(caption, /最安/);
+  assert.ok((caption.match(/#/gu) || []).length <= 6);
+  const html = productReelHtml({ pick, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==' });
+  assert.match(html, /window\.seek=/);
+  assert.match(html, /window\.check=/);
+  assert.match(html, new RegExp(`"top":${SAFE_AREA.top}`));
+  assert.equal(REEL_SECONDS, 15);
+  // 値下がりの型
+  const drop = productReelScenes({ ...pick, source: 'price_drop', type: 'price_drop', offers: [{ label: '楽天市場', price: 8800 }], max_price: 11000, price: 8800 });
+  assert.equal(drop.hook.kicker, '値下がり速報');
+  assert.equal(drop.verdict, '2週間で 2,200円 下がった');
+});
