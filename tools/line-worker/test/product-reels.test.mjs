@@ -350,3 +350,16 @@ test('product reel: IG, Threads and Story rows all satisfy the real social_post_
   const rows = db.prepare("SELECT post_id,platform,content_format FROM social_post_queue WHERE campaign_id='hoshilu-product-reel' ORDER BY scheduled_at").all();
   assert.deepEqual(rows.map((row) => [row.platform, row.content_format]), [['INSTAGRAM', 'REEL'], ['THREADS', 'REEL'], ['INSTAGRAM', 'STORY']]);
 });
+
+// 2026-12-17 夜: 22:00 の公開直前の値段確認で楽天 API が一時的に失敗し、3 本とも人の確認待ちで止まった。一時的な失敗だけはやり直す
+test('product reel recheck: only a temporary Rakuten API failure is retried, price changes still stop the post', async () => {
+  const { isRetryableProductReelRecheck } = await import('../src/social-publisher.mjs');
+  assert.equal(isRetryableProductReelRecheck('PRODUCT_REEL_RECHECK_FAILED:RAKUTEN_API_FAILURE'), true);
+  assert.equal(isRetryableProductReelRecheck('PRODUCT_REEL_RECHECK_FAILED:RAKUTEN_UNAVAILABLE'), true);
+  for (const reason of ['RAKUTEN_PRICE_1020_TO_1100', 'RAKUTEN_OUT_OF_STOCK', 'RAKUTEN_NOT_FOUND', 'YAHOO_LISTING_NOT_FOUND', 'INSTAGRAM_REVIEW_REQUIRED', 'PICK_MISSING']) {
+    assert.equal(isRetryableProductReelRecheck(`PRODUCT_REEL_RECHECK_FAILED:${reason}`), false, reason);
+  }
+  const source = (await import('node:fs')).readFileSync(new URL('../src/social-publisher.mjs', import.meta.url), 'utf8');
+  assert.match(source, /isRetryableProductReelRecheck\(message\) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS/);
+  assert.match(source, /\(isTransientSocialPublishError\(message\) \|\| recheckRetryable\) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS/);
+});
