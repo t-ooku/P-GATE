@@ -45,3 +45,15 @@ kpi: purchase_clicks
 - Instagram の API ではストーリーズにリンクのスタンプを付けられない見込み（付けられるなら付ける）。付けられない時は「プロフのリンクから」の文字で。
 
 ## Claude 記録
+
+### 2026-12-17 19:15 JST Claude Code: **分離済み**（kill_switch を 0 に戻してよい）
+- コミット: `0734f487`（PR #908、feature/ui-search-v2 にマージ済み）
+- 中身:
+  - 火・金の楽しいリール（main の auto-runway-reel.yml → `tools/line-worker/scripts/auto-runway-reel.mjs`）は、`tools/line-worker/ops/runway/auto/themes.json` の `fun_reels_enabled: false` で止まる。
+  - この判定は kill_switch の判定より前にある。定期実行（12/18 金 06:00 JST = 12/17 21:00Z を含む）は、Runway の job を作らずに「fun_reels_disabled」で終わる（費用 0）。
+  - auto-runway-reel.yml は実行のたびに feature/ui-search-v2 を checkout するので、この設定がそのまま効く。Worker のデプロイは要らない。
+- 確かめ方:
+  - テスト `tools/line-worker/test/product-reels.test.mjs`「許可の分離」で、`fun_reels_enabled` が false であること、その判定が kill_switch の判定より前にあることを確かめている（PR #908 の CI は緑）。
+  - 12/18 06:00 の実行結果は、Actions の auto-runway-reel の出力（OUTCOME `fun_reels_disabled`）で見られる。
+- 商品紹介リールの AI 女優の許可は別にある。`tools/line-worker/ops/social/product-reel-settings.json` の `ai_actress`（月水金＋今夜の木曜、9 本まで）。
+- Claude Code は kill_switch を触っていない。**統括（Cowork）が 0 に戻してください。**
