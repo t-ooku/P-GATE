@@ -21,6 +21,10 @@ on:
         description: 'Build only (no D1 / R2 / queue)'
         required: false
         default: 'false'
+      publish_at:
+        description: 'Instagram time (ISO8601 UTC, e.g. 2026-12-17T13:00:00Z). Empty = 12:15 JST'
+        required: false
+        default: ''
   workflow_call:
     inputs:
       date:
@@ -31,6 +35,10 @@ on:
         type: string
         required: false
         default: 'false'
+      publish_at:
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -42,7 +50,7 @@ concurrency:
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +64,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
+          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg python3-pil
+          # AI 女優のカットのセリフの検査（既存の auto-runway-reel と同じ faster-whisper small）
+          python3 -m pip install --quiet --user --break-system-packages faster-whisper
           npm ci
           npm install --no-save --no-audit --no-fund playwright@1.48.2
           npx playwright install --with-deps chromium
@@ -66,12 +76,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GOOGLE_CLOUD_VISION_API_KEY: ${{ secrets.GOOGLE_CLOUD_VISION_API_KEY }}
           PRODUCT_REEL_WORKDIR: ${{ runner.temp }}/product-reel
         run: |
           set -euo pipefail
           extra=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then extra="--dry-run"; fi
-          node scripts/product-reel.mjs ${{ inputs.date && format('--date={0}', inputs.date) || '' }} $extra | tee "$RUNNER_TEMP/product-reel.log"
+          node scripts/product-reel.mjs ${{ inputs.date && format('--date={0}', inputs.date) || '' }} ${{ inputs.publish_at && format('--publish_at={0}', inputs.publish_at) || '' }} $extra | tee "$RUNNER_TEMP/product-reel.log"
           echo '### Product reel' >> "$GITHUB_STEP_SUMMARY"
           tail -n 1 "$RUNNER_TEMP/product-reel.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the reel and report

@@ -282,3 +282,45 @@ test('許可の分離: 火・金の楽しいリールは fun_reels_enabled が t
   assert.deepEqual(settings.ai_actress.weekdays, ['mon', 'wed', 'fri']);
   assert.equal(settings.ai_actress.max_jobs, 9);
 });
+
+// 2026-12-17 受信箱 …-product-reels-ai-actress.md・…-today.md
+import { actressDay, actressLine, ACTRESS_FORBIDDEN, actressTheme } from '../scripts/product-reel-actress.mjs';
+import { productReelStoryInsertSql, productReelHtml as htmlV3 } from '../scripts/product-reel-lib.mjs';
+
+test('AI 女優: 月・水・金と追加の日（今夜の 12/17 木）だけ。試しの期間の外・許可が無い時は作らない', () => {
+  const settings = JSON.parse(readFileSync(new URL('../ops/social/product-reel-settings.json', import.meta.url), 'utf8'));
+  assert.equal(actressDay(settings, '2026-12-17').ok, true, '12/17 木は今夜の 1 本目として足す');
+  assert.equal(actressDay(settings, '2026-12-18').ok, true, '金');
+  assert.equal(actressDay(settings, '2026-12-19').ok, false, '土は 0 円版');
+  assert.equal(actressDay(settings, '2027-01-04').ok, false, '試しの期間の外');
+  assert.equal(actressDay({ ai_actress: { ...settings.ai_actress, enabled: false } }, '2026-12-18').ok, false);
+});
+
+test('AI 女優: セリフに数字・商品名・ブランド名・サービス名・体験や効能・推奨を入れない。商品は持たせない', () => {
+  const themes = JSON.parse(readFileSync(new URL('../ops/runway/auto/themes.json', import.meta.url), 'utf8'));
+  for (const pick of [
+    { offers: [{ price: 796 }, { price: 1050 }], seen_on: 'instagram', label: '生え際ペン', product_name: '東京企画 白髪かくし' },
+    { offers: [{ price: 796 }, { price: 1050 }] }, { offers: [{ price: 8800 }], type: 'price_drop' }, { offers: [{ price: 796 }] }
+  ]) {
+    const line = actressLine(pick);
+    assert.doesNotMatch(line, /\d|円|生え際|白髪|東京企画|ホシル|HOSHILU|楽天|ヤフー|Yahoo/u, line);
+    for (const word of ACTRESS_FORBIDDEN) assert.ok(!line.includes(word), `${word} in ${line}`);
+  }
+  const theme = actressTheme({ offers: [{ price: 1 }, { price: 2 }] });
+  assert.ok(theme.caption.includes('AI生成'));
+  assert.match(themes.concept_rules, /小道具は一切なし/);
+  assert.match(themes.concept_rules, /固有名詞・ブランド名・サービス名・数字は発話しない/);
+});
+
+test('AI 女優版の画面: 最初の 6.5 秒は透明の背景に字幕と本物の写真（AI 表示つき）。ストーリーズは 30 分後に同じ動画', () => {
+  const pick = { date: '2026-12-17', source: 'owner_pick', seen_on: 'instagram', label: '生え際ペン', offers: [{ label: '楽天市場', price: 796 }, { label: 'Yahoo!ショッピング', price: 1050 }], gap: 254 };
+  const html = htmlV3({ pick, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==', actress: true });
+  assert.match(html, /background:transparent/);
+  assert.match(html, /id="sa"/);
+  assert.match(html, /この動画はAI生成・AI加工映像です/);
+  assert.match(html, /同じ商品で 254円差/);
+  const sql = productReelStoryInsertSql({ pick, mediaUrl: 'https://hoshilu.app/social/reels/product/20261217.mp4', scheduledAt: new Date('2026-12-17T13:30:00Z'), slotDate: '2026-12-17' });
+  assert.match(sql, /'hoshilu-product-reel-story-20261217','INSTAGRAM','hoshilu-product-reel','product-reel-story-20261217'/);
+  assert.match(sql, /'STORY'/);
+  assert.match(sql, /'hoshilu-product-reel-instagram-20261217',''\);$/);
+});
