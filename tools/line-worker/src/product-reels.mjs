@@ -146,6 +146,8 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
     return miss;
   }
   result.marketplace_label = MALL_LABEL[result.marketplace] || result.marketplace;
+  // 価格を確かめた日（JST）。前の晩に翌日の分を作った時は、投稿の日ではなくこの日を字幕に出す
+  result.checked_on = jstDate(now);
   result.tried = tried;
   result.resolved_at = now.toISOString();
   await writeRankingCache(env, 'HOSHILU', cacheId, 'PICK', [result], now.getTime(), PRODUCT_REEL.pickTtlMs);

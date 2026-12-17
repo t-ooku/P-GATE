@@ -45,6 +45,7 @@ test('商品紹介リール: 指名（検索語）→ 楽天の公式 API で選
   assert.equal(pick.record_key, 'RAKUTEN:shop:pen1');
   assert.equal(pick.price, 1980);
   assert.equal(pick.marketplace_label, '楽天市場');
+  assert.equal(pick.checked_on, '2026-12-17');
   assert.match(pick.product_path, /^\/product\?key=RAKUTEN%3Ashop%3Apen1$/);
   assert.deepEqual(recorded, [[1, 'product_reel_pick']]);
   const again = await resolveProductReelPick(env, { now, forDate: '2026-12-18', fetcher: async () => { throw new Error('should not call'); }, drops: async () => [] });
@@ -86,6 +87,8 @@ test('商品紹介リール: キャプションは PR｜で始まり、最安と
   assert.equal(overlays.length, 3);
   assert.match(overlays[0].sub, /8,800円/);
   assert.equal(shortProductName('【公式】★限定★ 生え際 ペン ブラウン'), '生え際 ペン ブラウン');
+  // 前の晩に翌日の分を作った時は、価格を確かめた日を出す
+  assert.match(productReelCaption({ ...pick, checked_on: '2026-12-17' }), /（12\/17 HOSHILU 確認・送料別）/);
   // 記録が 1 日しか無い指名は、値下がりを言わない
   assert.doesNotMatch(productReelCaption({ ...pick, source: 'owner_pick', max_price: 0, days: 0 }), /下がっています/);
 });
