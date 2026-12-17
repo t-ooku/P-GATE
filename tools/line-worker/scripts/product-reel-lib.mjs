@@ -293,5 +293,5 @@ export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now =
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
 VALUES (${sqlText(productReelThreadsPostId(slotDate))},'THREADS',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
  ${sqlText(aiGenerated ? productReelThreadsCaption(pick).replace(THREADS_DISCLOSURE, `※この動画はAI生成・AI加工映像です\n${THREADS_DISCLOSURE}`) : productReelThreadsCaption(pick))},${sqlText(link)},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
- ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'VIDEO',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate))},'');`;
+ ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate))},'');`;
 }

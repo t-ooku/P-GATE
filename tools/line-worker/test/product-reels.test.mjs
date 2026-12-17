@@ -230,7 +230,7 @@ test('Threads: 同じ動画を 15 分後に。1 行目に結論、PR、確認日
   const sql = productReelThreadsInsertSql({ pick, mediaUrl: 'https://hoshilu.app/social/reels/product/20261218.mp4', scheduledAt: new Date('2026-12-18T03:30:00Z'), now: new Date('2026-12-17T10:00:00Z') });
   assert.match(sql, /'hoshilu-product-reel-threads-20261218','THREADS','hoshilu-product-reel'/);
   assert.match(sql, /'2026-12-18T03:30:00.000Z','APPROVED',1/);
-  assert.match(sql, /'VIDEO','auto_product_reel:owner_pick','2026-12-18',0,'hoshilu-product-reel-instagram-20261218'/);
+  assert.match(sql, /'REEL','auto_product_reel:owner_pick','2026-12-18',0,'hoshilu-product-reel-instagram-20261218'/);
 });
 
 // 2026-12-17 統括レビュー・video-spec「頻度と安全装置」・ai-actress（許可の分離）
@@ -327,4 +327,26 @@ test('AI 女優版の画面: 最初の 6.5 秒は透明の背景に字幕と本�
   assert.match(sql, /'hoshilu-product-reel-story-20261217','INSTAGRAM','hoshilu-product-reel','product-reel-story-20261217'/);
   assert.match(sql, /'STORY'/);
   assert.match(sql, /'hoshilu-product-reel-instagram-20261217',''\);$/);
+});
+
+// 2026-12-17: Threads の行だけ形式の値（'VIDEO'）が表の決まりに合わず入らなかった。本物の表の定義（migrations）で 3 行とも入ることを確かめる
+test('product reel: IG, Threads and Story rows all satisfy the real social_post_queue schema', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { readdirSync, readFileSync: readSql } = await import('node:fs');
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const db = new DatabaseSync(':memory:');
+  for (const file of readdirSync(new URL('../migrations/', import.meta.url)).filter((name) => name.endsWith('.sql')).sort()) {
+    db.exec(readSql(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
+  }
+  const pick = { date: '2026-12-17', source: 'owner_pick', type: 'where_to_buy', record_key: 'RAKUTEN:d-start:10008843', product_name: '生え際ペン', price: 1020,
+    offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 1020 }], marketplace_label: '楽天市場', product_path: '/product?key=RAKUTEN%3Ad-start%3A10008843', features: [], checked_on: '2026-12-17' };
+  const mediaUrl = 'https://hoshilu.app/social/reels/product/20261217.mp4';
+  const slot = new Date('2026-12-17T13:00:00Z');
+  db.exec([
+    lib.productReelInsertSql({ pick, mediaUrl, scheduledAt: slot, caption: 'PR｜test', now: slot, slotDate: '2026-12-17', aiGenerated: true }),
+    lib.productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt: new Date(slot.getTime() + 15 * 60e3), now: slot, slotDate: '2026-12-17', aiGenerated: true }),
+    lib.productReelStoryInsertSql({ pick, mediaUrl, scheduledAt: new Date(slot.getTime() + 30 * 60e3), now: slot, slotDate: '2026-12-17' })
+  ].join('\n').replaceAll('INSERT OR IGNORE', 'INSERT'));
+  const rows = db.prepare("SELECT post_id,platform,content_format FROM social_post_queue WHERE campaign_id='hoshilu-product-reel' ORDER BY scheduled_at").all();
+  assert.deepEqual(rows.map((row) => [row.platform, row.content_format]), [['INSTAGRAM', 'REEL'], ['THREADS', 'REEL'], ['INSTAGRAM', 'STORY']]);
 });

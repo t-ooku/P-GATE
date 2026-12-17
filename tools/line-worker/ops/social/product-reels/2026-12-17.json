@@ -66,5 +66,9 @@
     "job_id": "runway-auto-product-reel-20261217-a2",
     "spoken_line": "これ、気になってたやつ！いまの値段、チェックしてみて！"
   },
-  "publish_at": "2026-12-17T13:00:00Z"
+  "publish_at": "2026-12-17T13:00:00Z",
+  "queued_at": "2026-12-17T12:17:30.000Z",
+  "slot_date": "2026-12-17",
+  "scheduled_at": "2026-12-17T13:00:00.000Z",
+  "queue_note": "Instagram 22:00・ストーリーズ 22:30 は自動で予約。Threads 22:15 は形式の値の不具合で入らず、手で入れ直した"
 }
