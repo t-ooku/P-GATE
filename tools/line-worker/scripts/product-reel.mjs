@@ -38,7 +38,9 @@ const d1File = (sql, name) => { const file = path.join(WORK, name); writeFileSyn
 
 const jstDate = (date = new Date()) => new Date(date.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
 const now = new Date();
-const date = /^\d{4}-\d{2}-\d{2}$/.test(String(args.date || '')) ? String(args.date) : jstDate(now);
+// 日付の指定が無い時: 15:00 JST（06:00Z）より前なら今日、後なら翌日の分（夕方の手動・遅れた定時でも翌日の 12:15 に間に合わせる）
+const date = /^\d{4}-\d{2}-\d{2}$/.test(String(args.date || '')) ? String(args.date)
+  : now.getUTCHours() >= 6 ? jstDate(new Date(now.getTime() + 24 * 3600e3)) : jstDate(now);
 
 // ---------- 1. 指名を D1 へ ----------
 const picks = existsSync(PICKS_FILE) ? JSON.parse(readFileSync(PICKS_FILE, 'utf8')) : [];

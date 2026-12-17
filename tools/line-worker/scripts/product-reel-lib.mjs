@@ -38,7 +38,7 @@ function hashtags(pick) {
 export function productReelCaption(pick) {
   const lines = [
     `PR｜${shortProductName(pick.product_name, 40)}`,
-    `${pick.marketplace_label}で ${yen(pick.price)}（${md(pick.date)} HOSHILU 確認・送料別）`,
+    `${pick.marketplace_label}で ${yen(pick.price)}（${md(pick.checked_on || pick.date)} HOSHILU 確認・送料別）`,
     dropLine(pick),
     '今の価格と価格の記録は @hoshilu.app のプロフィールのリンクから。',
     '価格は変わることがあります。購入前に販売ページで確かめてください。',
@@ -52,7 +52,7 @@ export function productReelCaption(pick) {
 export function productReelOverlays(pick) {
   const drop = dropLine(pick);
   return [
-    { kicker: 'PR｜いま売れている商品', title: shortProductName(pick.product_name, 30), sub: `${pick.marketplace_label}で ${yen(pick.price)}`, note: `${md(pick.date)} HOSHILU 確認・送料別` },
+    { kicker: 'PR｜いま売れている商品', title: shortProductName(pick.product_name, 30), sub: `${pick.marketplace_label}で ${yen(pick.price)}`, note: `${md(pick.checked_on || pick.date)} HOSHILU 確認・送料別` },
     { kicker: 'HOSHILUの価格の記録', title: drop ? `${yen(Number(pick.max_price) - Number(pick.price))} 下がっています` : '価格を毎日記録しています', sub: drop ? `2週間の最高値 ${yen(pick.max_price)} → 今 ${yen(pick.price)}` : '下がったら分かるように', note: drop ? `${Number(pick.days)}日分の記録` : '' },
     { kicker: '買える場所と今の価格', title: `${pick.marketplace_label}で買えます`, sub: '価格・送料・在庫を確認', note: '購入前に販売ページで確かめてください' }
   ];

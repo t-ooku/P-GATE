@@ -46,9 +46,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 2026-12-17 商品紹介リール（毎日 12:15 JST）。定時（main の daily-social-screens）の時だけ。同じ日の 2 回目は何もしない。
+  # 2026-12-17 商品紹介リール（毎日 12:15 JST）。定時と手動（main の daily-social-screens）の時だけ。同じ日の 2 回目は何もしない。
+  # 15:00 JST を過ぎてから動いた時は、翌日の分を作る（scripts/product-reel.mjs）。
   product-reel:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     uses: t-ooku/P-GATE/.github/workflows/product-reel.yml@feature/ui-search-v2
     secrets: inherit
   build:

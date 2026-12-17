@@ -16,6 +16,15 @@ on:
         required: false
         default: 'false'
   workflow_call:
+    inputs:
+      date:
+        type: string
+        required: false
+        default: ''
+      dry_run:
+        type: string
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
