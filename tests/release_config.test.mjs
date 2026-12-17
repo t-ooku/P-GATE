@@ -86,8 +86,10 @@ test('GitHub Actions uses only the release and production-monitor workflows', ()
   // 切り出して同じブランチへコミットする（バイナリは [PATCH] Issue に貼れないため）。自ファイルの push でだけ動く。
   // seller-promo-weekly-record.yml (2026-10-03追加、Cowork 依頼 §10): 月曜 07:07 JST に本番 D1 を読むだけで、
   // AI販促担当の週次の結果（状態・検査理由・原価。本文と連絡先は書かない）を docs/handoff/ に追記して同じブランチへコミットする。
+  // product-reel.yml (2026-12-17追加、受信箱 2026-12-17-cowork-auto-product-reels): 商品紹介リールを毎日 1 本作り、
+  // R2 と social_post_queue（12:15 JST）に置く。定時は build-social-carousels.yml から呼ばれ、手動は workflow_dispatch。
   assert.deepEqual(workflows.filter((name) => !MANUAL_ONLY_WORKFLOWS.includes(name)),
-    ['apply-patch.yml', 'apply-price-observations-0093.yml', 'build-hero-font.yml', 'build-social-carousels.yml', 'build-social-reel.yml', 'ci.yml', 'compile-teacher-dataset-rules.yml', 'production-monitor.yml', 'seller-outreach-pipeline.yml', 'seller-promo-weekly-record.yml']);
+    ['apply-patch.yml', 'apply-price-observations-0093.yml', 'build-hero-font.yml', 'build-social-carousels.yml', 'build-social-reel.yml', 'ci.yml', 'compile-teacher-dataset-rules.yml', 'product-reel.yml', 'production-monitor.yml', 'seller-outreach-pipeline.yml', 'seller-promo-weekly-record.yml']);
   const ci = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8');
   assert.match(ci, /npm test/);
   assert.match(ci, /dist\/Project_GATE_Complete\.gs/);
