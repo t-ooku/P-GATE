@@ -39,6 +39,10 @@ on:
         type: string
         required: false
         default: ''
+      rebuild:
+        type: string
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -82,6 +86,7 @@ jobs:
           set -euo pipefail
           extra=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then extra="--dry-run"; fi
+          if [ "${{ inputs.rebuild }}" = "true" ]; then extra="$extra --rebuild=true"; fi
           node scripts/product-reel.mjs ${{ inputs.date && format('--date={0}', inputs.date) || '' }} ${{ inputs.publish_at && format('--publish_at={0}', inputs.publish_at) || '' }} $extra | tee "$RUNNER_TEMP/product-reel.log"
           echo '### Product reel' >> "$GITHUB_STEP_SUMMARY"
           tail -n 1 "$RUNNER_TEMP/product-reel.log" >> "$GITHUB_STEP_SUMMARY"

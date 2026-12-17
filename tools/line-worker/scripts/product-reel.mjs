@@ -67,6 +67,15 @@ const approvals = readJson(APPROVALS_FILE, []);
 d1File(picksSyncSql(picks, now), 'picks.sql');
 log('picks synced', { count: picks.length, open: picks.filter((pick) => !pick.posted_at).length });
 
+// --rebuild=true: その日の作った動画（確認待ち）を取り下げて作り直す（例: 12/17 AI 女優の生成が間に合わず 0 円版になった時）
+if (args.rebuild === 'true' && existsSync(path.join(BUILT_DIR, `${date}.json`))) {
+  const old = readJson(path.join(BUILT_DIR, `${date}.json`), {});
+  if (!old.queued_at) {
+    writeJson(path.join(BUILT_DIR, `${date}.json`), { ...old, dropped_at: new Date().toISOString(), dropped_reason: 'rebuild' });
+    log('rebuild: dropped the earlier build', { date });
+  }
+}
+
 // ---------- 2. 作ったが予約していない動画を先に扱う ----------
 const pendingBuilt = readdirSync(BUILT_DIR).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/u.test(name)).sort()
   .map((name) => ({ file: path.join(BUILT_DIR, name), meta: readJson(path.join(BUILT_DIR, name), null) }))
@@ -111,7 +120,7 @@ const { pick } = pickFile
   ? { pick: JSON.parse(readFileSync(pickFile, 'utf8')) }
   : await (await fetch(`${BASE}/api/social/product-reel-pick?for=${date}`, { headers: { accept: 'application/json', 'user-agent': 'HOSHILU-product-reel' } })).json();
 if (!pick || pick.source === 'none' || !(pick.price > 0) || pick.date !== date) finish({ ok: false, reason: `NO_PRODUCT:${pick?.reason || pick?.source || 'unknown'}`, tried: pick?.tried || [] });
-if (!dryRun && existsSync(path.join(BUILT_DIR, `${date}.json`))) finish({ ok: true, skipped: 'ALREADY_BUILT', date });
+if (!dryRun && existsSync(path.join(BUILT_DIR, `${date}.json`)) && !readJson(path.join(BUILT_DIR, `${date}.json`), {}).dropped_at) finish({ ok: true, skipped: 'ALREADY_BUILT', date });
 log('pick', { source: pick.source, type: pick.type, record_key: pick.record_key, offers: pick.offers });
 
 // ---------- 3b. 動く AI 女優（月・水・金と追加の日。作れない・検査に落ちた時は 0 円版） ----------

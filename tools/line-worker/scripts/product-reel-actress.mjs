@@ -133,6 +133,8 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const jobId = actressJobId(date, attempt);
     const existing = d1(`SELECT status,storage_key FROM runway_generation_jobs WHERE job_id='${jobId}';`)[0];
+    // 前の実行で検査に落とした回は飛ばして次へ（もう一度ダウンロード・検査しない）
+    if (existing && ['FAILED_FINAL', 'REJECTED', 'CANCELLED'].includes(existing.status)) continue;
     if (!existing) {
       if (used + credits > cap) return { ok: false, reason: `RUNWAY_MONTH_CAP_${used}/${cap}` };
       if (trialJobs + attempt - 1 >= maxJobs) return { ok: false, reason: `AI_ACTRESS_TRIAL_CAP_${trialJobs}/${maxJobs}` };
@@ -156,6 +158,12 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
     log('actress qa', { job_id: jobId, ok: check.ok, problems: check.problems, speech: check.evidence.speech, faces: check.evidence.faces });
     // Worker が置いた確認待ちの行（hoshilu-runway-video）は、この素材を商品紹介リールに使うので出さない
     d1(`UPDATE social_post_queue SET status='CANCELLED',last_error='USED_AS_PRODUCT_REEL_CUT',updated_at='${new Date().toISOString()}' WHERE post_id='${buildPostId(jobId)}' AND status='REVIEW_REQUIRED';`);
+    // 本番の cron は「確認待ち（GENERATED_REVIEW_REQUIRED）」が 1 本でも残っていると次を Runway に出さない（12/17 a2 が止まった）。
+    // 検査の結果で、この回を閉じる（合格 = この商品紹介リールで使う／不合格 = 作り直しへ）
+    const ts = new Date().toISOString();
+    d1(check.ok
+      ? `UPDATE runway_generation_jobs SET status='APPROVED_FOR_POST',qa_status='PASSED',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`
+      : `UPDATE runway_generation_jobs SET status='FAILED_FINAL',qa_status='FAILED',last_error_code='AUTO_QA_FAILED',last_error_stage='auto_qa',last_error_detail='product_reel: ${check.problems.join(',').replace(/'/gu, '')}',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`);
     if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, evidence: check.evidence };
   }
   return { ok: false, reason: 'ACTRESS_QA_FAILED_TWICE' };
