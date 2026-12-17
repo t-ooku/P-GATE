@@ -995,6 +995,11 @@ function isTransientSocialPublishError(value) {
   return /^(?:X_MEDIA_FETCH|X_MEDIA_INIT|X_MEDIA_APPEND|X_MEDIA_FINALIZE|X_MEDIA_STATUS|INSTAGRAM_CREATE|INSTAGRAM_STATUS|THREADS_CREATE|THREADS_STATUS)_(?:408|425|429|5\d\d)(?:_|$)/.test(message);
 }
 
+// 値段の確認そのものができなかった（楽天 API の一時的な失敗）。値段が違う・在庫切れ・商品が見つからないは含めない
+export function isRetryableProductReelRecheck(value) {
+  return /^PRODUCT_REEL_RECHECK_FAILED:RAKUTEN_(?:API_FAILURE|UNAVAILABLE)$/u.test(clean(value, 300));
+}
+
 function previousSocialRetry(value) {
   const message = clean(value, 300);
   const wrapped = /^SOCIAL_RETRY_(\d+):(.*)$/u.exec(message);
@@ -1138,11 +1143,14 @@ export async function runDueSocialPosts(env, now = new Date(), fetchImpl = fetch
       const message = clean(error?.message || error, 300);
       const previous = previousSocialRetry(row.last_error);
       const attempts = previous.count + 1;
-      if (message.includes(DAILY_AI_ACTRESS_POLICY_ERROR) || message.startsWith('SELLER_MARKETING_REVIEW_REQUIRED:') || message.startsWith('PRODUCT_REEL_RECHECK_FAILED:')) {
+      // 2026-12-17: 商品紹介リールの公開直前の値段確認で、楽天 API が一時的に答えなかっただけ（値段の違いではない）の時は
+      // 止めずに少し後でやり直す。やり直しの回数を使い切ったら、従来どおり人の確認に回す
+      const recheckRetryable = isRetryableProductReelRecheck(message) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS;
+      if (message.includes(DAILY_AI_ACTRESS_POLICY_ERROR) || message.startsWith('SELLER_MARKETING_REVIEW_REQUIRED:') || (message.startsWith('PRODUCT_REEL_RECHECK_FAILED:') && !recheckRetryable)) {
         await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET status='REVIEW_REQUIRED',last_error=?2,
           updated_at=?3 WHERE post_id=?1 AND status IN ('APPROVED','PUBLISHING')`)
           .bind(row.post_id, message.startsWith('SELLER_MARKETING_REVIEW_REQUIRED:') || message.startsWith('PRODUCT_REEL_RECHECK_FAILED:') ? message : DAILY_AI_ACTRESS_POLICY_ERROR, now.toISOString()).run();
-      } else if (isTransientSocialPublishError(message) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS) {
+      } else if ((isTransientSocialPublishError(message) || recheckRetryable) && attempts < SOCIAL_PUBLISH_MAX_ATTEMPTS) {
         // A Meta container that is still processing on the following cron has
         // already had at least five minutes plus two bounded polling windows.
         // It cannot publish by itself, so discard only that unpublished job ID
