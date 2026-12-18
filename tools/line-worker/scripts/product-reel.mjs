@@ -6,7 +6,7 @@
 // 流れ
 // 1. ops/social/product-picks.json（指名）を D1 に写す（Worker が楽天・Yahoo! の公式 API で商品を探すため）
 // 2. まだ予約していない「作った動画」（ops/social/product-reels/<日付>.json）があれば、それを先に扱う:
-//    最初の 3 本は統括の合格（ops/social/product-reel-approvals.json）があるものだけ予約。合格待ちの間は新しく作らない。
+//    最初の 3 本（リール本体だけを数える。ストーリーズは数えない・12/18 修正）は統括の合格（ops/social/product-reel-approvals.json）があるものだけ予約。合格待ちの間は新しく作らない。
 // 3. 無ければ、Worker の /api/social/product-reel-pick でその日の商品を受け取り、動画を作る（15 秒・1080×1920）:
 //    商品の写真（大きいサイズ）・値段の差・販売ページの特徴・楽天と Yahoo! の価格・HOSHILU の価格の記録・プロフへ
 // 4. 自動検査 → R2 reels/product/<日付>.mp4 → 確認用のスクショ 3 枚（0・7・11 秒）と記録を repo に置く
@@ -86,7 +86,7 @@ if (args.rebuild === 'true' && existsSync(path.join(BUILT_DIR, `${date}.json`)))
 const pendingBuilt = readdirSync(BUILT_DIR).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/u.test(name)).sort()
   .map((name) => ({ file: path.join(BUILT_DIR, name), meta: readJson(path.join(BUILT_DIR, name), null) }))
   .filter((item) => item.meta && !item.meta.queued_at && !item.meta.dropped_at);
-const queuedCount = Number(d1("SELECT COUNT(*) AS n FROM social_post_queue WHERE campaign_id='hoshilu-product-reel' AND platform='INSTAGRAM' AND status IN ('APPROVED','PUBLISHING','PUBLISHED')")[0]?.n || 0);
+const queuedCount = Number(d1("SELECT COUNT(*) AS n FROM social_post_queue WHERE campaign_id='hoshilu-product-reel' AND platform='INSTAGRAM' AND post_id LIKE 'hoshilu-product-reel-instagram-%' AND status IN ('APPROVED','PUBLISHING','PUBLISHED')")[0]?.n || 0);
 
 async function queueBuilt({ file, meta }) {
   const review = reviewState({ queuedCount, required: Number(settings.first_reviews_required ?? 3), approvals, pickDate: meta.pick.date });

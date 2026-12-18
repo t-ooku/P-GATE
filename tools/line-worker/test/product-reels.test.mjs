@@ -571,3 +571,20 @@ test('grow: small price gaps are not the hook, and the product label is not cut 
   assert.equal(productReelLabel('セラミックヒーター 人感センサー'), 'セラミックヒーター');
   assert.equal(productReelLabel('生え際 ペン'), '生え際ペン');
 });
+
+// 2026-12-18 20:13 巡回: 12/19 分で楽天の【中古】と Yahoo! の新品を「3,800円の差」と並べていた
+test('商品紹介リール: 中古・訳あり・アウトレット・並行輸入は選ばず、予約済みでも投稿直前の確認で止める', async () => {
+  const list = [candidate('u:1', '【中古】 リファ ストレートアイロン プロ'), candidate('n:2', 'リファ ストレートアイロン プロ 正規品')];
+  assert.equal(pickMatchingCandidate(list, 'リファ ストレートアイロン').record_key, 'RAKUTEN:n:2');
+  assert.equal(pickMatchingCandidate([list[0]], 'リファ ストレートアイロン'), null);
+  assert.equal(pickMatchingCandidate([candidate('o:3', 'リファ ストレートアイロン アウトレット')], 'リファ ストレートアイロン'), null);
+  const pick = { record_key: 'RAKUTEN:l-renew:10009656', product_name: '【中古】 CWD2 D ReFa リファストレートアイロン プロ', yahoo_record_key: 'JAN:4974011801917', yahoo_url: 'https://store.shopping.yahoo.co.jp/s/p.html', offers: [{ marketplace: 'RAKUTEN_JP', price: 19200 }, { marketplace: 'YAHOO_JP', price: 23000 }] };
+  let called = 0;
+  const current = async () => { called += 1; return { status: 'OK', candidates: [{ offers: [{ price: 19200, stock_status: 'IN_STOCK' }] }] }; };
+  assert.equal((await recheckProductReelPrices({}, pick, { current, yahooSearch: async () => [] })).reason, 'CONDITION_USED');
+  assert.equal(called, 0, '値段を取りに行く前に止める');
+  const { isRetryableProductReelRecheck } = await import('../src/social-publisher.mjs');
+  assert.equal(isRetryableProductReelRecheck('PRODUCT_REEL_RECHECK_FAILED:CONDITION_USED'), false, '再試行しない（REVIEW_REQUIRED で止まる）');
+  const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(script, /post_id LIKE 'hoshilu-product-reel-instagram-%'/, '統括の確認の本数はリール本体だけを数える（ストーリーズを数えない）');
+});

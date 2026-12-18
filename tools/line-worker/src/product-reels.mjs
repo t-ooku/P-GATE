@@ -15,6 +15,7 @@ import { readRankingCache, writeRankingCache } from './marketplace-ranking.mjs';
 import { searchRakutenMarketplace, rakutenApiConfigured } from './rakuten-marketplace-api.mjs';
 import { searchYahooShopping, yahooShoppingApiConfigured } from './yahoo-shopping-api.mjs';
 import { hasC1ListingOptions } from './rakuten-jan-bridge.mjs';
+import { variantAttributes, compareVariants, VARIANT_DIFFERENT } from './product-variant-identity.mjs';
 import { recordPriceObservations, jstDate } from './price-observations.mjs';
 import { loadSharedPriceDrops, notForYoung } from './owned-media.mjs';
 import { fetchCurrentProduct } from './product-detail.mjs';
@@ -41,6 +42,12 @@ export function rakutenItemCodeFromUrl(url) {
   return match ? `${match[1]}:${match[2]}` : '';
 }
 
+// 2026-12-18 20:13 巡回: 中古・訳あり・アウトレット・並行輸入は商品紹介リールに使わない
+// （12/19 分で楽天の【中古】と Yahoo! の新品を「3,800円の差」と並べ、キャプションでも【中古】が消えていた）
+export function productReelConditionOf(name = '') {
+  return variantAttributes(String(name || '')).condition || '';
+}
+
 // 検索語の言葉が全部、商品名に入っている物（上から順。楽天の検索の並びのまま）。画像と価格の無い物は使わない。
 export function pickMatchingCandidate(candidates = [], query = '', exclude = new Set()) {
   const tokens = tokensOf(query);
@@ -48,7 +55,7 @@ export function pickMatchingCandidate(candidates = [], query = '', exclude = new
     const key = String(candidate?.record_key || '');
     const offer = Array.isArray(candidate?.offers) ? candidate.offers[0] : null;
     const name = nameOf(candidate).normalize('NFKC').toLowerCase();
-    return /^RAKUTEN:/u.test(key) && !exclude.has(key) && Number(offer?.price) > 0
+    return /^RAKUTEN:/u.test(key) && !exclude.has(key) && Number(offer?.price) > 0 && !productReelConditionOf(nameOf(candidate))
       && /^https:\/\//iu.test(String(candidate?.image_url || '')) && tokens.length > 0 && tokens.every((token) => name.includes(token));
   }) || null;
 }
@@ -92,13 +99,14 @@ async function pairByJan(env, query, used, fetcher) {
   const listed = (Array.isArray(yahoo) ? yahoo : []).filter((candidate) => /^JAN:\d{8,14}$/u.test(String(candidate?.record_key || ''))
     && Number(candidate?.offers?.[0]?.price) > 0 && /^https:\/\//iu.test(String(candidate?.image_url || ''))
     && tokens.every((token) => nameOf(candidate).normalize('NFKC').toLowerCase().includes(token))
-    && !hasC1ListingOptions(nameOf(candidate), candidate?.description || '', ''));
+    && !hasC1ListingOptions(nameOf(candidate), candidate?.description || '', '') && !productReelConditionOf(nameOf(candidate)));
   for (const candidate of listed.slice(0, 3)) {
     const jan = String(candidate.record_key).slice(4);
     const rakuten = await searchRakutenMarketplace(env, jan, fetcher, '', { exactJan: jan }).catch(() => []);
     // 統括レビュー 12/17: 楽天側の商品名にも検索語の言葉が全部入っている物だけ（「生え際ペン」で白髪かくしのスティックを出さない）
     const match = (rakuten || []).find((item) => /^RAKUTEN:/u.test(String(item?.record_key || '')) && Number(item?.offers?.[0]?.price) > 0 && !used.keys.has(String(item.record_key))
-      && tokens.every((token) => nameOf(item).normalize('NFKC').toLowerCase().includes(token)));
+      && tokens.every((token) => nameOf(item).normalize('NFKC').toLowerCase().includes(token))
+      && !productReelConditionOf(nameOf(item)) && compareVariants(nameOf(item), nameOf(candidate)) !== VARIANT_DIFFERENT);
     if (match) return { rakuten: match, yahoo: candidate };
   }
   return null;
@@ -318,6 +326,8 @@ async function currentRakutenWithRetry(env, key, fetcher, current, wait) {
 
 export async function recheckProductReelPrices(env, pick, { fetcher = fetch, current = fetchCurrentProduct, yahooSearch = searchYahooShopping, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
   if (!pick || !Array.isArray(pick.offers) || !pick.offers.length) return { ok: false, reason: 'PICK_MISSING' };
+  const condition = productReelConditionOf(pick.product_name);
+  if (condition) return { ok: false, reason: `CONDITION_${condition.toUpperCase().replace(/[^A-Z_]/gu, '_')}` };
   for (const shown of pick.offers) {
     if (shown.marketplace === 'RAKUTEN_JP') {
       const { live, lastStatus } = await currentRakutenWithRetry(env, String(pick.record_key), fetcher, current, wait);
