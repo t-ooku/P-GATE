@@ -1383,6 +1383,7 @@ export async function syncThreadsInsights(env, now = new Date(), fetchImpl = fet
 // https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights
 const INSTAGRAM_INSIGHTS_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const INSTAGRAM_INSIGHTS_REFRESH_MS = 3 * 60 * 60 * 1000;
+const PRODUCT_REEL_INSIGHTS_WINDOW_MS = 15 * 24 * 60 * 60 * 1000;
 
 export async function syncInstagramInsights(env, now = new Date(), fetchImpl = fetch, onlyPostId = '') {
   if (!env.PRODUCT_DB) return { checked: 0, saved: 0, failed: 0 };
@@ -1395,7 +1396,9 @@ export async function syncInstagramInsights(env, now = new Date(), fetchImpl = f
       JOIN social_post_performance p ON p.snapshot_id='published:'||q.post_id
       WHERE (?1='' OR q.post_id=?1)
       AND q.platform='INSTAGRAM' AND q.status='PUBLISHED' AND q.content_format<>'STORY'
-      AND q.external_post_id<>'' AND q.published_at>=?2
+      AND q.external_post_id<>''
+      -- 2026-12-18 統括（…-product-reels-grow.md）: 商品紹介リールは 14 日後の振り返りに使うので 15 日間取る（他は 7 日間のまま）
+      AND (q.published_at>=?2 OR (q.campaign_id='hoshilu-product-reel' AND q.published_at>=?5))
       AND p.public_url IS NOT NULL AND p.public_url<>''
       AND NOT EXISTS (SELECT 1 FROM social_post_performance s
         WHERE s.snapshot_id='instagram:'||q.post_id||':'||?3 AND s.updated_at>=?4)
@@ -1403,7 +1406,8 @@ export async function syncInstagramInsights(env, now = new Date(), fetchImpl = f
       .bind(requestedPostId,
         new Date(now.getTime() - INSTAGRAM_INSIGHTS_WINDOW_MS).toISOString(),
         snapshotDay,
-        new Date(now.getTime() - INSTAGRAM_INSIGHTS_REFRESH_MS).toISOString()).all();
+        new Date(now.getTime() - INSTAGRAM_INSIGHTS_REFRESH_MS).toISOString(),
+        new Date(now.getTime() - PRODUCT_REEL_INSIGHTS_WINDOW_MS).toISOString()).all();
   } catch (error) {
     console.error('INSTAGRAM_INSIGHTS_SYNC_QUERY_FAILED', clean(error?.message || error, 200));
     return { checked: 0, saved: 0, failed: 1 };

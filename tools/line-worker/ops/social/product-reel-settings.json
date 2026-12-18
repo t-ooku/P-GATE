@@ -14,6 +14,8 @@
     "max_jobs": 9,
     "extra_dates": [
       "2026-12-17"
-    ]
+    ],
+    "night_slot": true,
+    "night_slot_note": "統括 12/18（2026-12-18-cowork-product-reels-grow.md）: AI 女優の日を交互に夜 21:45 JST と昼 12:15 に（2 週間で比べる）。0 円版は 12:15 のまま"
   }
 }
