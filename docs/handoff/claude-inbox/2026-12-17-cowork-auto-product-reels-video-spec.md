@@ -144,3 +144,13 @@ kpi: purchase_clicks
 - 予定: 2026-12-17T13:00:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
 - 動画: https://hoshilu.app/social/reels/product/20261217.mp4
 - スクショ（0・7・13 秒）: ![2026-12-17-product-reel-00s.jpg](assets/2026-12-17-product-reel-00s.jpg) ![2026-12-17-product-reel-07s.jpg](assets/2026-12-17-product-reel-07s.jpg) ![2026-12-17-product-reel-13s.jpg](assets/2026-12-17-product-reel-13s.jpg)
+
+### 2026-12-18 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-18 を作成（統括の確認待ち。合格なら tools/line-worker/ops/social/product-reel-approvals.json に {"date": "2026-12-18", "ok": true, "by": "cowork"} を足す）
+- 商品: 【在庫処分】 コイズミ セラミックヒーター スリム おしゃれ 縦置き横置き おすすめ 正規品 KPH-1257/Wグレイッシュホワイト 人感センサー オフタイマー 自動電源オフ リモコン コンパクト 一人暮らし ワンルーム リビング 暖房 （RAKUTEN:mypita:10009327 / JAN:4981747085689）・選び方 owner_pick／price_gap
+- 価格: 楽天市場 7,980円、Yahoo!ショッピング 7,998円（12/18 確認・送料別）
+- 1 行目: PR｜楽天とYahoo!で18円の差｜セラミックヒーター人感センサ
+- 音: 0〜5.5 秒（女優の声＋BGM）平均 -15.6 dB（-12.2 LUFS）、6〜8.5 秒（BGM だけ）平均 -14.8 dB（-12.4 LUFS）。-14 LUFS にそろえた後の BGM の音量 0.32 → 1
+- AI 女優: あり（runway-auto-product-reel-20261218-a2・セリフ「同じ商品なのに、お店によって値段がちがうの、知ってた？」）
+- 予定: 2026-12-18T12:45:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261218.mp4
+- スクショ（0・7・11 秒）: ![2026-12-18-product-reel-00s.jpg](assets/2026-12-18-product-reel-00s.jpg) ![2026-12-18-product-reel-07s.jpg](assets/2026-12-18-product-reel-07s.jpg) ![2026-12-18-product-reel-11s.jpg](assets/2026-12-18-product-reel-11s.jpg)
