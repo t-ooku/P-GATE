@@ -12,7 +12,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { productReelCategory } from './product-reel-lib.mjs';
+import { productReelCategory, weakPriceGap } from './product-reel-lib.mjs';
 import { buildJobSql, buildPostId, calculateProductUgcCredits, evaluateFaces, evaluateGeneratedText, evaluateTranscript, runwayGenerationPaused } from './auto-runway-reel-lib.mjs';
 
 // 統括 12/18（…-product-reels-grow.md）: 女優が話すのは最初の 5.5 秒（12 秒の動画の 0–5.5 秒）。最後の 3 秒は同じ映像の終わりの部分（声なし）
@@ -57,7 +57,8 @@ export const ACTRESS_ENDINGS = Object.freeze({
 // 「冬、」で始まる言い出しは冬（12〜2 月）だけ
 const inSeason = (opener, date) => !opener.startsWith('冬') || /-(12|01|02)-/u.test(`${date}-`.slice(4, 8));
 export function actressLineOptions(pick = {}, date = '') {
-  const two = Array.isArray(pick.offers) && pick.offers.length > 1;
+  // 差が小さい時（300 円未満か 3% 未満）は「お店で値段がちがう」と言わない（統括 12/18）
+  const two = Array.isArray(pick.offers) && pick.offers.length > 1 && !weakPriceGap(pick);
   const ending = two ? 'two' : pick.type === 'price_drop' ? 'drop' : 'plain';
   const openers = [...ACTRESS_OPENERS[productReelCategory(pick)], ...(pick.seen_on ? ACTRESS_OPENERS.seen : [])].filter((opener) => inSeason(opener, date));
   return openers.flatMap((opener) => ACTRESS_ENDINGS[ending].map((end) => `${opener}${end}`));

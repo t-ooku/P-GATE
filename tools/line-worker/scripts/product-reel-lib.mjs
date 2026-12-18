@@ -189,9 +189,19 @@ export const SAFE_AREA = Object.freeze({ top: 250, bottom: 1920 - 250, left: 40,
 
 const priceYen = (n) => `${Math.round(Number(n) || 0).toLocaleString('ja-JP')}円`;
 
+// 統括 12/18（2 本目の合格メモ）: 価格差が 300 円未満か 3% 未満の時は、冒頭に差額を出さない（18 円差は弱い）
+export function weakPriceGap(pick = {}) {
+  const prices = (Array.isArray(pick.offers) ? pick.offers : []).map((offer) => Number(offer.price) || 0).filter((price) => price > 0);
+  if (prices.length < 2) return false;
+  const low = Math.min(...prices);
+  const gap = Math.max(...prices) - low;
+  return gap < 300 || gap / low < 0.03;
+}
+
 export function productReelScenes(pick) {
   const offers = Array.isArray(pick.offers) && pick.offers.length ? pick.offers : [{ label: pick.marketplace_label, price: pick.price }];
   const two = offers.length > 1;
+  const strongGap = two && !weakPriceGap(pick);
   const label = String(pick.label || shortProductName(pick.product_name, 14));
   const drop = pick.type === 'price_drop' && Number(pick.max_price) > Number(pick.price) ? Number(pick.max_price) - Number(pick.price) : 0;
   const checked = `${md(pick.checked_on || pick.date)} 確認・送料別`;
@@ -202,7 +212,7 @@ export function productReelScenes(pick) {
   return {
     hook: {
       // 統括レビュー 12/17: 最初の 1 秒にいちばん強い「値段の差」。問いかけはその下に小さく。
-      headline: two ? `同じ商品で ${priceYen(gap)}差` : drop ? `2週間で ${priceYen(drop)} 下がった` : `${cheapest.label}で ${priceYen(cheapest.price)}`,
+      headline: strongGap ? `同じ商品で ${priceYen(gap)}差` : drop ? `2週間で ${priceYen(drop)} 下がった` : `${cheapest.label}で ${priceYen(cheapest.price)}`,
       // 「SNSで見かける」は根拠（大隆さんが SNS で見た = seen_on）がある指名の時だけ（統括 12/17: 「話題の」より事実に近い言い方）。
       // 値下がりは事実の言葉
       kicker: pick.seen_on ? 'SNSで見かける' : drop ? '値下がり中の' : '',
@@ -228,7 +238,7 @@ export function productReelScenes(pick) {
 export function productReelCaptionV2(pick) {
   const scenes = productReelScenes(pick);
   const two = scenes.prices.length > 1;
-  const conclusion = two ? `楽天とYahoo!で${scenes.verdict}｜${scenes.hook.title}`
+  const conclusion = two && !weakPriceGap(pick) ? `楽天とYahoo!で${scenes.verdict}｜${scenes.hook.title}`
     : pick.type === 'price_drop' && dropLine(pick) ? `${scenes.hook.title}、${scenes.verdict}`
       : `${scenes.hook.title}、${scenes.prices[0].label}で${priceYen(scenes.prices[0].price)}`;
   const words = String(pick?.query || '').normalize('NFKC').split(/[\s　]+/u).filter((word) => /^[\p{L}\p{N}ー]{2,15}$/u.test(word));
