@@ -73,8 +73,24 @@ export function productReelSlot(date, existingTimes = [], now = new Date()) {
 
 const sqlText = (value) => `'${String(value ?? '').replaceAll("'", "''")}'`;
 
-export function productReelPostId(date) {
-  return `${PRODUCT_REEL_CAMPAIGN}-instagram-${String(date).replaceAll('-', '')}`;
+// rev: 同じ日に取り消し行（CANCELLED など）がある時の別 post_id（例: -r2）。既存行は書き換えず、新しい行を入れる（統括メモ 12/18）
+const revSuffix = (rev) => (rev ? `-${rev}` : '');
+export function productReelPostId(date, rev = '') {
+  return `${PRODUCT_REEL_CAMPAIGN}-instagram-${String(date).replaceAll('-', '')}${revSuffix(rev)}`;
+}
+
+// 統括メモ 12/18: 同じ日の重複の確認は、予約中・公開中・公開済み（APPROVED/PUBLISHING/PUBLISHED）の行だけで行う。
+// rows: その日の Instagram リールの post_id（基本の id と -rN）と status。
+// 返り値 active: 動いている行があればその日は予約しない。rev: 新しく入れる時の版（'' か 'r2'・'r3'…。使われていない最初のもの）
+export const PRODUCT_REEL_ACTIVE_STATUSES = ['APPROVED', 'PUBLISHING', 'PUBLISHED'];
+export function productReelSlotRevision(rows = [], date) {
+  const base = productReelPostId(date);
+  const mine = rows.filter((row) => String(row.post_id || '') === base || new RegExp(`^${base}-r\\d+$`, 'u').test(String(row.post_id || '')));
+  const active = mine.find((row) => PRODUCT_REEL_ACTIVE_STATUSES.includes(String(row.status || '')));
+  if (active) return { active: true, post_id: String(active.post_id), rev: '' };
+  const used = new Set(mine.map((row) => String(row.post_id)));
+  if (!used.has(base)) return { active: false, rev: '' };
+  for (let n = 2; ; n += 1) if (!used.has(productReelPostId(date, `r${n}`))) return { active: false, rev: `r${n}` };
 }
 
 export function productReelLink(pick) {
@@ -87,28 +103,28 @@ export function productReelLink(pick) {
 }
 
 // slotDate: 出す日（JST）。統括の確認待ちで作った日より後に出すことがある。作った日（＝価格を確かめた商品の選び）は creative_asset_id に残す
-export function productReelInsertSql({ pick, mediaUrl, scheduledAt, caption, now = new Date(), slotDate = pick.date, aiGenerated = false }) {
+export function productReelInsertSql({ pick, mediaUrl, scheduledAt, caption, now = new Date(), slotDate = pick.date, aiGenerated = false, rev = '' }) {
   const at = now.toISOString();
   return `INSERT OR IGNORE INTO social_post_queue
 (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
-VALUES (${sqlText(productReelPostId(slotDate))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
+VALUES (${sqlText(productReelPostId(slotDate, rev))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
  ${sqlText(caption)},${sqlText(productReelLink(pick))},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
  ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},${aiGenerated ? 1 : 0},'','');`;
 }
 
 // 2026-12-17 受信箱 …-product-reels-today.md: リールの 30 分後に、同じ動画をストーリーズにも（リンクのスタンプは API で付けられないので、動画の「プロフのリンクから」で案内）
-export function productReelStoryPostId(date) {
-  return `${PRODUCT_REEL_CAMPAIGN}-story-${String(date).replaceAll('-', '')}`;
+export function productReelStoryPostId(date, rev = '') {
+  return `${PRODUCT_REEL_CAMPAIGN}-story-${String(date).replaceAll('-', '')}${revSuffix(rev)}`;
 }
-export function productReelStoryInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date }) {
+export function productReelStoryInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date, rev = '' }) {
   const at = now.toISOString();
   return `INSERT OR IGNORE INTO social_post_queue
 (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
-VALUES (${sqlText(productReelStoryPostId(slotDate))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-story-${String(slotDate).replaceAll('-', '')}`)},
+VALUES (${sqlText(productReelStoryPostId(slotDate, rev))},'INSTAGRAM',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-story-${String(slotDate).replaceAll('-', '')}`)},
  '','',${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',0,'','',${sqlText(at)},'',
- ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'STORY',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate))},'');`;
+ ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'STORY',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate, rev))},'');`;
 }
 
 // 最初の N 本は統括の合格（approvals に {date, ok:true}）があるものだけ予約する（video-spec「最初の 3 本」）
@@ -270,8 +286,8 @@ window.check=()=>{const bad=[];for(const n of document.querySelectorAll('[data-s
 // ---------- 2026-12-17 Threads にも同じ動画（受信箱 2026-12-17-cowork-product-reels-threads.md） ----------
 // Instagram の 15 分後。文は短く、1 行目に結論。リンクは ASCII だけの /p/<id>（商品ページへ直行）。文末にアフィリエイトの一文。
 export const THREADS_DISCLOSURE = '※リンク先にはアフィリエイト広告を含む場合があります。';
-export function productReelThreadsPostId(date) {
-  return `${PRODUCT_REEL_CAMPAIGN}-threads-${String(date).replaceAll('-', '')}`;
+export function productReelThreadsPostId(date, rev = '') {
+  return `${PRODUCT_REEL_CAMPAIGN}-threads-${String(date).replaceAll('-', '')}${revSuffix(rev)}`;
 }
 export function productReelThreadsLink(pick) {
   const id = productShortId(pick.record_key);
@@ -289,13 +305,13 @@ export function productReelThreadsCaption(pick) {
   return [first, `PR｜${scenes.prices.map((item) => `${item.label} ${priceYen(item.price)}`).join('／')}（${scenes.checked}）`, '今の値段と価格の記録はこちら', THREADS_DISCLOSURE]
     .join('\n').replace(/最安値?/gu, '');
 }
-export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date, aiGenerated = false }) {
+export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date, aiGenerated = false, rev = '' }) {
   const at = now.toISOString();
   const link = productReelThreadsLink(pick);
   return `INSERT OR IGNORE INTO social_post_queue
 (post_id,platform,campaign_id,content_id,caption,link,media_url,scheduled_at,status,affiliate,external_post_id,last_error,approved_at,published_at,
  created_at,updated_at,platform_job_id,creative_asset_id,content_format,creative_policy,jst_publish_date,ai_generated,crosspost_group_id,media_urls)
-VALUES (${sqlText(productReelThreadsPostId(slotDate))},'THREADS',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
+VALUES (${sqlText(productReelThreadsPostId(slotDate, rev))},'THREADS',${sqlText(PRODUCT_REEL_CAMPAIGN)},${sqlText(`product-reel-${pick.source}-${String(pick.date).replaceAll('-', '')}`)},
  ${sqlText(aiGenerated ? productReelThreadsCaption(pick).replace(THREADS_DISCLOSURE, `※この動画はAI生成・AI加工映像です\n${THREADS_DISCLOSURE}`) : productReelThreadsCaption(pick))},${sqlText(link)},${sqlText(mediaUrl)},${sqlText(scheduledAt.toISOString())},'APPROVED',1,'','',${sqlText(at)},'',
- ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate))},'');`;
+ ${sqlText(at)},${sqlText(at)},'',${sqlText(`product-reel-pick:${pick.date}`)},'REEL',${sqlText(`auto_product_reel:${pick.source}`)},${sqlText(slotDate)},0,${sqlText(productReelPostId(slotDate, rev))},'');`;
 }

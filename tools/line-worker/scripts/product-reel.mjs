@@ -18,7 +18,7 @@ import path from 'node:path';
 import process from 'node:process';
 import {
   REEL_SECONDS, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
-  productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
+  productReelSlotRevision, productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
 } from './product-reel-lib.mjs';
 import { makeActressCut, ACTRESS_SECONDS } from './product-reel-actress.mjs';
 
@@ -101,23 +101,28 @@ async function queueBuilt({ file, meta }) {
   const postDate = wanted ? jstDate(wanted) : slotDate;
   const threadsLink = productReelThreadsLink(meta.pick);
   if (!threadsLink || /[^\x21-\x7e]/u.test(threadsLink) || threadsLink.includes('%')) finish({ ok: false, reason: 'THREADS_LINK_NOT_ASCII' });
-  if (d1(`SELECT post_id FROM social_post_queue WHERE post_id='${productReelPostId(postDate)}'`).length) finish({ ok: true, skipped: 'SLOT_ALREADY_QUEUED', slot_date: postDate });
+  // 統括メモ 12/18: 取り消し行（CANCELLED など）だけの日は止めず、別の post_id（-r2…）で新しく入れる。既存行は書き換えない
+  const sameDay = d1(`SELECT post_id,status FROM social_post_queue WHERE post_id='${productReelPostId(postDate)}' OR post_id LIKE '${productReelPostId(postDate)}-r%'`);
+  const revision = productReelSlotRevision(sameDay, postDate);
+  if (revision.active) finish({ ok: true, skipped: 'SLOT_ALREADY_QUEUED', slot_date: postDate, post_id: revision.post_id });
+  const rev = revision.rev;
+  if (rev) log('slot has only cancelled rows; queue with a new post_id', { slot_date: postDate, rev, rows: sameDay });
   if (dryRun) finish({ ok: true, dry_run: true, would_queue: { slot_date: postDate, slot: slot.toISOString() } });
   // Instagram リール → 15 分後 Threads → 30 分後 ストーリーズ（同じ動画）。3 行は 1 つの SQL で入れる
   d1File([
-    productReelInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: slot, caption: meta.caption, now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress) }),
-    productReelThreadsInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 15 * 60 * 1000), now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress) }),
-    productReelStoryInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 30 * 60 * 1000), now: new Date(), slotDate: postDate })
+    productReelInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: slot, caption: meta.caption, now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress), rev }),
+    productReelThreadsInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 15 * 60 * 1000), now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress), rev }),
+    productReelStoryInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 30 * 60 * 1000), now: new Date(), slotDate: postDate, rev })
   ].join('\n'), 'insert.sql');
-  const queued = d1(`SELECT post_id,status,scheduled_at FROM social_post_queue WHERE post_id IN ('${productReelPostId(postDate)}','${productReelThreadsPostId(postDate)}','${productReelStoryPostId(postDate)}')`);
+  const queued = d1(`SELECT post_id,status,scheduled_at FROM social_post_queue WHERE post_id IN ('${productReelPostId(postDate, rev)}','${productReelThreadsPostId(postDate, rev)}','${productReelStoryPostId(postDate, rev)}')`);
   log('queued', { rows: queued });
   // 12/17: Threads の行だけ入らなかった（形式の値が表の決まりに無かった）。Instagram の行が入っていれば「予約済み」を記録して
   // 同じ動画を別の日にもう一度予約しないようにし、そのうえで実行を赤くして気づけるようにする
-  if (!queued.some((row) => row.post_id === productReelPostId(postDate))) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED', rows: queued }, 1);
+  if (!queued.some((row) => row.post_id === productReelPostId(postDate, rev))) finish({ ok: false, reason: 'QUEUE_INSERT_FAILED', rows: queued }, 1);
   const partial = queued.length !== 3;
   const landing = await fetch(`${threadsLink}&qa=1`, { redirect: 'manual' });
   log('threads link', { status: landing.status, to_product: /\/product\?key=/u.test(landing.headers.get('location') || '') });
-  writeJson(file, { ...meta, queued_at: new Date().toISOString(), slot_date: postDate, scheduled_at: slot.toISOString() });
+  writeJson(file, { ...meta, queued_at: new Date().toISOString(), slot_date: postDate, scheduled_at: slot.toISOString(), post_id: productReelPostId(postDate, rev) });
   if (meta.pick.source === 'owner_pick') writeJson(PICKS_FILE, markPickPosted(picks, { ...meta.pick, date: postDate }));
   if (partial) finish({ ok: false, reason: 'QUEUE_PARTIAL', rows: queued, slot_date: postDate }, 1);
   finish({ ok: true, queued: true, slot_date: postDate, scheduled_at: slot.toISOString(), pick_date: meta.pick.date, media_url: meta.media_url });

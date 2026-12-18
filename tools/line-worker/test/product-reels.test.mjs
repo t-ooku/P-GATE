@@ -443,3 +443,28 @@ test('AI 女優: セリフ・行動・服は日によって変わり、直近の
   // 同じ日に作り直しても同じ選び（記録と生成がずれない）
   assert.deepEqual(lib.actressTheme(pick, { date: '2026-12-18' }), lib.actressTheme(pick, { date: '2026-12-18' }));
 });
+
+// 統括メモ 12/18: 取り消し行だけの日は止めず -r2 で入れる。動いている行（APPROVED/PUBLISHING/PUBLISHED）がある日は入れない
+test('product reel slot: cancelled rows only → new post_id (-r2), active row → skip', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const base = 'hoshilu-product-reel-instagram-20261218';
+  assert.deepEqual(lib.productReelSlotRevision([], '2026-12-18'), { active: false, rev: '' });
+  assert.deepEqual(lib.productReelSlotRevision([{ post_id: base, status: 'CANCELLED' }], '2026-12-18'), { active: false, rev: 'r2' });
+  assert.deepEqual(lib.productReelSlotRevision([{ post_id: base, status: 'CANCELLED' }, { post_id: `${base}-r2`, status: 'REVIEW_REQUIRED' }], '2026-12-18'), { active: false, rev: 'r3' });
+  for (const status of ['APPROVED', 'PUBLISHING', 'PUBLISHED']) {
+    assert.equal(lib.productReelSlotRevision([{ post_id: base, status: 'CANCELLED' }, { post_id: `${base}-r2`, status }], '2026-12-18').active, true, status);
+  }
+  // 別の日の行・似た名前の行は数えない
+  assert.deepEqual(lib.productReelSlotRevision([{ post_id: 'hoshilu-product-reel-instagram-20261217', status: 'PUBLISHED' }, { post_id: `${base}-x`, status: 'APPROVED' }], '2026-12-18'), { active: false, rev: '' });
+  // 3 行とも同じ版の post_id、Threads・ストーリーズの crosspost は同じ版の Instagram を指す
+  const pick = { date: '2026-12-18', source: 'owner_pick', product_path: '/product?key=RAKUTEN%3Aa%3A1', record_key: 'RAKUTEN:a:1', name: 'x', price: 1000, offers: [{ mall: 'RAKUTEN', price: 1000 }] };
+  const at = new Date('2026-12-19T03:15:00Z');
+  const ig = lib.productReelInsertSql({ pick, mediaUrl: 'https://hoshilu.app/m.mp4', scheduledAt: at, caption: 'PR｜x', slotDate: '2026-12-18', rev: 'r2' });
+  const story = lib.productReelStoryInsertSql({ pick, mediaUrl: 'https://hoshilu.app/m.mp4', scheduledAt: at, slotDate: '2026-12-18', rev: 'r2' });
+  assert.match(ig, /'hoshilu-product-reel-instagram-20261218-r2','INSTAGRAM'/u);
+  assert.match(story, /'hoshilu-product-reel-story-20261218-r2','INSTAGRAM'/u);
+  assert.match(story, /'hoshilu-product-reel-instagram-20261218-r2',''\);$/u);
+  assert.equal(lib.productReelThreadsPostId('2026-12-18', 'r2'), 'hoshilu-product-reel-threads-20261218-r2');
+  // 版なしは今までと同じ id
+  assert.equal(lib.productReelPostId('2026-12-18'), base);
+});
