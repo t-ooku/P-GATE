@@ -166,6 +166,14 @@ export function productReelDate(now = new Date(), forDate = '') {
   return [today, tomorrow].includes(String(forDate)) ? String(forDate) : today;
 }
 
+// 動画に出す商品の種類（指名の検索語）。途中で切らない（12/18 統括:「人感センサ」で切れていた）。
+// つなげて 12 字以内ならそのまま、長ければ最初の言葉（「セラミックヒーター」）
+export function productReelLabel(query = '') {
+  const tokens = tokensOf(query);
+  const joined = tokens.join('');
+  return joined.length <= 12 ? joined : String(tokens[0] || joined).slice(0, 12);
+}
+
 export async function resolveProductReelPick(env, { now = new Date(), forDate = '', fetcher = fetch, record = recordPriceObservations, drops = loadSharedPriceDrops, current = fetchCurrentProduct } = {}) {
   if (!env?.PRODUCT_DB) return { source: 'none', reason: 'NO_DB' };
   const date = productReelDate(now, forDate);
@@ -197,7 +205,7 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
       yahoo_record_key: found.yahoo ? String(found.yahoo.record_key) : '',
       product_name: nameOf(chosen).slice(0, 120), price: Math.round(Number(offer.price)), marketplace: String(offer.marketplace || 'RAKUTEN_JP'),
       image_url: String(chosen.image_url || ''), product_path: productPath(chosen.record_key),
-      label: tokensOf(pick.query).join('').slice(0, 14),
+      label: productReelLabel(pick.query),
       features: productFeatures(nameOf(chosen), chosen.description, found.yahoo ? nameOf(found.yahoo) : '', found.yahoo?.description),
       offers, gap: offers.length > 1 ? offers[offers.length - 1].price - offers[0].price : 0,
       // 「SNSで話題の」と言える根拠（大隆さんが SNS で見た、など）。指名の行の seen_on をそのまま持つ

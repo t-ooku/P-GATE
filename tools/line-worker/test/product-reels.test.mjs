@@ -320,12 +320,12 @@ test('AI 女優: セリフに数字・商品名・ブランド名・サービス
 });
 
 test('AI 女優版の画面: 最初の 6.5 秒は透明の背景に字幕と本物の写真（AI 表示つき）。ストーリーズは 30 分後に同じ動画', () => {
-  const pick = { date: '2026-12-17', source: 'owner_pick', seen_on: 'instagram', label: '生え際ペン', offers: [{ label: '楽天市場', price: 796 }, { label: 'Yahoo!ショッピング', price: 1050 }], gap: 254 };
+  const pick = { date: '2026-12-17', source: 'owner_pick', seen_on: 'instagram', label: '生え際ペン', offers: [{ label: '楽天市場', price: 796 }, { label: 'Yahoo!ショッピング', price: 1150 }], gap: 354 };
   const html = htmlV3({ pick, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==', actress: true });
   assert.match(html, /background:transparent/);
   assert.match(html, /id="sa"/);
   assert.match(html, /この動画はAI生成・AI加工映像です/);
-  assert.match(html, /同じ商品で 254円差/);
+  assert.match(html, /同じ商品で 354円差/);
   const sql = productReelStoryInsertSql({ pick, mediaUrl: 'https://hoshilu.app/social/reels/product/20261217.mp4', scheduledAt: new Date('2026-12-17T13:30:00Z'), slotDate: '2026-12-17' });
   assert.match(sql, /'hoshilu-product-reel-story-20261217','INSTAGRAM','hoshilu-product-reel','product-reel-story-20261217'/);
   assert.match(sql, /'STORY'/);
@@ -551,4 +551,23 @@ test('grow: AI 女優の部分は話し終わりで切る', async () => {
   assert.match(reelScript, /const HOOK = actressCut \? actressHookSeconds\(actressCut\.speech_end\)/u);
   const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
   assert.match(actress, /"end": max\(\[s\.end for s in segments\] or \[0\]\)/u, '聞き取りは映像全体・話し終わりの時刻も返す');
+});
+
+// 統括 12/18（2 本目の合格メモ）: 価格差が 300 円未満か 3% 未満の時は冒頭に差額を出さない。商品の種類の文字を途中で切らない
+test('grow: small price gaps are not the hook, and the product label is not cut mid-word', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const actress = await import('../scripts/product-reel-actress.mjs');
+  const { productReelLabel } = await import('../src/product-reels.mjs');
+  const weak = { date: '2026-12-18', source: 'owner_pick', type: 'price_gap', label: 'セラミックヒーター', query: 'セラミックヒーター 人感センサー', product_name: 'ヒーター',
+    offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 7980 }, { marketplace: 'YAHOO_JP', label: 'Yahoo!ショッピング', price: 7998 }], gap: 18 };
+  assert.equal(lib.weakPriceGap(weak), true);
+  assert.equal(lib.productReelScenes(weak).hook.headline, '楽天市場で 7,980円');
+  assert.match(lib.productReelCaptionV2(weak).split('\n')[0], /^PR｜セラミックヒーター、楽天市場で7,980円$/u);
+  assert.ok(actress.actressLineOptions(weak, '2026-12-18').every((line) => !/値段がちがう|ちがうんだって|どのお店/u.test(line)));
+  const strong = { ...weak, offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 7980 }, { marketplace: 'YAHOO_JP', label: 'Yahoo!ショッピング', price: 8480 }], gap: 500 };
+  assert.equal(lib.weakPriceGap(strong), false);
+  assert.equal(lib.productReelScenes(strong).hook.headline, '同じ商品で 500円差');
+  assert.equal(lib.weakPriceGap({ offers: [{ price: 20000 }, { price: 20400 }] }), true, '400 円差でも 3% 未満は弱い');
+  assert.equal(productReelLabel('セラミックヒーター 人感センサー'), 'セラミックヒーター');
+  assert.equal(productReelLabel('生え際 ペン'), '生え際ペン');
 });
