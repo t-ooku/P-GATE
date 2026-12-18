@@ -154,3 +154,13 @@ kpi: purchase_clicks
 - 予定: 2026-12-18T12:45:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
 - 動画: https://hoshilu.app/social/reels/product/20261218.mp4
 - スクショ（0・7・11 秒）: ![2026-12-18-product-reel-00s.jpg](assets/2026-12-18-product-reel-00s.jpg) ![2026-12-18-product-reel-07s.jpg](assets/2026-12-18-product-reel-07s.jpg) ![2026-12-18-product-reel-11s.jpg](assets/2026-12-18-product-reel-11s.jpg)
+
+### 2026-12-18 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-19 を作成
+- 商品: 【中古】 CWD2 D ReFa リファストレートアイロン プロ リファ 海外対応 STRAIGHT IRON PRO R119 RHC アイロン（RAKUTEN:l-renew:10009656 / JAN:4974011801917）・選び方 owner_pick／price_gap
+- 価格: 楽天市場 19,200円、Yahoo!ショッピング 23,000円（12/18 確認・送料別）
+- 1 行目: PR｜楽天とYahoo!で3,800円の差｜リファ
+- 音: 0〜5.5 秒（BGM）平均 -15.2 dB（-12.8 LUFS）、6〜8.5 秒（BGM だけ）平均 -14.8 dB（-12.4 LUFS）。-14 LUFS にそろえた後の BGM の音量 0.32 → 1
+- AI 女優: なし（0 円版）
+- 予定: 12:15 JST・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261219.mp4
+- スクショ（0・7・11 秒）: ![2026-12-19-product-reel-00s.jpg](assets/2026-12-19-product-reel-00s.jpg) ![2026-12-19-product-reel-07s.jpg](assets/2026-12-19-product-reel-07s.jpg) ![2026-12-19-product-reel-11s.jpg](assets/2026-12-19-product-reel-11s.jpg)
