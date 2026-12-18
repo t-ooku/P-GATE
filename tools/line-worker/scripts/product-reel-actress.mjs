@@ -17,6 +17,12 @@ import { buildJobSql, buildPostId, calculateProductUgcCredits, evaluateFaces, ev
 
 // 統括 12/18（…-product-reels-grow.md）: 女優が話すのは最初の 5.5 秒（12 秒の動画の 0–5.5 秒）。最後の 3 秒は同じ映像の終わりの部分（声なし）
 export const ACTRESS_SECONDS = 5.5;
+// 女優の部分の長さ: 話し終わり＋0.3 秒（4.5〜6.5 秒の間）。聞き取れなかった時は 5.5 秒
+export function actressHookSeconds(speechEnd = 0) {
+  const end = Number(speechEnd) || 0;
+  if (!(end > 0)) return ACTRESS_SECONDS;
+  return Math.round(Math.min(6.5, Math.max(4.5, end + 0.3)) * 30) / 30;
+}
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 // その日（JST の日付）が AI 女優の日か。extraDates は「今週は木曜を足す」のような追加の日（settings.ai_actress.extra_dates）
@@ -163,7 +169,8 @@ async function visionFrames(frames) {
 
 function transcribe(raw, dir, run) {
   const wav = path.join(dir, 'actress-speech.wav');
-  run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-t', String(ACTRESS_SECONDS), '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]);
+  // 12/18: 映像全体を聞き取り、話し終わりの時刻も返す（女優の部分を、話し終わりで切る。言葉の途中で切らない）
+  run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]);
   const py = `
 import json,sys,wave
 import numpy as np
@@ -172,7 +179,8 @@ with wave.open(sys.argv[1], "rb") as w:
     audio = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
 model = WhisperModel("small", device="cpu", compute_type="int8")
 segments, info = model.transcribe(audio, language="ja", beam_size=5, vad_filter=False)
-print(json.dumps({"text": "".join(s.text for s in segments)}, ensure_ascii=False))
+segments = list(segments)
+print(json.dumps({"text": "".join(s.text for s in segments), "end": max([s.end for s in segments] or [0])}, ensure_ascii=False))
 `;
   const result = spawnSync('python3', ['-c', py, wav], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (result.status !== 0) return { error: String(result.stderr || '').slice(-400) };
@@ -206,6 +214,7 @@ async function checkCut(raw, dir, theme, themes, run) {
   else {
     const verdict = evaluateTranscript(transcript.text, theme, { ...themes, forbidden_spoken: [...(themes.forbidden_spoken || []), ...ACTRESS_FORBIDDEN] });
     evidence.speech = verdict;
+    evidence.speech_end = Number(transcript.end) || 0;
     if (!verdict.ok) problems.push('speech_mismatch');
   }
   return { ok: problems.length === 0, problems, evidence };
@@ -260,7 +269,7 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
     d1(check.ok
       ? `UPDATE runway_generation_jobs SET status='APPROVED_FOR_POST',qa_status='PASSED',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`
       : `UPDATE runway_generation_jobs SET status='FAILED_FINAL',qa_status='FAILED',last_error_code='AUTO_QA_FAILED',last_error_stage='auto_qa',last_error_detail='product_reel: ${check.problems.join(',').replace(/'/gu, '')}',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`);
-    if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, action: theme.actions[attempt - 1], outfit: theme.outfit, evidence: check.evidence };
+    if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, speech_end: check.evidence.speech_end || 0, action: theme.actions[attempt - 1], outfit: theme.outfit, evidence: check.evidence };
   }
   return { ok: false, reason: 'ACTRESS_QA_FAILED_TWICE' };
 }

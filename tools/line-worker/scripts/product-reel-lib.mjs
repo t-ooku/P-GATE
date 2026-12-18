@@ -253,9 +253,9 @@ const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/gu, (c) => ({
 
 // 時刻 t（秒）を渡すと、その瞬間の画面になる 1 枚の HTML（window.seek(t)）。アニメーションは CSS ではなく seek で決める（毎回同じ絵になる）。
 // actress: true の時は、最初の 6.5 秒を「動く AI 女優の映像の上に重ねる字幕と商品の写真」（背景は透明）にする。
-export function productReelHtml({ pick, photo, proof, actress = false, chart = true }) {
+export function productReelHtml({ pick, photo, proof, actress = false, chart = true, hook = ACTRESS_HOOK_SECONDS }) {
   const s = productReelScenes(pick);
-  const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA, actress, chart: Boolean(proof && chart), hook: ACTRESS_HOOK_SECONDS, cta: REEL_CTA_FROM }).replace(/</gu, '\\u003c');
+  const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA, actress, chart: Boolean(proof && chart), hook, cta: REEL_CTA_FROM }).replace(/</gu, '\\u003c');
   const aiBand = '<div class="note" style="margin-top:10px;display:inline-block;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 20px;text-shadow:0 2px 6px rgba(0,0,0,.9)">この動画はAI生成・AI加工映像です</div>';
   const subline = `${s.hook.kicker ? `${s.hook.kicker} ` : ''}${s.hook.title}`;
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,initial-scale=1">
