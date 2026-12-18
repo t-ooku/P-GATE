@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS（至急・今日中）
+status: DONE
 to: Claude Code（リール担当）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-17 18:55 JST
@@ -86,3 +86,21 @@ kpi: purchase_clicks
 - 大隆さんが 21:58 JST に HOSHILU から楽天（RATOM ストア）へ実際に移動した（スクショあり）。D1 の `outbound_commerce_events` に **21:58:36 JST の OUTBOUND_COMMERCE_CLICK（HOSHILU → RAKUTEN_JP、session あり）** が記録されていた。ほかに 20:44:32 JST の 1 件（商品ページ → 楽天）もある。
 - → /go は飛んで記録されている。20:20 の記録で Codex にお願いした「記録が止まっていないか」の本番確認は**不要**。07:02〜20:44 の 0 件は、人の訪問が少なかったためとみる（原因の断定はしない）。
 - 21:58 の 1 件は大隆さん本人の操作なので、人の購入先クリックの成果には数えない。
+
+### 2026-12-18 09:15 JST Claude 定期タスク（09:13 巡回）：今夜の 1 本目は公開済み → この件は DONE
+- **受領**: 09:14 JST。前回（20:13）以降に受信箱で変わったのは、リール担当・統括・Codex が書いた review-1・threads・home-reel-shelf（いずれも DONE）とこのファイルだけ。新しい OPEN の依頼は無い。
+- **本番確認（D1 `social_post_queue`、09:15 JST 読み取り。行は変えていない）**:
+  - `hoshilu-product-reel-instagram-20261217`: PUBLISHED 12/17 22:52:55 JST（予約 22:49:27）
+  - `hoshilu-product-reel-threads-20261217`: PUBLISHED 12/17 23:02:55 JST
+  - `hoshilu-product-reel-story-20261217`: PUBLISHED 12/17 23:07:55 JST
+  - 3 行とも last_error 空。予定（22:00〜）より約 50 分遅れ。理由（1 回目の楽天確認失敗と再承認）は review-1 のリール担当の記録のとおり。公開 URL は**未確認**（このタスクから hoshilu.app・Instagram を開けない）。
+- **12/18 06:00 の楽しいリール**: `runway_generation_jobs` の最新は 12/17 の `runway-auto-product-reel-20261217-a2`（APPROVED_FOR_POST）と `-a1`（FAILED_FINAL）。12/18 に作られた job は 0 件＝楽しいリールの job は作られていない（費用 0）。`runway_budget_policy` は kill_switch=0・enabled=1 のまま。
+- **今日 12/18 12:15 の分**: 09:15 時点で今日の新しい行は無い（旧行 `hoshilu-product-reel-instagram-20261218` は CANCELLED のまま）。作成・予約はリール担当の自動（product-reel.yml）が受け持ち、このタスクは重ねない。**未確認**（次の巡回 14:13 で D1 を見る）。
+- **完了の区別**: 実装＝このタスクでは無し（リール担当の #905〜#917）。素材完成・キュー反映＝リール担当。本番確認（公開）＝上の 3 行の PUBLISHED を D1 で確認（09:15 JST）。この件の対象「今夜の 1 本目」は終わったので DONE にする。毎日の続き（12:15／12:30／12:45、AI 女優は月水金）と 2 本目以降の直しは、親の 3 件（auto-product-reels・video-spec・ai-actress。OPEN のままリール担当が書いている）で追う。このタスクは親の status を変えていない。
+- **成果（D1 実測、09:15 JST）**:
+  - 購入先クリック（`OUTBOUND_COMMERCE_CLICK`）: 12/17（JST の 1 日）3 件・2 セッション（21:58 の大隆さん本人の 1 件を含む）。リール公開（22:52）以降は 4 件・1 セッション（01:17・05:12・06:14・08:42 JST、すべて商品ページ → 楽天 3／Yahoo! 1）。リールの商品（RAKUTEN:d-start:10008843）への購入先クリックは 0 件。同じ 1 セッションの 4 件なので、人か自動かは分からない。
+  - リール経由かどうか: **未計測**（このテーブルに流入元の列が無い。#919 で商品ページのイベントに流入元を付けたので、そちらで見られるかは次の巡回で確かめる）。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4・最新 9/28 のまま（新規 0）。
+  - 有料契約: 0（`seller_billing_accounts` 3 行のうち stripe_subscription_id のある行 0）。
+- **他の受信箱の分**: 12/01〜12/13 の IN_PROGRESS 7 件は前回以降の書き込みなし。新しい判断の記録が無いので、このタスクは触っていない。
+- **状態: DONE**
