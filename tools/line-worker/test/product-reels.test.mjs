@@ -411,3 +411,35 @@ test('product reel review-1 fixes: wording, photo in the price scene, readable A
   assert.doesNotMatch(lib.productReelHtml({ pick: { ...pick, offers: [...pick.offers, { marketplace: 'YAHOO_JP', label: 'Yahoo!ショッピング', price: 1100 }] }, photo: 'x', proof: 'x' }), /id="p3"/u);
   assert.match(lib.productReelCaptionV2({ ...pick, type: 'price_drop', max_price: 1200 }), /#値下がり/u);
 });
+
+// 大隆さん 12/18「AI女優の言葉や行動は毎回同じはやめてね」
+test('AI 女優: セリフ・行動・服は日によって変わり、直近の回と同じものを避ける。どの言い方も禁止の言葉なし', async () => {
+  const lib = await import('../scripts/product-reel-actress.mjs');
+  for (const lines of Object.values(lib.ACTRESS_LINES)) {
+    assert.ok(lines.length >= 4);
+    for (const line of lines) {
+      assert.doesNotMatch(line, /\d|円|ホシル|HOSHILU|楽天|ヤフー|Yahoo/u, line);
+      for (const word of lib.ACTRESS_FORBIDDEN) assert.ok(!line.includes(word), `${word} in ${line}`);
+      assert.ok([...line].length <= 36, `6.5 秒で言い切れる長さ: ${line}`);
+    }
+  }
+  for (const action of lib.ACTRESS_ACTIONS) assert.doesNotMatch(action, /持って|持ち|スマホ|画面|看板|文字/u, action);
+  const pick = { offers: [{ price: 1020 }], seen_on: 'instagram' };
+  // 1 週間の月・水・金（6 回）で、続けて同じセリフ・行動・服にならない
+  const recent = { lines: [], actions: [], outfits: [] };
+  const days = ['2026-12-18', '2026-12-21', '2026-12-23', '2026-12-25', '2026-12-28', '2026-12-30'];
+  const seen = [];
+  for (const date of days) {
+    const theme = lib.actressTheme(pick, { date, recent });
+    assert.ok(!recent.lines.slice(0, 3).includes(theme.spoken_line), `${date} のセリフが直近と同じ`);
+    assert.ok(!recent.actions.slice(0, 5).includes(theme.actions[0]), `${date} の行動が直近と同じ`);
+    assert.ok(!recent.outfits.slice(0, 5).includes(theme.outfit), `${date} の服が直近と同じ`);
+    assert.notEqual(theme.actions[0], theme.actions[1], '作り直しは別の行動');
+    assert.match(theme.scenes[0], /両手に何も持たず/u);
+    seen.push(theme.spoken_line);
+    recent.lines.unshift(theme.spoken_line); recent.actions.unshift(theme.actions[0]); recent.outfits.unshift(theme.outfit);
+  }
+  assert.ok(new Set(seen).size >= 4, '6 回で 4 種類以上のセリフ');
+  // 同じ日に作り直しても同じ選び（記録と生成がずれない）
+  assert.deepEqual(lib.actressTheme(pick, { date: '2026-12-18' }), lib.actressTheme(pick, { date: '2026-12-18' }));
+});

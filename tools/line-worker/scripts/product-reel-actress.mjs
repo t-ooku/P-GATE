@@ -29,24 +29,100 @@ export function actressDay(settings = {}, date = '') {
   return { ok: true };
 }
 
-// 女優のセリフ（数字・商品名・ブランド名・サービス名を入れない。体験・効能・推奨も言わない）
-export function actressLine(pick = {}) {
+// 女優のセリフ（数字・商品名・ブランド名・サービス名を入れない。体験・効能・推奨・急がせる言い方もしない）。
+// 大隆さん 12/18「AI女優の言葉や行動は毎回同じはやめてね」: 型ごとに複数の言い方を用意し、日付で選び、直近の回と同じものは避ける。
+// どれも 6.5 秒で言い切れる長さ（ひらがな・カタカナ込みで 35 字前後まで）。
+export const ACTRESS_LINES = Object.freeze({
+  two_seen: [
+    'これ、SNSで見たやつ！同じ商品なのに、お店で値段がちがうの、知ってた？',
+    'あ、これSNSで見かけたやつ！お店によって値段がちがうんだって！',
+    'これ見たことある！同じ商品でも、お店で値段が変わるんだよ。',
+    'SNSで見かけたこれ、お店ごとの値段、くらべてみよう！'
+  ],
+  two: [
+    '同じ商品なのに、お店によって値段がちがうの、知ってた？',
+    'ちょっと待って！同じ商品でも、お店で値段がちがうの！',
+    'これ、買う前にお店ごとの値段、くらべてみよう！',
+    'え、同じ商品なのに値段がちがうの？いま見てみて！'
+  ],
+  drop: [
+    'これ、前より安くなってるの！いまの値段、チェックしてみて！',
+    'ねえ、これ値下がりしてるよ！いまの値段、見てみて！',
+    'これ、少し前より安くなってる！値段の動き、見てみて！',
+    'あ、これ下がってる！いまの値段、確かめてみて！'
+  ],
+  seen: [
+    'これ、SNSで見かけたやつ！どこで買えるか、見てみて！',
+    'あ、これSNSで見たことある！いまの値段、チェックしてみて！',
+    'これ、気になってたやつ！いまの値段、チェックしてみて！',
+    'ねえ、これ見たことある？どこで買えるか、見てみて！'
+  ],
+  plain: [
+    'これ、気になってたやつ！いまの値段、チェックしてみて！',
+    'これ、どこで買えるか知りたかったの！いまの値段、見てみて！',
+    'ねえ、これ知ってる？いまの値段、チェックしてみて！',
+    'これ、ずっと気になってたの！どこで買えるか、見てみて！'
+  ]
+});
+
+// 行動（場所・しぐさ）と服。どれも「両手に何も持たない・画面のある機器なし・文字なし」（themes.json の concept_rules と同じ）。
+// 商品の写真は映像の下の方に後から重ねるので、下を指すしぐさも入れる（「画面」という言葉は機器と取り違えるので使わない）。
+export const ACTRESS_ACTIONS = Object.freeze([
+  '明るい自然光の部屋で、カメラの方を向き、少し驚いた笑顔から楽しそうに話し始める。胸の前で手のひらを見せる小さな身振り。',
+  '明るい自然光のリビングでソファに座り、カメラの方を向いて笑顔で楽しそうに話す。話しながら小さくうなずく。',
+  '窓辺のやわらかい光の中で、横を向いていた状態からカメラの方へ振り向き、目を丸くしてから笑顔で話す。',
+  '明るいキッチンのカウンターの前で、内緒話をするように口元に片手を添えてから、ぱっと笑顔になって話す。',
+  '明るい廊下でカメラの方へ二、三歩近づき、軽く手を振ってから立ち止まって話す。',
+  '何も置いていない木の机に座り、頬づえをついた状態から身を乗り出して、わくわくした表情で話す。',
+  '明るい部屋に立ち、胸の前で一度だけ軽く手をたたいてから、明るい笑顔で話す。',
+  'カメラに近い位置で、首を少しかしげてから、話しながら自分の手前の下の方を指さす。'
+]);
+export const ACTRESS_OUTFITS = Object.freeze([
+  'ベージュの無地のニット', '白い無地のシャツ', 'くすみピンクの無地のカーディガン', 'ネイビーの無地のトップス', 'ライトグリーンの無地のニット', 'グレーの無地のパーカー'
+]);
+
+function lineKind(pick = {}) {
   const two = Array.isArray(pick.offers) && pick.offers.length > 1;
-  if (two && pick.seen_on) return 'これ、SNSで見たやつ！同じ商品なのに、お店で値段がちがうの、知ってた？';
-  if (two) return '同じ商品なのに、お店によって値段がちがうの、知ってた？';
-  if (pick.type === 'price_drop') return 'これ、前より安くなってるの！いまの値段、チェックしてみて！';
-  return 'これ、気になってたやつ！いまの値段、チェックしてみて！';
+  if (two) return pick.seen_on ? 'two_seen' : 'two';
+  if (pick.type === 'price_drop') return 'drop';
+  return pick.seen_on ? 'seen' : 'plain';
 }
 
-export const ACTRESS_FORBIDDEN = Object.freeze(['使ってみた', '使った', '効果', '効く', 'おすすめ', 'オススメ', '最安', '円', 'ホシル', 'HOSHILU']);
+// 日付から決まる位置（同じ日に作り直しても同じ選び）
+function seedOf(text) {
+  let h = 2166136261;
+  for (const ch of String(text)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return h;
+}
+// pool を seed の位置から順に見て、recent（直近に使ったもの・新しい順）に無いものを返す。
+// 全部使っていれば、いちばん前に使ったもの（recent の後ろの方）から選ぶ
+export function pickVaried(pool = [], seed = 0, recent = [], skip = 0) {
+  if (!pool.length) return '';
+  const order = pool.map((_, index) => pool[(seed + index) % pool.length]);
+  const lastUsed = (item) => { const index = recent.indexOf(item); return index < 0 ? Infinity : index; };
+  const list = [...order].sort((a, b) => lastUsed(b) - lastUsed(a));
+  return list[skip % list.length];
+}
 
-export function actressTheme(pick = {}) {
+export function actressLine(pick = {}, { date = pick.date || '', recent = [] } = {}) {
+  const kind = lineKind(pick);
+  return pickVaried(ACTRESS_LINES[kind], seedOf(`${date}:line:${kind}`), recent);
+}
+
+export const ACTRESS_FORBIDDEN = Object.freeze(['使ってみた', '使った', '効果', '効く', 'おすすめ', 'オススメ', '最安', '円', 'ホシル', 'HOSHILU', 'いまのうち', '今だけ', '急いで']);
+
+// recent: 直近の回（ops/social/product-reels/*.json の actress）で使ったセリフ・行動・服
+export function actressTheme(pick = {}, { date = pick.date || '', recent = {} } = {}) {
+  const spokenLine = actressLine(pick, { date, recent: recent.lines || [] });
+  const seed = seedOf(`${date}:action`);
+  const outfit = pickVaried(ACTRESS_OUTFITS, seedOf(`${date}:outfit`), recent.outfits || []);
+  // 1 回目と作り直し（2 回目）は別の行動にする
+  const actions = [0, 1].map((skip) => pickVaried(ACTRESS_ACTIONS, seed, recent.actions || [], skip));
   return {
-    spoken_line: actressLine(pick),
-    scenes: [
-      '明るい自然光の部屋で、許諾済みの女性（参照画像と同じ人物）が両手に何も持たず、カメラの方を向いて、少し驚いた笑顔から楽しそうに話し始める。胸の前で手のひらを見せる小さな身振り。',
-      '明るい自然光のリビングで、許諾済みの女性（参照画像と同じ人物）がソファに座り、両手に何も持たず、カメラの方を向いて笑顔で楽しそうに話している。'
-    ],
+    spoken_line: spokenLine,
+    actions,
+    outfit,
+    scenes: actions.map((action) => `許諾済みの女性（参照画像と同じ人物）が${outfit}を着て、両手に何も持たず、${action}`),
     caption: 'PR｜商品紹介リールの冒頭カット（この動画はAI生成・AI加工映像です）※AI生成',
     utm_content: 'product_reel_actress',
     link_path: '/'
@@ -119,7 +195,7 @@ async function checkCut(raw, dir, theme, themes, run) {
 }
 
 // 1 本作る（作り直しは 1 回まで）。作れない・検査に落ちた時は { ok:false, reason } を返す（呼び出し側が 0 円版にする）。
-export async function makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work, now = new Date(), pollMs = 30000, maxWaitMs = 40 * 60 * 1000 }) {
+export async function makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work, recent = {}, now = new Date(), pollMs = 30000, maxWaitMs = 40 * 60 * 1000 }) {
   const day = actressDay(settings, date);
   if (!day.ok) return { ok: false, reason: day.reason };
   if (runwayGenerationPaused(d1('SELECT enabled,kill_switch FROM runway_budget_policy WHERE policy_id=1;'))) return { ok: false, reason: 'RUNWAY_PAUSED_KILL_SWITCH' };
@@ -129,7 +205,7 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
   const cap = Number(d1('SELECT monthly_cap_credits FROM runway_budget_policy WHERE policy_id=1;')[0]?.monthly_cap_credits || 0);
   const trialJobs = Number(d1("SELECT COUNT(*) AS n FROM runway_generation_jobs WHERE job_id LIKE 'runway-auto-product-reel-%'")[0]?.n || 0);
   const maxJobs = Number(settings?.ai_actress?.max_jobs || 0);
-  const theme = actressTheme(pick);
+  const theme = actressTheme(pick, { date, recent });
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const jobId = actressJobId(date, attempt);
     const existing = d1(`SELECT status,storage_key FROM runway_generation_jobs WHERE job_id='${jobId}';`)[0];
@@ -140,7 +216,7 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
       if (trialJobs + attempt - 1 >= maxJobs) return { ok: false, reason: `AI_ACTRESS_TRIAL_CAP_${trialJobs}/${maxJobs}` };
       const publishAt = new Date(now.getTime() + 3 * 3600e3);
       d1File(buildJobSql({ themes, theme, jobId, dateKey: date.replaceAll('-', ''), attempt, now, publishAt }), `actress-job-${attempt}.sql`);
-      log('actress job queued', { job_id: jobId, credits, spoken_line: theme.spoken_line });
+      log('actress job queued', { job_id: jobId, credits, spoken_line: theme.spoken_line, action: theme.actions[attempt - 1], outfit: theme.outfit });
     }
     // Worker の cron が Runway に出して、R2 に置くまで待つ
     let row = existing;
@@ -164,7 +240,7 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
     d1(check.ok
       ? `UPDATE runway_generation_jobs SET status='APPROVED_FOR_POST',qa_status='PASSED',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`
       : `UPDATE runway_generation_jobs SET status='FAILED_FINAL',qa_status='FAILED',last_error_code='AUTO_QA_FAILED',last_error_stage='auto_qa',last_error_detail='product_reel: ${check.problems.join(',').replace(/'/gu, '')}',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`);
-    if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, evidence: check.evidence };
+    if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, action: theme.actions[attempt - 1], outfit: theme.outfit, evidence: check.evidence };
   }
   return { ok: false, reason: 'ACTRESS_QA_FAILED_TWICE' };
 }
