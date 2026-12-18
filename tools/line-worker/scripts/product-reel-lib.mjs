@@ -14,10 +14,14 @@ const yen = (n) => `${Math.round(Number(n) || 0).toLocaleString('ja-JP')}円`;
 const md = (date) => { const [, m, d] = String(date).split('-'); return `${Number(m)}/${Number(d)}`; };
 
 // 店が付けた商品名から、飾り（【】［］★…）と「最安」系の言葉を外して短くする
+// 2026-12-18: 販売ページの商品名に「おすすめ」が入っていて（コイズミ セラミックヒーター）、自動検査で止まった。
+// 販売店が商品名に入れた推奨・体験・効能の言葉は、HOSHILU の言葉として出さないよう商品名から外す
+export const SELLER_CLAIM_WORDS = /おすすめ|オススメ|お勧め|お薦め|使ってみた|効果\S*|効く|効いた|治る|生える|改善\S*/gu;
 export function shortProductName(name, max = 32) {
   let text = String(name || '').normalize('NFKC')
     .replace(/【[^】]*】|\[[^\]]*\]|［[^］]*］|＜[^＞]*＞|<[^>]*>|★[^★]*★|☆[^☆]*☆|◆[^◆]*◆/gu, ' ')
     .replace(/最安値?(?:挑戦|保証)?|激安|送料無料|ポイント\d+倍|クーポン\S*|あす楽|楽天\d+位|楽天ランキング\S*|ランキング\d+位/gu, ' ')
+    .replace(SELLER_CLAIM_WORDS, ' ')
     .replace(/\s+/gu, ' ').trim();
   if (text.length > max) text = `${text.slice(0, max).replace(/\s+\S*$/u, '').trim() || text.slice(0, max)}…`;
   return text;
@@ -166,7 +170,8 @@ export function productReelScenes(pick) {
   const label = String(pick.label || shortProductName(pick.product_name, 14));
   const drop = pick.type === 'price_drop' && Number(pick.max_price) > Number(pick.price) ? Number(pick.max_price) - Number(pick.price) : 0;
   const checked = `${md(pick.checked_on || pick.date)} 確認・送料別`;
-  const features = (Array.isArray(pick.features) ? pick.features : []).slice(0, 2);
+  // 特徴も、推奨・効能の言葉を含むものは出さない
+  const features = (Array.isArray(pick.features) ? pick.features : []).filter((feature) => !new RegExp(SELLER_CLAIM_WORDS.source, 'u').test(String(feature))).slice(0, 2);
   const gap = two ? (pick.gap || (offers[offers.length - 1].price - offers[0].price)) : 0;
   const cheapest = [...offers].sort((a, b) => a.price - b.price)[0];
   return {

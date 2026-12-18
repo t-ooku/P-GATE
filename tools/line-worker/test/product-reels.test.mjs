@@ -468,3 +468,16 @@ test('product reel slot: cancelled rows only → new post_id (-r2), active row �
   // 版なしは今までと同じ id
   assert.equal(lib.productReelPostId('2026-12-18'), base);
 });
+
+// 2026-12-18: 販売ページの商品名の「おすすめ」で自動検査が止まった（コイズミ セラミックヒーター）
+test('product reel: seller claim words in the product name and features are not shown', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const pick = { date: '2026-12-18', source: 'owner_pick', type: 'price_gap', label: 'セラミックヒーター', query: 'セラミックヒーター 人感センサー',
+    product_name: '【在庫処分】 コイズミ セラミックヒーター スリム おしゃれ おすすめ 正規品 効果抜群 人感センサー',
+    features: ['おすすめの人感センサー', '人感センサー付き'],
+    offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 7980 }, { marketplace: 'YAHOO_JP', label: 'Yahoo!ショッピング', price: 7998 }], gap: 18 };
+  const text = `${lib.productReelCaptionV2(pick)} ${JSON.stringify(lib.productReelScenes(pick))}`;
+  assert.doesNotMatch(text, /おすすめ|効果/u);
+  assert.match(text, /コイズミ セラミックヒーター/u);
+  assert.deepEqual(lib.productReelScenes(pick).features, ['人感センサー付き']);
+});
