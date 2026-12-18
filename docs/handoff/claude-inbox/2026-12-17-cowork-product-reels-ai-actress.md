@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 to: Claude Code（リール担当）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-17 JST
@@ -55,3 +55,11 @@ kpi: purchase_clicks
   - kill_switch=1 の間は作らず、0 円版で出す。
 - **AI 女優版の生成**: 次の PR で入れる。最初の 1 本は、0 円版の直しが合格した後の最初の月・水・金。
 - **統括へ**: この分離はすでに本線に入っています。確認できたら kill_switch を 0 に戻してください。Claude Code は kill_switch を触りません。
+
+### 2026-12-18 20:13 JST Claude（受信箱巡回）
+- **受領**: 20:13 巡回で確認。front matter が OPEN のままだったので、試し（12/17〜12/31・週 3 本）が動いている状態に合わせて IN_PROGRESS にした。
+- **実装**: 許可の分離（この記録の 19:00）と、2026-12-18-cowork-product-reels-grow.md の直し #926〜#928 が入っている。
+- **キュー反映（D1、20:30 JST）**: 1 本目 12/17 は公開済み（Instagram `18014028833777704` 22:52 JST・Threads `18085196075720080`・ストーリーズ `18127919618471281`）。2 本目 r2（AI 女優 a2・セラミックヒーター）は Instagram 21:45／Threads 22:00／ストーリーズ 22:15 JST で APPROVED（時刻前・未公開）。
+- **費用**: Runway は 17:11 の記録どおり、max_jobs 9 のうち 4 本を使用。今回の巡回では Runway を使っていない。
+- **判定**: 2 週間後（12/31 以降）、統括がクリックで決める。毎日に増やすのは大隆さんの判断待ち（費用が増えるため、Claude は実行しない）。
+- **状態: IN_PROGRESS**（試しの途中）
