@@ -598,4 +598,4 @@ Total output lines: 599
 - 最大BはLP40−検索9=31。次は配備済みのトップ棚sourceと検索CTA stage eventで未表示/未クリックを分け、同じ画面へ競合UIを重ねない。固定QAは収録25/25自動PASS・大分類意味一致25/25だが最終12/18 07:24で、12/19 07:56には24h超過。当日枠は未計測。写真campaign、price_observations総数、モール別shown分母は未計測のまま。
 - 04:39はhealth重要7 PASS、SNS SLA/将来在庫2/2 PASS、検索SLIは料金レビュー＋heartbeat stale。05:00 run50377189627はcheckoutのGitHub接続/TLS失敗で検査未実行なのに#691をexternal/SLI/SNS/KPI FAIL・source unknownへ上書きした。次の修正はcheckout失敗をMONITOR_UNAVAILABLEとして別記し、直前の実測結果を保持すること。05:00以後07:56までrunなし、手動再実行/重複取得なし。
 - inbox43=DONE28/DONE（実機待ち）1/IN_PROGRESS9/OPEN1/BLOCKED3/front matter欠落1。#930/07f15c9は新品・中古混在を投稿直前に止める修正を12/18 20:20配備・3430 tests PASS、予約行UPDATEなし。12/19 12:15停止確認は14:13巡回の未完了。商品リール3日、動画仕様、AI女優スケジュール、Search Console商品マークアップを既存ファイルで追跡し重複依頼なし。
-- 10/8停止の旧制作・教師データ、X停止、#616保留を維持。明示承認の商品紹介リールだけ例外。長期Issue64（+1 #855）。金曜SEO/月初Amazon対象外。Claude即時起動不可・巡回連携あり/将来保証なし。D1書込、SNS/営業送信、新記事、料金規約、課金権限契約、追加スケジュールなし。大隆さんがやること：ない。
+- 10/8停止の旧制作・教師データ、X停止、#616保留を維持。明示承認の商品紹介リールだけ例外。長期Issue64（+1 #855）。土曜SEO/月初Amazon対象外。Claude即時起動不可・巡回連携あり/将来保証なし。D1書込、SNS/営業送信、新記事、料金規約、課金権限契約、追加スケジュールなし。大隆さんがやること：ない。
