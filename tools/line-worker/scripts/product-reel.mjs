@@ -20,7 +20,7 @@ import {
   REEL_SECONDS, ACTRESS_HOOK_SECONDS, REEL_CTA_FROM, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
   productReelSlotRevision, productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
 } from './product-reel-lib.mjs';
-import { makeActressCut, nightSlotDay } from './product-reel-actress.mjs';
+import { actressHookSeconds, makeActressCut, nightSlotDay } from './product-reel-actress.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const REPO = path.resolve(ROOT, '..', '..');
@@ -149,13 +149,16 @@ const themes = readJson(path.join(ROOT, 'ops/runway/auto/themes.json'), {});
 let actressCut = null;
 if (args.actress !== 'false') {
   const testClip = dryRun ? String(process.env.PRODUCT_REEL_ACTRESS_FILE || '') : '';
-  const result = testClip ? { ok: true, file: testClip, job_id: 'test', spoken_line: '' }
+  const result = testClip ? { ok: true, file: testClip, job_id: 'test', spoken_line: '', speech_end: Number(process.env.PRODUCT_REEL_ACTRESS_SPEECH_END || 0) }
     : dryRun ? { ok: false, reason: 'DRY_RUN' } : await makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work: WORK, recent: recentActress(date) });
   if (result.ok) actressCut = result;
   else log('actress skipped (0 円版で作る)', { reason: result.reason });
 }
 
 // ---------- 4. 素材と動画 ----------
+// 女優の部分の長さ（12/18: 話し終わりで切る。言葉の途中で切らない）。0 円版は使わない
+const HOOK = actressCut ? actressHookSeconds(actressCut.speech_end) : ACTRESS_HOOK_SECONDS;
+if (actressCut) log('actress hook', { speech_end: actressCut.speech_end || null, hook_seconds: HOOK });
 const { chromium } = await import('playwright');
 const browser = await chromium.launch();
 const toDataUrl = (buffer, type) => `data:${type};base64,${Buffer.from(buffer).toString('base64')}`;
@@ -193,7 +196,7 @@ try {
 
   const stage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   // 統括 12/18: 価格の記録のグラフは 1 秒。グラフが無い商品（「今いくら？」だけ）は証拠の画面を省く
-  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png'), actress: Boolean(actressCut), chart: Boolean(hasChart) }), { waitUntil: 'load' });
+  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png'), actress: Boolean(actressCut), chart: Boolean(hasChart), hook: HOOK }), { waitUntil: 'load' });
   await stage.evaluate(() => document.fonts.ready);
   const framesDir = path.join(WORK, 'frames');
   mkdirSync(framesDir, { recursive: true });
@@ -203,9 +206,9 @@ try {
     await stage.evaluate((value) => window.seek(value), t);
     if ([15, 100, 200, 250, 300, 340].includes(index)) safety.push(...(await stage.evaluate(() => window.check())).map((item) => `${t.toFixed(1)}s ${item}`));
     // AI 女優の間（最初と最後）は字幕と商品の写真だけを透明の背景で撮り、あとで女優の映像に重ねる
-    const overlay = actressCut && (t < ACTRESS_HOOK_SECONDS || t >= REEL_CTA_FROM);
+    const overlay = actressCut && (t < HOOK - 1e-6 || t >= REEL_CTA_FROM);
     await stage.screenshot(overlay
-      ? { path: path.join(framesDir, `${t < ACTRESS_HOOK_SECONDS ? 'a' : 'c'}${String(index).padStart(4, '0')}.png`), type: 'png', omitBackground: true }
+      ? { path: path.join(framesDir, `${t < HOOK - 1e-6 ? 'a' : 'c'}${String(index).padStart(4, '0')}.png`), type: 'png', omitBackground: true }
       : { path: path.join(framesDir, `f${String(index).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
   }
 } finally { await browser.close(); }
@@ -213,11 +216,12 @@ const framesDir = path.join(WORK, 'frames');
 if (actressCut) {
   // 女優の映像（720×1280 → 1080×1920）: 最初の 5.5 秒に見出しと写真を重ねる → 価格の比べ → 映像の最後の 3 秒に CTA を重ねる。
   // 声は最初の 5.5 秒だけ（最後の 3 秒は口を閉じて笑顔の部分。声は出さず BGM）
-  const split = Math.round(ACTRESS_HOOK_SECONDS * 30);
+  const split = Math.round(HOOK * 30);
   const ctaStart = Math.round(REEL_CTA_FROM * 30);
   const ctaSeconds = REEL_SECONDS - REEL_CTA_FROM;
   const clipSeconds = Number(JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', actressCut.file])).format?.duration || 8);
-  const ctaFrom = Math.max(0, Math.min(clipSeconds - ctaSeconds, ACTRESS_HOOK_SECONDS - 0.5));
+  // 最後の 3 秒は、話し終わったあとの部分をできるだけ使う（映像が短い時は終わりの 3 秒）
+  const ctaFrom = Math.max(0, Math.min(clipSeconds - ctaSeconds, Math.max(HOOK - 0.5, Number(actressCut.speech_end) || 0)));
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', actressCut.file,
     '-framerate', '30', '-start_number', '0', '-i', path.join(framesDir, 'a%04d.png'),
     '-framerate', '30', '-start_number', String(split), '-i', path.join(framesDir, 'f%04d.jpg'),
@@ -225,7 +229,7 @@ if (actressCut) {
     '-stream_loop', '-1', '-i', MUSIC,
     '-filter_complex', [
       '[0:v]split=2[v0][v1]',
-      `[v0]trim=0:${ACTRESS_HOOK_SECONDS},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p[base]`,
+      `[v0]trim=0:${HOOK},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p[base]`,
       '[1:v]format=rgba[ao]',
       '[base][ao]overlay=0:0:shortest=1,format=yuv420p[a]',
       '[2:v]format=yuv420p,setsar=1[b]',
@@ -233,8 +237,8 @@ if (actressCut) {
       '[3:v]format=rgba[co]',
       '[cbase][co]overlay=0:0:shortest=1,format=yuv420p[c]',
       '[a][b][c]concat=n=3:v=1:a=0,format=yuv420p[vout]',
-      `[0:a]atrim=0:${ACTRESS_HOOK_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},afade=t=out:st=${ACTRESS_HOOK_SECONDS - 0.3}:d=0.3,apad=whole_dur=${REEL_SECONDS}[voice]`,
-      `[4:a]atrim=0:${REEL_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},volume='if(lt(t,${ACTRESS_HOOK_SECONDS}),${BGM_UNDER_VOICE},${BGM_FULL})':eval=frame,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2[bgm]`,
+      `[0:a]atrim=0:${HOOK},asetpts=PTS-STARTPTS,${LOUDNORM},afade=t=out:st=${HOOK - 0.2}:d=0.2,apad=whole_dur=${REEL_SECONDS}[voice]`,
+      `[4:a]atrim=0:${REEL_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},volume='if(lt(t,${HOOK}),${BGM_UNDER_VOICE},${BGM_FULL})':eval=frame,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2[bgm]`,
       '[voice][bgm]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.89[aout]'
     ].join(';'),
     '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
@@ -269,7 +273,7 @@ const measure = (from, to) => {
   const lufs = [...text.matchAll(/^\s*I:\s*(-?[\d.]+) LUFS/gmu)].pop();
   return { db: db ? Number(db[1]) : null, lufs: lufs ? Number(lufs[1]) : null };
 };
-const voiceSection = measure(0, ACTRESS_HOOK_SECONDS);
+const voiceSection = measure(0, HOOK);
 const bgmSection = measure(6, 8.5);
 const loudness = { voice_section_db: voiceSection.db, voice_section_lufs: voiceSection.lufs, bgm_only_db: bgmSection.db, bgm_only_lufs: bgmSection.lufs,
   bgm_under_voice: BGM_UNDER_VOICE, bgm_full: BGM_FULL, target: 'BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下' };

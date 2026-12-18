@@ -539,3 +539,16 @@ test('grow: 女優のセリフは商品の種類ごと・5.5 秒で言い切れ�
   const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
   assert.match(reelScript, /nightSlotDay\(settings, date\) \? `\$\{date\}T12:45:00Z`/u, '夜は 21:45 JST（12:45Z）');
 });
+
+// 12/18 作り直し: 女優の声が 5.5 秒の切れ目まで続いていた（言葉の途中で切れる）→ 話し終わり＋0.3 秒で切る（4.5〜6.5 秒）
+test('grow: AI 女優の部分は話し終わりで切る', async () => {
+  const { actressHookSeconds } = await import('../scripts/product-reel-actress.mjs');
+  assert.equal(actressHookSeconds(0), 5.5, '聞き取れない時は 5.5 秒');
+  assert.equal(actressHookSeconds(5.9), 6.2);
+  assert.equal(actressHookSeconds(3), 4.5, '短くても 4.5 秒');
+  assert.equal(actressHookSeconds(7.6), 6.5, '長くても 6.5 秒（価格の比べを残す）');
+  const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(reelScript, /const HOOK = actressCut \? actressHookSeconds\(actressCut\.speech_end\)/u);
+  const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
+  assert.match(actress, /"end": max\(\[s\.end for s in segments\] or \[0\]\)/u, '聞き取りは映像全体・話し終わりの時刻も返す');
+});
