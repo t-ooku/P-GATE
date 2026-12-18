@@ -153,7 +153,10 @@ export async function productSeoSnapshot(env, key, { now = new Date() } = {}) {
   if (!latest || !String(latest.product_name || '').trim() || days < SEO_MIN_DAYS) return null;
   const history = await priceHistorySummary(env, key, { now });
   if (!history?.measurable) return null;
+  const [image, offers] = await Promise.all([productSeoImage(db, key), latestOfferRange(db, key, latest.observed_date)]);
   return {
+    image,
+    offers,
     key,
     name: String(latest.product_name).trim().slice(0, 200),
     product_url: /^https:\/\//iu.test(String(latest.product_url || '')) ? String(latest.product_url) : '',
@@ -166,6 +169,38 @@ export async function productSeoSnapshot(env, key, { now = new Date() } = {}) {
     days,
     history
   };
+}
+
+// 2026-12-18 受信箱 2026-12-18-cowork-search-console-product-markup.md: 構造化データの image。
+// D1 に保存した楽天・Yahoo! の一覧（marketplace_ranking_cache）の中の、この商品の写真。外部 API は呼ばない。
+// 見つからない商品は Product の構造化データを出さない（Search Console の「image がありません」の無効アイテムを作らない）。
+const NOT_ALLOWED_IMAGE_HOST = /(^|\.)(amazon|media-amazon|ssl-images-amazon)\./u;
+export function seoImageUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    if (url.protocol !== 'https:' || NOT_ALLOWED_IMAGE_HOST.test(url.hostname)) return '';
+    // 楽天のサムネイルは大きいサイズ（600px）を求める
+    if (url.hostname === 'thumbnail.image.rakuten.co.jp') url.searchParams.set('_ex', '600x600');
+    return url.toString();
+  } catch { return ''; }
+}
+export async function productSeoImage(db, key) {
+  try {
+    const row = await db.prepare(`SELECT payload_json FROM marketplace_ranking_cache WHERE marketplace_id IN ('RAKUTEN_JP','YAHOO_JP')
+      AND instr(payload_json, ?1) > 0 ORDER BY updated_at DESC LIMIT 1`).bind(`"record_key":${JSON.stringify(key)}`).first();
+    const items = JSON.parse(row?.payload_json || '[]');
+    const item = (Array.isArray(items) ? items : []).find((candidate) => String(candidate?.record_key || '') === key);
+    return seoImageUrl(item?.image_url || (Array.isArray(item?.image_urls) ? item.image_urls[0] : ''));
+  } catch { return ''; }
+}
+// その日に記録した販売先の価格の幅（AggregateOffer 用。D1 の実測だけ）
+async function latestOfferRange(db, key, date) {
+  try {
+    const row = await db.prepare(`SELECT COUNT(*) AS n, MIN(COALESCE(total, price)) AS lo, MAX(COALESCE(total, price)) AS hi
+      FROM price_observations WHERE record_key=?1 AND observed_date=?2 AND price>0`).bind(key, date).first();
+    const n = Number(row?.n || 0);
+    return n > 0 ? { count: n, low: Number(row.lo), high: Number(row.hi) } : null;
+  } catch { return null; }
 }
 
 // サーバー側の推移グラフ（public/product-detail.mjs の chart と同じ寸法・見た目。文字は価格の最高・最安だけ）
@@ -217,15 +252,23 @@ function comparisonLines(history, current) {
   return lines;
 }
 
-function jsonLd(snapshot, canonical) {
-  const availability = { IN_STOCK: 'https://schema.org/InStock', OUT_OF_STOCK: 'https://schema.org/OutOfStock' }[snapshot.stock_status];
-  const offer = { '@type': 'Offer', price: String(snapshot.latest_price), priceCurrency: 'JPY', url: snapshot.product_url || canonical, seller: { '@type': 'Organization', name: snapshot.marketplace_label } };
-  if (availability) offer.availability = availability;
-  const data = {
-    '@context': 'https://schema.org', '@type': 'Product', name: snapshot.name, url: canonical,
+// 2026-12-18 受信箱 …-search-console-product-markup.md（統括決定）: HOSHILU は売り手ではない（買うのは楽天市場・Yahoo!ショッピング）。
+// Google の案内では、そのページで買えない商品（比較・レビュー）は「商品スニペット」向けで、「販売者のリスティング」は自分で売るページ向け。
+// そこで Offer（販売者のリスティング扱い・返品ポリシーや送料を求められる）をやめ、商品スニペットが受け付ける AggregateOffer にする。
+// 返品ポリシー・送料（hasMerchantReturnPolicy / shippingDetails）は書かない（事実と違うため）。写真が無い商品は出さない。
+export function productJsonLdData(snapshot, canonical) {
+  if (!snapshot?.image) return null;
+  const range = snapshot.offers || { count: 1, low: snapshot.latest_price, high: snapshot.latest_price };
+  return {
+    '@context': 'https://schema.org', '@type': 'Product', name: snapshot.name, url: canonical, image: [snapshot.image],
     description: `HOSHILU が ${slashDate(snapshot.history.recording_since)} から記録している ${snapshot.marketplace_label} の価格推移。`,
-    offers: offer
+    offers: { '@type': 'AggregateOffer', lowPrice: String(range.low), highPrice: String(range.high), offerCount: String(range.count), priceCurrency: 'JPY' }
   };
+}
+
+function jsonLd(snapshot, canonical) {
+  const data = productJsonLdData(snapshot, canonical);
+  if (!data) return '';
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</gu, '\\u003c')}</script>`;
 }
 
@@ -234,7 +277,8 @@ export function renderProductSeoBody(snapshot, buyUrl = '', { lineWatch = false 
   const h = snapshot.history;
   const lines = comparisonLines(h, snapshot.latest_price).map((line) => `<li>${esc(line)}</li>`).join('');
   const buy = buyUrl ? `<p class="product-buy-row"><a class="product-buy" href="${esc(buyUrl)}" rel="nofollow sponsored noopener noreferrer">${esc(snapshot.marketplace_label)}で買う</a></p>` : '';
-  return `<section class="product-head"><div class="product-head-text"><h1 class="product-name">${esc(snapshot.name)}</h1><p class="product-mall">${esc(snapshot.marketplace_label)} で確認した商品</p></div></section>
+  const photo = snapshot.image ? `<img src="${esc(snapshot.image)}" alt="" width="96" height="96" loading="eager" decoding="async" referrerpolicy="no-referrer">` : '';
+  return `<section class="product-head">${photo}<div class="product-head-text"><h1 class="product-name">${esc(snapshot.name)}</h1><p class="product-mall">${esc(snapshot.marketplace_label)} で確認した商品</p></div></section>
 <section class="product-now"><h2>今いくら？</h2><p class="product-now-price">${esc(yen(snapshot.latest_price))}</p><p class="product-now-note">${snapshot.shipping_included ? '送料込み' : '送料未確認・商品価格のみ'} ／ ${esc(snapshot.marketplace_label)} ／ ${esc(slashDate(snapshot.latest_date))} の記録（開くと最新の価格を確認します）</p>${buy}</section>
 <section class="product-history"><h2>過去の価格と比べる</h2><ul class="product-history-list">${lines}</ul><p class="product-history-since">HOSHILUでの価格記録開始：${esc(slashDate(h.recording_since))}（記録は1日1回。無い日は空白のままにしています）</p>${priceChartSvg(h.series)}${lineWatch ? `<p class="product-line-watch-row"><a class="product-line-watch" href="${esc(productLineWatchHref(snapshot.key))}" rel="nofollow">${LINE_WATCH_LABEL}</a></p>` : ''}</section>
 <section class="product-offers"><h2>買う場所を選ぶ</h2>${buy || '<p>販売先のリンクは、開いたあとに最新の価格と一緒に表示します。</p>'}</section>`;

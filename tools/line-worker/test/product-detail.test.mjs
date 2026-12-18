@@ -111,6 +111,10 @@ test('記録 14 日以上の商品ページは index・本文つき（D1 だけ�
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
   sqlite.exec(read('migrations/0093_price_observations.sql'));
+  sqlite.exec(read('migrations/0045_marketplace_ranking.sql'));
+  // 2026-12-18: 構造化データの写真は、保存した楽天の一覧の中の写真（item-1 だけ写真あり）
+  sqlite.prepare(`INSERT INTO marketplace_ranking_cache (marketplace_id,category_id,ranking_type,payload_json,expires_at,updated_at) VALUES ('RAKUTEN_JP','100000','DAILY',?,'2026-10-26T00:00:00Z','2026-10-25T00:00:00Z')`)
+    .run(JSON.stringify([{ record_key: 'RAKUTEN:shop-a:item-1', product_name: 'テスト水筒', image_url: 'https://thumbnail.image.rakuten.co.jp/@0_mall/shop-a/cabinet/1.jpg?_ex=128x128' }]));
   class Statement {
     constructor(sql) { this.statement = sqlite.prepare(sql); this.values = []; }
     bind(...values) { this.values = values; return this; }
@@ -145,7 +149,13 @@ test('記録 14 日以上の商品ページは index・本文つき（D1 だけ�
   assert.match(html, /HOSHILU価格記録開始後の最安値/u);
   assert.match(html, /<svg class="product-chart"/u, 'サーバー側でも推移グラフ');
   assert.match(html, /class="product-buy" href="https:\/\/hoshilu\.app\/go\?token=signed:[^"]+" rel="nofollow sponsored noopener noreferrer">楽天市場で買う/u, '買うボタンは /go の署名リンク');
-  assert.match(html, /"@type":"Product"[\s\S]*"price":"2480","priceCurrency":"JPY"/u);
+  // 2026-12-18 受信箱 …-search-console-product-markup.md: 商品スニペット向けの AggregateOffer・写真あり・返品ポリシーなし
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/u)[1]);
+  assert.equal(ld['@type'], 'Product');
+  assert.deepEqual(ld.image, ['https://thumbnail.image.rakuten.co.jp/@0_mall/shop-a/cabinet/1.jpg?_ex=600x600']);
+  assert.deepEqual(ld.offers, { '@type': 'AggregateOffer', lowPrice: '2480', highPrice: '2480', offerCount: '1', priceCurrency: 'JPY' });
+  assert.doesNotMatch(html, /hasMerchantReturnPolicy|shippingDetails|"@type":"Offer"/u);
+  assert.match(html, /<section class="product-head"><img src="https:\/\/thumbnail\.image\.rakuten\.co\.jp\/@0_mall\/shop-a\/cabinet\/1\.jpg\?_ex=600x600" alt=""/u, '画面にも同じ写真');
   assert.doesNotMatch(html, /今が底値|買い時|必ず/u);
   for (const marker of ['product-head', 'product-now', 'product-history', 'product-offers']) assert.ok(html.includes(`class="${marker}"`), marker);
   assert.match(html, /product-detail\.mjs\?v=8/u, '開いたあとは最新の価格に差し替える');
@@ -159,6 +169,8 @@ test('記録 14 日以上の商品ページは index・本文つき（D1 だけ�
   const stale = await (await handleProductDetailRoutes(new Request('https://hoshilu.app/product?key=RAKUTEN:shop-c:old'), env, {}, { sign, now })).text();
   assert.match(stale, /<meta name="robots" content="index,follow">/u);
   assert.doesNotMatch(stale, /product-line-watch|\/line\/watch/u, '古い記録の商品には見張りボタンを出さない');
+  // 写真が見つからない商品は、ページは index のまま、Product の構造化データだけ出さない（無効アイテムを作らない）
+  assert.doesNotMatch(stale, /application\/ld\+json/u);
   // API（開いたあとの画面）も同じ判定: 記録が直近にある商品だけ line_watch=true
   const noApi = { fetcher: async () => Response.json({ Items: [] }), record: async () => ({}), now };
   assert.equal((await buildProductDetail(env, 'RAKUTEN:shop-a:item-1', noApi)).line_watch, true);
