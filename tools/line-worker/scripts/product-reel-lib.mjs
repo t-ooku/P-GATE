@@ -159,7 +159,32 @@ export function markPickPosted(picks, pick) {
 // ---------- 2026-12-17 動画の中身（受信箱 2026-12-17-cowork-auto-product-reels-video-spec.md が優先） ----------
 // 主役は商品。HOSHILU の画面は「値段の証拠」として短く。15 秒・1080×1920・1.5〜2 秒ごとに場面が変わる。
 // 文字は安全域（上下 250px を避ける）に置き、欠けていないかを撮る前に自動で確かめる（productReelHtml の check()）。
-export const REEL_SECONDS = 15;
+// 統括 12/18（受信箱 2026-12-18-cowork-product-reels-grow.md）: 1 本目は当たったが最初の数秒で 8 割が離れた → 12 秒に。
+//   AI 女優版: 0–5.5 秒 女優（驚いた顔のアップ・上に大きく値段の見出し・0.5 秒後に写真が下から）／5.5–9 秒 価格の比べ（グラフは 1 秒、無ければ省く）／9–12 秒 女優の CTA（保存の一言）
+//   0 円版:    0–2 秒 写真と見出し／2–4.5 秒 特徴／4.5–9 秒 価格の比べ（グラフ 1 秒）／9–12 秒 CTA（保存の一言）
+export const REEL_SECONDS = 12;
+export const ACTRESS_HOOK_SECONDS = 5.5;
+export const REEL_CTA_FROM = 9;
+export const REEL_SAVE_LINE = '保存して、あとで値段を比べてね';
+
+// 商品の種類（セリフ・キャプションの質問を種類ごとに変える。当たらない時は other）
+const CATEGORY_PATTERNS = [
+  ['beauty', /眉|アイブロウ|アイライナ|まつ毛|まつげ|リップ|口紅|ファンデ|コンシーラ|化粧|コスメ|美容|化粧水|乳液|クレンジング|日焼け止め|ネイル|香水|生え際|白髪|ヘアカラー|シャンプー|トリートメント|ヘアオイル|スキンケア|クリーム|洗顔/u],
+  ['appliance', /家電|掃除機|空気清浄|加湿器|除湿機|電子レンジ|炊飯器|冷蔵庫|洗濯機|テレビ|イヤホン|ヘッドホン|スピーカー|充電器|モバイルバッテリー|電気毛布|ヒーター|扇風機|ケトル|ドライヤー|アイロン|コーヒーメーカー/u],
+  ['fashion', /バッグ|財布|靴|スニーカー|ブーツ|コート|ニット|パーカー|ワンピース|帽子|マフラー|手袋|パンツ|スカート|セーター|ジャケット|レディース|メンズ/u],
+  ['food', /食品|お菓子|スイーツ|チョコ|コーヒー豆|紅茶|お茶|米|ミネラルウォーター|サプリ|プロテイン|ラーメン|カレー|グルメ/u]
+];
+export function productReelCategory(pick = {}) {
+  const text = `${pick.query || ''} ${pick.label || ''} ${pick.product_name || ''}`.normalize('NFKC');
+  return CATEGORY_PATTERNS.find(([, pattern]) => pattern.test(text))?.[0] || 'other';
+}
+
+// キャプション 2 行目の、答えやすい質問（体験・効能は書かない。HOSHILU の言葉としての推奨もしない）
+const QUESTIONS = { beauty: 'これ、気になってた人いる？', appliance: 'これ、おうちにあったら使う？', fashion: 'これ、どんな服に合わせる？', food: 'これ、食べたことある？', other: 'これ、知ってた？' };
+export function productReelQuestion(pick = {}) {
+  const two = Array.isArray(pick.offers) && pick.offers.length > 1;
+  return two ? 'あなたは楽天派？Yahoo!派？' : QUESTIONS[productReelCategory(pick)];
+}
 export const SAFE_AREA = Object.freeze({ top: 250, bottom: 1920 - 250, left: 40, right: 1080 - 40 });
 
 const priceYen = (n) => `${Math.round(Number(n) || 0).toLocaleString('ja-JP')}円`;
@@ -192,6 +217,8 @@ export function productReelScenes(pick) {
     checked,
     proofLabel: 'HOSHILUの価格の記録',
     cta: ['今の値段は', 'プロフのリンクから'],
+    // 統括 12/18: 保存・コメントを増やす（最後の画面の一言）
+    save: REEL_SAVE_LINE,
     // 統括レビュー 12/17: 最後まで「どの商品の話か」分かるように、写真と「楽天市場 796円〜」を残す
     ctaPrice: `${cheapest.label} ${priceYen(cheapest.price)}〜`
   };
@@ -209,11 +236,14 @@ export function productReelCaptionV2(pick) {
     .filter((tag) => !/最安/u.test(tag)).slice(0, 6).join(' ');
   return [
     `PR｜${conclusion}`,
+    // 統括 12/18: 2 行目に答えやすい質問（コメントを増やす）
+    productReelQuestion(pick),
     `${shortProductName(pick.product_name, 40)}`,
     ...scenes.prices.map((item) => `${item.label}：${priceYen(item.price)}`),
     `（${scenes.checked}）`,
     dropLine(pick),
     '今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。',
+    `${REEL_SAVE_LINE}。`,
     '',
     tags
   ].filter((line, index, all) => line || index === all.length - 2).join('\n').replace(/最安値?/gu, '').trim();
@@ -223,9 +253,11 @@ const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/gu, (c) => ({
 
 // 時刻 t（秒）を渡すと、その瞬間の画面になる 1 枚の HTML（window.seek(t)）。アニメーションは CSS ではなく seek で決める（毎回同じ絵になる）。
 // actress: true の時は、最初の 6.5 秒を「動く AI 女優の映像の上に重ねる字幕と商品の写真」（背景は透明）にする。
-export function productReelHtml({ pick, photo, proof, actress = false }) {
+export function productReelHtml({ pick, photo, proof, actress = false, chart = true }) {
   const s = productReelScenes(pick);
-  const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA, actress }).replace(/</gu, '\\u003c');
+  const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA, actress, chart: Boolean(proof && chart), hook: ACTRESS_HOOK_SECONDS, cta: REEL_CTA_FROM }).replace(/</gu, '\\u003c');
+  const aiBand = '<div class="note" style="margin-top:10px;display:inline-block;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 20px;text-shadow:0 2px 6px rgba(0,0,0,.9)">この動画はAI生成・AI加工映像です</div>';
+  const subline = `${s.hook.kicker ? `${s.hook.kicker} ` : ''}${s.hook.title}`;
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,initial-scale=1">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:${actress ? 'transparent' : '#140f2e'};font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff}
@@ -246,9 +278,13 @@ export function productReelHtml({ pick, photo, proof, actress = false }) {
 </style></head><body>
 <div class="pr" data-safe>PR</div>
 ${actress ? `<section class="scene" id="sa" style="background:transparent">
- <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><div class="note" style="margin-top:10px;display:inline-block;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 20px;text-shadow:0 2px 6px rgba(0,0,0,.9)">この動画はAI生成・AI加工映像です</div></div>
- <div class="txt" style="top:900px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:76px">${htmlEscape(s.hook.title)}</div></div>
- <div class="photo" id="pa" style="top:1090px;width:520px;height:520px;margin-left:-260px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>` : ''}
+ <div class="txt" style="top:300px" data-safe><div class="headline" style="font-size:100px;text-shadow:0 4px 16px rgba(0,0,0,.75)">${htmlEscape(s.hook.headline)}</div><div class="kicker" style="font-size:54px;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.8)">${htmlEscape(subline)}</div>${aiBand}</div>
+ <div class="photo" id="pa" style="top:1110px;width:500px;height:500px;margin-left:-250px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>
+<section class="scene" id="sc" style="background:transparent">
+ <div class="txt" style="top:300px" data-safe><div class="kicker" style="font-size:64px;line-height:1.3;color:#fff;background:linear-gradient(110deg,#7357ff,#ff4f8b);border-radius:28px;padding:14px 34px;display:inline-block;text-shadow:none">${htmlEscape(s.save).replace('、', '、<br>')}</div><div>${aiBand}</div></div>
+ <div style="position:absolute;left:70px;right:70px;top:1180px;height:400px;border-radius:40px;background:rgba(255,255,255,.95);box-shadow:0 20px 60px rgba(0,0,0,.4)"></div>
+ <div class="photo" style="top:1210px;left:100px;margin-left:0;width:340px;height:340px;border-radius:28px;background-color:#fff;background-image:url('${photo}')"></div>
+ <div class="txt" style="top:1250px;left:470px;right:90px;text-align:left;color:#2a1a7a;text-shadow:none" data-safe><div style="font-size:48px;color:#e5266f">${htmlEscape(s.ctaPrice)}</div><div style="font-size:50px;margin-top:14px">${s.cta.map(htmlEscape).join('<br>')}</div><div style="font-size:44px;margin-top:14px;color:#4a2fd0">hoshilu.app</div></div></section>` : ''}
 <section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:560px;width:900px;height:900px;margin-left:-450px;background-image:url('${photo}')"></div>
  <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><span class="q" style="font-size:44px;padding:10px 28px;margin-top:8px">${s.hook.question.map(htmlEscape).join('')}</span></div>
  <div class="txt" style="top:1490px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:84px">${htmlEscape(s.hook.title)}</div></div></section>
@@ -263,22 +299,27 @@ ${actress ? `<section class="scene" id="sa" style="background:transparent">
  <div class="proof" style="top:430px;height:1180px;background-image:url('${proof}')"></div></section>
 <section class="scene" id="s5" style="background:linear-gradient(160deg,#6d4aff,#2a1a7a)"><div class="photo" style="top:300px;width:420px;height:420px;margin-left:-210px;background-image:url('${photo}')"></div>
  <div class="txt" style="top:750px" data-safe><div class="kicker" style="font-size:56px">${htmlEscape(s.ctaPrice)}</div><div class="title" style="font-size:88px;margin-top:24px">${s.cta.map(htmlEscape).join('<br>')}</div><span class="pill">hoshilu.app</span>
- <div class="note" style="margin-top:40px">価格は変わることがあります</div></div></section>
+ <div class="kicker" style="margin-top:44px;font-size:56px;color:#fff;background:rgba(255,79,139,.9);border-radius:24px;padding:10px 26px;display:inline-block">${htmlEscape(s.save)}</div>
+ <div class="note" style="margin-top:30px">価格は変わることがあります</div></div></section>
 <script>
 const D=${data};
 const ease=(x)=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
 const fade=(t,a,b,f=.25)=>Math.max(0,Math.min(1,(t-a)/f,(b-t)/f));
 const yen=(n)=>Math.round(n).toLocaleString('ja-JP')+'円';
 window.seek=(t)=>{
-  const P=D.actress?6.5:6;
-  const sc=D.actress?[['sa',0,6.5],['s1',-9,-8],['s2',-9,-8],['s3',6.5,10],['s4',10,11.5],['s5',11.5,${REEL_SECONDS}.5]]:[['s1',0,2.2],['s2',2.2,6],['s3',6,9.6],['s4',9.6,11.2],['s5',11.2,${REEL_SECONDS}.5]];
+  const P=D.actress?D.hook:4.5;
+  const priceEnd=D.chart?D.cta-1:D.cta;
+  const sc=D.actress?[['sa',0,D.hook],['s1',-9,-8],['s2',-9,-8],['s3',P,priceEnd],['s4',D.chart?priceEnd:-9,D.chart?D.cta:-8],['sc',D.cta,${REEL_SECONDS}.5],['s5',-9,-8]]:[['s1',0,2],['s2',2,4.5],['s3',P,priceEnd],['s4',D.chart?priceEnd:-9,D.chart?D.cta:-8],['s5',D.cta,${REEL_SECONDS}.5]];
   for(const [id,a,b] of sc){const el=document.getElementById(id);if(el)el.style.opacity=b<0?0:fade(t,a-(a?0.25:1),b+.25);}
-  const z=1+0.06*ease(t/2.2), r=Math.sin(t*3)*0.8;
+  // AI 女優の部分（最初と最後）は、女優の映像に重ねる字幕だけにする（他の場面の背景が残ると透明でなくなる）
+  if(D.actress){const only=t<D.hook?'sa':t>=D.cta?'sc':'';if(only)for(const [id] of sc){const el=document.getElementById(id);if(el&&id!==only)el.style.opacity=0;}}
+  const z=1+0.06*ease(t/2), r=Math.sin(t*3)*0.8;
   const p1=document.getElementById('p1');if(p1)p1.style.transform='scale('+z+') rotate('+r+'deg)';
-  const p2=document.getElementById('p2');if(p2)p2.style.transform='scale('+(1+0.04*ease((t-2.2)/3.8))+')';
+  const p2=document.getElementById('p2');if(p2)p2.style.transform='scale('+(1+0.04*ease((t-2)/2.5))+')';
   const p3=document.getElementById('p3');if(p3){const k=ease((t-P-0.1)/.35);p3.style.opacity=k;p3.style.transform='scale('+(0.85+0.15*k)+')';}
-  const pa=document.getElementById('pa');if(pa){const k=ease((t-0.3)/.4);pa.style.opacity=k;pa.style.transform='translateY('+(60*(1-k))+'px) scale('+(1+0.03*Math.sin(t*2))+')';}
-  [0,1].forEach((i)=>{const c=document.getElementById('f'+i);if(c){const k=ease((t-2.5-i*1.3)/.35);c.style.opacity=k;c.style.transform='translateY('+(40*(1-k))+'px) scale('+(0.9+0.1*k)+')';}});
+  // 統括 12/18: 商品写真は 0.5 秒後に下から出す（最初の 1 秒は女優の顔と見出しが主役）
+  const pa=document.getElementById('pa');if(pa){const k=ease((t-0.5)/.45);pa.style.opacity=k;pa.style.transform='translateY('+(420*(1-k))+'px) scale('+(1+0.03*Math.sin(t*2))+')';}
+  [0,1].forEach((i)=>{const c=document.getElementById('f'+i);if(c){const k=ease((t-2.2-i*1)/.3);c.style.opacity=k;c.style.transform='translateY('+(40*(1-k))+'px) scale('+(0.9+0.1*k)+')';}});
   D.prices.forEach((p,i)=>{const k=ease((t-P+0.1-i*0.15)/.3);const n=document.getElementById('n'+i);n.textContent=yen(p.price*k);const row=document.getElementById('r'+i);row.style.opacity=Math.max(0,Math.min(1,(t-P+0.15-i*0.15)/.15));});
   const v=document.getElementById('v');const kv=ease((t-P-0.25)/.2);v.style.opacity=kv;v.style.transform='scale('+(0.6+0.4*kv+(kv>=1?0.04*Math.sin((t-P-0.45)*10):0))+')';
 };

@@ -12,9 +12,11 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { productReelCategory } from './product-reel-lib.mjs';
 import { buildJobSql, buildPostId, calculateProductUgcCredits, evaluateFaces, evaluateGeneratedText, evaluateTranscript, runwayGenerationPaused } from './auto-runway-reel-lib.mjs';
 
-export const ACTRESS_SECONDS = 6.5;
+// 統括 12/18（…-product-reels-grow.md）: 女優が話すのは最初の 5.5 秒（12 秒の動画の 0–5.5 秒）。最後の 3 秒は同じ映像の終わりの部分（声なし）
+export const ACTRESS_SECONDS = 5.5;
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 // その日（JST の日付）が AI 女優の日か。extraDates は「今週は木曜を足す」のような追加の日（settings.ai_actress.extra_dates）
@@ -30,39 +32,37 @@ export function actressDay(settings = {}, date = '') {
 }
 
 // 女優のセリフ（数字・商品名・ブランド名・サービス名を入れない。体験・効能・推奨・急がせる言い方もしない）。
-// 大隆さん 12/18「AI女優の言葉や行動は毎回同じはやめてね」: 型ごとに複数の言い方を用意し、日付で選び、直近の回と同じものは避ける。
-// どれも 6.5 秒で言い切れる長さ（ひらがな・カタカナ込みで 35 字前後まで）。
+// 大隆さん 12/18「AI女優の言葉や行動は毎回同じはやめてね」＋統括 12/18「セリフを商品の種類ごとに」:
+// 「種類ごとの言い出し」＋「値段の型ごとの言い終わり」を組み合わせ、日付で選び、直近の回と同じものは避ける。
+// どれも 5.5 秒で言い切れる長さ（28 字前後まで）。
+export const ACTRESS_OPENERS = Object.freeze({
+  beauty: ['これ、気になってた！', 'ねえ、これ知ってる？', 'これ、ずっと見てたの！'],
+  appliance: ['冬、これ欲しくない？', 'これ、うちにも欲しい！', 'ねえ、これ気にならない？'],
+  fashion: ['これ、かわいくない？', 'これ、気になってた！', 'ねえ、これ見て！'],
+  food: ['これ、気になってた！', 'ねえ、これ知ってる？', 'これ、見つけちゃった！'],
+  other: ['これ、気になってた！', 'ねえ、これ知ってる？', 'これ、見つけちゃった！'],
+  seen: ['これ、SNSで見たやつ！', 'あ、これSNSで見かけた！']
+});
+export const ACTRESS_ENDINGS = Object.freeze({
+  two: ['お店で値段がちがうの！', '値段、お店でちがうんだって！', 'どのお店がいいか、見てみて！'],
+  drop: ['前より安くなってるの！', 'いま値下がりしてるよ！'],
+  plain: ['いまの値段、見てみて！', 'どこで買えるか、見てみて！', 'いまの値段、チェックしてみて！']
+});
+// 「冬、」で始まる言い出しは冬（12〜2 月）だけ
+const inSeason = (opener, date) => !opener.startsWith('冬') || /-(12|01|02)-/u.test(`${date}-`.slice(4, 8));
+export function actressLineOptions(pick = {}, date = '') {
+  const two = Array.isArray(pick.offers) && pick.offers.length > 1;
+  const ending = two ? 'two' : pick.type === 'price_drop' ? 'drop' : 'plain';
+  const openers = [...ACTRESS_OPENERS[productReelCategory(pick)], ...(pick.seen_on ? ACTRESS_OPENERS.seen : [])].filter((opener) => inSeason(opener, date));
+  return openers.flatMap((opener) => ACTRESS_ENDINGS[ending].map((end) => `${opener}${end}`));
+}
+// 以前の型ごとの言い方（テスト・記録の互換のため残す）
 export const ACTRESS_LINES = Object.freeze({
-  two_seen: [
-    'これ、SNSで見たやつ！同じ商品なのに、お店で値段がちがうの、知ってた？',
-    'あ、これSNSで見かけたやつ！お店によって値段がちがうんだって！',
-    'これ見たことある！同じ商品でも、お店で値段が変わるんだよ。',
-    'SNSで見かけたこれ、お店ごとの値段、くらべてみよう！'
-  ],
-  two: [
-    '同じ商品なのに、お店によって値段がちがうの、知ってた？',
-    'ちょっと待って！同じ商品でも、お店で値段がちがうの！',
-    'これ、買う前にお店ごとの値段、くらべてみよう！',
-    'え、同じ商品なのに値段がちがうの？いま見てみて！'
-  ],
-  drop: [
-    'これ、前より安くなってるの！いまの値段、チェックしてみて！',
-    'ねえ、これ値下がりしてるよ！いまの値段、見てみて！',
-    'これ、少し前より安くなってる！値段の動き、見てみて！',
-    'あ、これ下がってる！いまの値段、確かめてみて！'
-  ],
-  seen: [
-    'これ、SNSで見かけたやつ！どこで買えるか、見てみて！',
-    'あ、これSNSで見たことある！いまの値段、チェックしてみて！',
-    'これ、気になってたやつ！いまの値段、チェックしてみて！',
-    'ねえ、これ見たことある？どこで買えるか、見てみて！'
-  ],
-  plain: [
-    'これ、気になってたやつ！いまの値段、チェックしてみて！',
-    'これ、どこで買えるか知りたかったの！いまの値段、見てみて！',
-    'ねえ、これ知ってる？いまの値段、チェックしてみて！',
-    'これ、ずっと気になってたの！どこで買えるか、見てみて！'
-  ]
+  two_seen: actressLineOptions({ offers: [1, 2], seen_on: 'x' }, '2026-06-01'),
+  two: actressLineOptions({ offers: [1, 2] }, '2026-06-01'),
+  drop: actressLineOptions({ type: 'price_drop' }, '2026-06-01'),
+  seen: actressLineOptions({ seen_on: 'x' }, '2026-06-01'),
+  plain: actressLineOptions({}, '2026-06-01')
 });
 
 // 行動（場所・しぐさ）と服。どれも「両手に何も持たない・画面のある機器なし・文字なし」（themes.json の concept_rules と同じ）。
@@ -105,8 +105,7 @@ export function pickVaried(pool = [], seed = 0, recent = [], skip = 0) {
 }
 
 export function actressLine(pick = {}, { date = pick.date || '', recent = [] } = {}) {
-  const kind = lineKind(pick);
-  return pickVaried(ACTRESS_LINES[kind], seedOf(`${date}:line:${kind}`), recent);
+  return pickVaried(actressLineOptions(pick, date), seedOf(`${date}:line:${lineKind(pick)}:${productReelCategory(pick)}`), recent);
 }
 
 export const ACTRESS_FORBIDDEN = Object.freeze(['使ってみた', '使った', '効果', '効く', 'おすすめ', 'オススメ', '最安', '円', 'ホシル', 'HOSHILU', 'いまのうち', '今だけ', '急いで']);
@@ -122,11 +121,29 @@ export function actressTheme(pick = {}, { date = pick.date || '', recent = {} } 
     spoken_line: spokenLine,
     actions,
     outfit,
-    scenes: actions.map((action) => `許諾済みの女性（参照画像と同じ人物）が${outfit}を着て、両手に何も持たず、${action}`),
+    // 統括 12/18: 最初の 1 秒は驚いた顔のアップ。セリフは最初の 5 秒で言い終え、最後は口を閉じて笑顔（この部分を動画の最後の CTA に使う）
+    scenes: actions.map((action) => `最初の1秒は驚いた顔のアップ（顔が大きく映る）。許諾済みの女性（参照画像と同じ人物）が${outfit}を着て、両手に何も持たず、${action}セリフは最初の5秒で言い終え、そのあとは口を閉じて笑顔でうなずき、小さく手を振る。`),
     caption: 'PR｜商品紹介リールの冒頭カット（この動画はAI生成・AI加工映像です）※AI生成',
     utm_content: 'product_reel_actress',
     link_path: '/'
   };
+}
+
+// buildUserConcept（auto-runway-reel-lib.mjs）が入れた「一字一句そのまま話す:「…」」からセリフを取り出す
+export function spokenLineFromConcept(concept = '') {
+  return /一字一句そのまま話す:「([^」]{1,80})」/u.exec(String(concept || ''))?.[1] || '';
+}
+
+// 統括 12/18: 月・水・金の AI 女優版は、試しの期間の AI 女優の日を数えて、交互に夜 21:45 JST と昼 12:15 にする（2 週間で半分ずつ）。
+// 12/17（1 本目・夜）を 1 本目として、奇数本目が夜。settings.ai_actress.night_slot が false なら昼だけ
+export function nightSlotDay(settings = {}, date = '') {
+  const config = settings?.ai_actress || {};
+  if (config.night_slot === false || !actressDay(settings, date).ok) return false;
+  let count = 0;
+  for (let day = new Date(`${config.trial_from || date}T00:00:00Z`); day.toISOString().slice(0, 10) <= date; day = new Date(day.getTime() + 86400000)) {
+    if (actressDay(settings, day.toISOString().slice(0, 10)).ok) count += 1;
+  }
+  return count % 2 === 1;
 }
 
 export function actressJobId(date, attempt) {
@@ -208,7 +225,10 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
   const theme = actressTheme(pick, { date, recent });
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const jobId = actressJobId(date, attempt);
-    const existing = d1(`SELECT status,storage_key FROM runway_generation_jobs WHERE job_id='${jobId}';`)[0];
+    const existing = d1(`SELECT status,storage_key,user_concept FROM runway_generation_jobs WHERE job_id='${jobId}';`)[0];
+    // 作ってある回を使い直す時は、その回が実際に話しているセリフで検査する（12/18: セリフの選び方を変えた後の作り直し）
+    const spoken = existing ? spokenLineFromConcept(existing.user_concept) : '';
+    if (spoken) theme.spoken_line = spoken;
     // 前の実行で検査に落とした回は飛ばして次へ（もう一度ダウンロード・検査しない）
     if (existing && ['FAILED_FINAL', 'REJECTED', 'CANCELLED'].includes(existing.status)) continue;
     if (!existing) {

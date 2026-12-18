@@ -9,7 +9,7 @@
 //    最初の 3 本は統括の合格（ops/social/product-reel-approvals.json）があるものだけ予約。合格待ちの間は新しく作らない。
 // 3. 無ければ、Worker の /api/social/product-reel-pick でその日の商品を受け取り、動画を作る（15 秒・1080×1920）:
 //    商品の写真（大きいサイズ）・値段の差・販売ページの特徴・楽天と Yahoo! の価格・HOSHILU の価格の記録・プロフへ
-// 4. 自動検査 → R2 reels/product/<日付>.mp4 → 確認用のスクショ 3 枚（0・7・13 秒）と記録を repo に置く
+// 4. 自動検査 → R2 reels/product/<日付>.mp4 → 確認用のスクショ 3 枚（0・7・11 秒）と記録を repo に置く
 // 5. 予約: Instagram 12:15（前後 30 分に他の行があれば 12:45）・Threads はその 15 分後。2 行は 1 つの SQL で入れる。
 //    公開の直前に Worker が価格を公式 API で取り直し、1 円でも違えば出さない（src/product-reels.mjs）。
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -17,10 +17,10 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, read
 import path from 'node:path';
 import process from 'node:process';
 import {
-  REEL_SECONDS, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
+  REEL_SECONDS, ACTRESS_HOOK_SECONDS, REEL_CTA_FROM, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
   productReelSlotRevision, productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
 } from './product-reel-lib.mjs';
-import { makeActressCut, ACTRESS_SECONDS } from './product-reel-actress.mjs';
+import { makeActressCut, nightSlotDay } from './product-reel-actress.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const REPO = path.resolve(ROOT, '..', '..');
@@ -192,7 +192,8 @@ try {
   log('materials', { photo: photoSize, proof: hasChart ? 'history' : 'now' });
 
   const stage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png'), actress: Boolean(actressCut) }), { waitUntil: 'load' });
+  // 統括 12/18: 価格の記録のグラフは 1 秒。グラフが無い商品（「今いくら？」だけ）は証拠の画面を省く
+  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png'), actress: Boolean(actressCut), chart: Boolean(hasChart) }), { waitUntil: 'load' });
   await stage.evaluate(() => document.fonts.ready);
   const framesDir = path.join(WORK, 'frames');
   mkdirSync(framesDir, { recursive: true });
@@ -200,29 +201,40 @@ try {
   for (let index = 0; index < REEL_SECONDS * FPS; index += 1) {
     const t = index / FPS;
     await stage.evaluate((value) => window.seek(value), t);
-    if ([15, 120, 225, 300, 360, 420].includes(index)) safety.push(...(await stage.evaluate(() => window.check())).map((item) => `${t.toFixed(1)}s ${item}`));
-    // AI 女優の間は字幕と商品の写真だけを透明の背景で撮り、あとで女優の映像に重ねる
-    const overlay = actressCut && t < ACTRESS_SECONDS;
+    if ([15, 100, 200, 250, 300, 340].includes(index)) safety.push(...(await stage.evaluate(() => window.check())).map((item) => `${t.toFixed(1)}s ${item}`));
+    // AI 女優の間（最初と最後）は字幕と商品の写真だけを透明の背景で撮り、あとで女優の映像に重ねる
+    const overlay = actressCut && (t < ACTRESS_HOOK_SECONDS || t >= REEL_CTA_FROM);
     await stage.screenshot(overlay
-      ? { path: path.join(framesDir, `a${String(index).padStart(4, '0')}.png`), type: 'png', omitBackground: true }
+      ? { path: path.join(framesDir, `${t < ACTRESS_HOOK_SECONDS ? 'a' : 'c'}${String(index).padStart(4, '0')}.png`), type: 'png', omitBackground: true }
       : { path: path.join(framesDir, `f${String(index).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
   }
 } finally { await browser.close(); }
 const framesDir = path.join(WORK, 'frames');
 if (actressCut) {
-  // 女優の映像（720×1280 → 1080×1920）に字幕・写真を重ねる → 6.5 秒以降の画面につなぐ。声は女優、BGM は小さく
-  const split = Math.round(ACTRESS_SECONDS * 30);
+  // 女優の映像（720×1280 → 1080×1920）: 最初の 5.5 秒に見出しと写真を重ねる → 価格の比べ → 映像の最後の 3 秒に CTA を重ねる。
+  // 声は最初の 5.5 秒だけ（最後の 3 秒は口を閉じて笑顔の部分。声は出さず BGM）
+  const split = Math.round(ACTRESS_HOOK_SECONDS * 30);
+  const ctaStart = Math.round(REEL_CTA_FROM * 30);
+  const ctaSeconds = REEL_SECONDS - REEL_CTA_FROM;
+  const clipSeconds = Number(JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', actressCut.file])).format?.duration || 8);
+  const ctaFrom = Math.max(0, Math.min(clipSeconds - ctaSeconds, ACTRESS_HOOK_SECONDS - 0.5));
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', actressCut.file,
     '-framerate', '30', '-start_number', '0', '-i', path.join(framesDir, 'a%04d.png'),
     '-framerate', '30', '-start_number', String(split), '-i', path.join(framesDir, 'f%04d.jpg'),
+    '-framerate', '30', '-start_number', String(ctaStart), '-i', path.join(framesDir, 'c%04d.png'),
     '-stream_loop', '-1', '-i', MUSIC,
     '-filter_complex', [
-      `[0:v]trim=0:${ACTRESS_SECONDS},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p[base]`,
-      '[base][1:v]overlay=0:0:shortest=1,format=yuv420p[a]',
+      '[0:v]split=2[v0][v1]',
+      `[v0]trim=0:${ACTRESS_HOOK_SECONDS},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p[base]`,
+      '[1:v]format=rgba[ao]',
+      '[base][ao]overlay=0:0:shortest=1,format=yuv420p[a]',
       '[2:v]format=yuv420p,setsar=1[b]',
-      '[a][b]concat=n=2:v=1:a=0,format=yuv420p[vout]',
-      `[0:a]atrim=0:${ACTRESS_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},afade=t=out:st=${ACTRESS_SECONDS - 0.4}:d=0.4,apad=whole_dur=${REEL_SECONDS}[voice]`,
-      `[3:a]atrim=0:${REEL_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},volume='if(lt(t,${ACTRESS_SECONDS}),${BGM_UNDER_VOICE},${BGM_FULL})':eval=frame,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2[bgm]`,
+      `[v1]trim=start=${ctaFrom}:end=${ctaFrom + ctaSeconds},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p[cbase]`,
+      '[3:v]format=rgba[co]',
+      '[cbase][co]overlay=0:0:shortest=1,format=yuv420p[c]',
+      '[a][b][c]concat=n=3:v=1:a=0,format=yuv420p[vout]',
+      `[0:a]atrim=0:${ACTRESS_HOOK_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},afade=t=out:st=${ACTRESS_HOOK_SECONDS - 0.3}:d=0.3,apad=whole_dur=${REEL_SECONDS}[voice]`,
+      `[4:a]atrim=0:${REEL_SECONDS},asetpts=PTS-STARTPTS,${LOUDNORM},volume='if(lt(t,${ACTRESS_HOOK_SECONDS}),${BGM_UNDER_VOICE},${BGM_FULL})':eval=frame,afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2[bgm]`,
       '[voice][bgm]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.89[aout]'
     ].join(';'),
     '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
@@ -237,19 +249,19 @@ rmSync(framesDir, { recursive: true, force: true });
 // 2026-12-18 トップの「Instagramで紹介中」の棚のカード用: 0 秒の画（商品の写真が出る前の 0.15 秒）を正方形に切り出す
 const coverFile = path.join(WORK, 'cover.jpg');
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', '0.15', '-i', out, '-frames:v', '1', '-vf', REEL_COVER_FILTER, '-q:v', '3', coverFile]);
-// 確認用のスクショ（0・7・13 秒）は、できあがった動画から切り出す（女優の映像も入った見た目）
-for (const second of [0, 7, 13]) {
+// 確認用のスクショ（0・7・11 秒。12 秒になったので 13 秒 → 11 秒）は、できあがった動画から切り出す（女優の映像も入った見た目）
+for (const second of [0, 7, 11]) {
   const file = path.join(WORK, `still-${String(second).padStart(2, '0')}s.jpg`);
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(second === 0 ? 0.6 : second), '-i', out, '-frames:v', '1', '-q:v', '3', file]);
   stills.push(file);
 }
 
 // ---------- 5. 自動検査 ----------
-const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_type,width,height', '-of', 'json', out]));
+const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_type,width,height,duration', '-of', 'json', out]));
 const video = probe.streams.find((stream) => stream.codec_type === 'video');
 const audio = probe.streams.find((stream) => stream.codec_type === 'audio');
 const duration = Number(probe.format.duration);
-// 音の大きさ（記録用）: 声の区間（0〜6.5 秒）と BGM だけの区間（7〜14 秒）の平均 dB とラウドネス（LUFS）
+// 音の大きさ（記録用）: 声の区間（0〜5.5 秒）と BGM だけの区間（6〜8.5 秒）の平均 dB とラウドネス（LUFS）
 const measure = (from, to) => {
   const result = spawnSync('ffmpeg', ['-v', 'info', '-ss', String(from), '-t', String(to - from), '-i', out, '-vn', '-af', 'volumedetect,ebur128', '-f', 'null', '-'], { encoding: 'utf8' });
   const text = String(result.stderr || '');
@@ -257,8 +269,8 @@ const measure = (from, to) => {
   const lufs = [...text.matchAll(/^\s*I:\s*(-?[\d.]+) LUFS/gmu)].pop();
   return { db: db ? Number(db[1]) : null, lufs: lufs ? Number(lufs[1]) : null };
 };
-const voiceSection = measure(0, ACTRESS_SECONDS);
-const bgmSection = measure(7, 14);
+const voiceSection = measure(0, ACTRESS_HOOK_SECONDS);
+const bgmSection = measure(6, 8.5);
 const loudness = { voice_section_db: voiceSection.db, voice_section_lufs: voiceSection.lufs, bgm_only_db: bgmSection.db, bgm_only_lufs: bgmSection.lufs,
   bgm_under_voice: BGM_UNDER_VOICE, bgm_full: BGM_FULL, target: 'BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下' };
 const caption = actressCut ? `${productReelCaptionV2(pick)}\n※この動画はAI生成・AI加工映像です` : productReelCaptionV2(pick);
@@ -266,7 +278,9 @@ const scenes = productReelScenes(pick);
 const sceneText = JSON.stringify(scenes);
 const checks = {
   size_1080x1920: video?.width === 1080 && video?.height === 1920,
-  duration_12_to_16: duration >= 12 && duration <= 16,
+  duration_12_to_16: duration >= 11.5 && duration <= 16,
+  // 12/18: 映像だけ短くなる（音は 12 秒のまま）ことがあったので、映像の長さも確かめる
+  video_full_length: Number(video?.duration || 0) >= 11.5,
   has_audio: Boolean(audio),
   file_under_100mb: statSync(out).size < 100 * 1024 * 1024,
   caption_pr_first: caption.startsWith('PR｜'),
@@ -296,7 +310,9 @@ const stillNames = stills.map((file) => {
 });
 const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at: new Date().toISOString(), checks, loudness,
   actress: actressCut ? { job_id: actressCut.job_id, spoken_line: actressCut.spoken_line, action: actressCut.action || '', outfit: actressCut.outfit || '' } : null,
-  publish_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(String(args.publish_at || '')) ? String(args.publish_at) : '' };
+  publish_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(String(args.publish_at || '')) ? String(args.publish_at)
+    // 統括 12/18: 月・水・金の AI 女優版は 2 週間のうち半分を夜 21:45 JST（12:45Z）に出して、12:15 と比べる
+    : actressCut && nightSlotDay(settings, date) ? `${date}T12:45:00Z` : '' };
 writeJson(path.join(BUILT_DIR, `${date}.json`), meta);
 const review = reviewState({ queuedCount, required: Number(settings.first_reviews_required ?? 3), approvals, pickDate: date });
 appendFileSync(RECORD_FILE, `
@@ -304,11 +320,11 @@ appendFileSync(RECORD_FILE, `
 - 商品: ${pick.product_name}（${pick.record_key}${pick.yahoo_record_key ? ` / ${pick.yahoo_record_key}` : ''}）・選び方 ${pick.source}／${pick.type}
 - 価格: ${scenes.prices.map((item) => `${item.label} ${item.price.toLocaleString('ja-JP')}円`).join('、')}（${scenes.checked}）
 - 1 行目: ${caption.split('\n')[0]}
-- 音: 0〜6.5 秒（${actressCut ? '女優の声＋BGM' : 'BGM'}）平均 ${loudness.voice_section_db} dB（${loudness.voice_section_lufs} LUFS）、7〜14 秒（BGM だけ）平均 ${loudness.bgm_only_db} dB（${loudness.bgm_only_lufs} LUFS）。-14 LUFS にそろえた後の BGM の音量 ${BGM_UNDER_VOICE} → ${BGM_FULL}
+- 音: 0〜5.5 秒（${actressCut ? '女優の声＋BGM' : 'BGM'}）平均 ${loudness.voice_section_db} dB（${loudness.voice_section_lufs} LUFS）、6〜8.5 秒（BGM だけ）平均 ${loudness.bgm_only_db} dB（${loudness.bgm_only_lufs} LUFS）。-14 LUFS にそろえた後の BGM の音量 ${BGM_UNDER_VOICE} → ${BGM_FULL}
 - AI 女優: ${actressCut ? `あり（${actressCut.job_id}・セリフ「${actressCut.spoken_line}」）` : 'なし（0 円版）'}
 - 予定: ${meta.publish_at ? `${meta.publish_at}（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）` : '12:15 JST'}・Threads 15 分後・ストーリーズ 30 分後
 - 動画: ${mediaUrl}
-- スクショ（0・7・13 秒）: ${stillNames.map((name) => `![${name}](assets/${name})`).join(' ')}
+- スクショ（0・7・11 秒）: ${stillNames.map((name) => `![${name}](assets/${name})`).join(' ')}
 `);
 log('built', { media_url: mediaUrl, stills: stillNames, awaiting_review: !review.ok });
 if (!review.ok) finish({ ok: true, awaiting_review: true, built: date, media_url: mediaUrl });

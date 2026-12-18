@@ -151,7 +151,7 @@ test('商品紹介リール（中身）: 特徴は販売ページの言葉だけ
   assert.deepEqual(productFeatures('ふつうの商品'), []);
 });
 
-test('商品紹介リール（中身）: 15 秒の場面・1 行目に結論の PR キャプション・安全域の検査がある', () => {
+test('商品紹介リール（中身）: 12 秒の場面・1 行目に結論の PR キャプション・安全域の検査がある', () => {
   const pick = { date: '2026-12-18', checked_on: '2026-12-17', source: 'owner_pick', type: 'price_gap', query: '生え際 ペン', label: '生え際ペン', product_name: '【公式】生え際 ペン', features: ['汗・水に強いタイプ', '全3色'], offers: [{ label: 'Yahoo!ショッピング', price: 2180 }, { label: '楽天市場', price: 2480 }], gap: 300, price: 2480, marketplace_label: '楽天市場' };
   const scenes = productReelScenes({ ...pick, seen_on: 'instagram' });
   assert.equal(scenes.hook.kicker, 'SNSで見かける');
@@ -169,7 +169,7 @@ test('商品紹介リール（中身）: 15 秒の場面・1 行目に結論の 
   assert.match(html, /window\.seek=/);
   assert.match(html, /window\.check=/);
   assert.match(html, new RegExp(`"top":${SAFE_AREA.top}`));
-  assert.equal(REEL_SECONDS, 15);
+  assert.equal(REEL_SECONDS, 12, '統括 12/18: 12 秒');
   // 値下がりの型
   const drop = productReelScenes({ ...pick, source: 'price_drop', type: 'price_drop', offers: [{ label: '楽天市場', price: 8800 }], max_price: 11000, price: 8800 });
   assert.equal(drop.hook.kicker, '値下がり中の');
@@ -480,4 +480,62 @@ test('product reel: seller claim words in the product name and features are not 
   assert.doesNotMatch(text, /おすすめ|効果/u);
   assert.match(text, /コイズミ セラミックヒーター/u);
   assert.deepEqual(lib.productReelScenes(pick).features, ['人感センサー付き']);
+});
+
+// 12/18: 作ってある AI 女優の回を使い直す時は、その回のセリフで検査する（セリフの選び方を変えた後でも検査がずれない）
+test('AI 女優: 作ってある回のセリフを user_concept から取り出す', async () => {
+  const { spokenLineFromConcept } = await import('../scripts/product-reel-actress.mjs');
+  const { buildUserConcept } = await import('../scripts/auto-runway-reel-lib.mjs');
+  const line = '同じ商品なのに、お店によって値段がちがうの、知ってた？';
+  const concept = buildUserConcept({ concept_rules: '小道具は一切なし。' }, { scenes: ['明るい部屋で話す。'], spoken_line: line });
+  assert.equal(spokenLineFromConcept(concept), line);
+  assert.equal(spokenLineFromConcept(''), '');
+});
+
+// 統括 12/18（受信箱 2026-12-18-cowork-product-reels-grow.md）: 冒頭 1 秒・12 秒・保存/コメントの一言・夜 21:45 の枠
+test('grow: 12 秒の並び・冒頭は見出しと 0.5 秒後の写真・最後に保存の一言・キャプション 2 行目に質問', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  assert.equal(lib.REEL_SECONDS, 12);
+  assert.equal(lib.ACTRESS_HOOK_SECONDS, 5.5);
+  assert.equal(lib.REEL_CTA_FROM, 9);
+  const pick = { date: '2026-12-18', source: 'owner_pick', type: 'price_gap', label: 'セラミックヒーター', query: 'セラミックヒーター 人感センサー', product_name: 'コイズミ セラミックヒーター',
+    offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 7980 }, { marketplace: 'YAHOO_JP', label: 'Yahoo!ショッピング', price: 7998 }], gap: 18 };
+  const html = lib.productReelHtml({ pick, photo: 'data:image/png;base64,AA', proof: 'data:image/png;base64,AA', actress: true, chart: false });
+  assert.match(html, /id="sc"/u, '最後の 3 秒は女優の CTA');
+  assert.match(html, /保存して、あとで値段を比べてね/u);
+  assert.match(html, /\(t-0\.5\)\/\.45/u, '写真は 0.5 秒後に下から');
+  assert.match(html, /"chart":false/u, 'グラフが無い商品は証拠の画面を省く');
+  const caption = lib.productReelCaptionV2(pick).split('\n');
+  assert.match(caption[0], /^PR｜/u);
+  assert.equal(caption[1], 'あなたは楽天派？Yahoo!派？');
+  assert.ok(caption.includes('保存して、あとで値段を比べてね。'));
+  assert.equal(lib.productReelQuestion({ query: 'リップ', offers: [{}] }), 'これ、気になってた人いる？');
+  assert.equal(lib.productReelCategory({ query: '加湿器' }), 'appliance');
+  for (const line of caption) assert.doesNotMatch(line, /使ってみた|効果|効いた|おすすめ|最安/u, line);
+});
+
+test('grow: 女優のセリフは商品の種類ごと・5.5 秒で言い切れる長さ・禁止の言葉なし・「冬」は冬だけ。夜の枠は交互', async () => {
+  const lib = await import('../scripts/product-reel-actress.mjs');
+  for (const query of ['生え際 ペン', '加湿器', 'ワイドパンツ', 'チョコ', 'なにか']) {
+    for (const type of ['price_gap', 'price_drop', 'where_to_buy']) {
+      const pick = { query, type, offers: type === 'price_gap' ? [{}, {}] : [{}], seen_on: query === '生え際 ペン' ? 'instagram' : '' };
+      for (const line of lib.actressLineOptions(pick, '2026-12-18')) {
+        assert.ok([...line].length <= 28, `5.5 秒で言い切れる長さ: ${line}`);
+        assert.doesNotMatch(line, /\d|円|ホシル|HOSHILU|楽天|ヤフー|Yahoo/u, line);
+        for (const word of lib.ACTRESS_FORBIDDEN) assert.ok(!line.includes(word), `${word} in ${line}`);
+      }
+    }
+  }
+  assert.ok(lib.actressLineOptions({ query: '加湿器' }, '2026-12-18').some((line) => line.startsWith('冬、')));
+  assert.ok(!lib.actressLineOptions({ query: '加湿器' }, '2027-06-18').some((line) => line.startsWith('冬、')));
+  const theme = lib.actressTheme({ query: '加湿器', offers: [{}, {}] }, { date: '2026-12-21' });
+  assert.match(theme.scenes[0], /^最初の1秒は驚いた顔のアップ/u);
+  assert.match(theme.scenes[0], /セリフは最初の5秒で言い終え/u);
+  const settings = JSON.parse(readFileSync(new URL('../ops/social/product-reel-settings.json', import.meta.url), 'utf8'));
+  const nights = ['2026-12-21', '2026-12-23', '2026-12-25', '2026-12-28', '2026-12-30'].map((date) => lib.nightSlotDay(settings, date));
+  assert.deepEqual(nights, [true, false, true, false, true], '月・水・金で交互（2 週間で半分ずつ）');
+  assert.equal(lib.nightSlotDay(settings, '2026-12-19'), false, '0 円版の日（土）は昼のまま');
+  assert.equal(lib.nightSlotDay({ ai_actress: { ...settings.ai_actress, night_slot: false } }, '2026-12-21'), false);
+  const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(reelScript, /nightSlotDay\(settings, date\) \? `\$\{date\}T12:45:00Z`/u, '夜は 21:45 JST（12:45Z）');
 });

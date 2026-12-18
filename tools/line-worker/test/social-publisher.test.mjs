@@ -1634,7 +1634,7 @@ test('Instagramインサイト取り込みはリーチ・保存などをJST日�
     ] });
   });
   assert.deepEqual(result, { checked: 1, saved: 1, failed: 0 });
-  assert.deepEqual(binds[0], ['', '2026-10-12T03:00:00.000Z', '2026-10-19', '2026-10-19T00:00:00.000Z']);
+  assert.deepEqual(binds[0], ['', '2026-10-12T03:00:00.000Z', '2026-10-19', '2026-10-19T00:00:00.000Z', '2026-10-04T03:00:00.000Z'], '商品紹介リールだけ 15 日間');
   assert.equal(requests[0], 'https://graph.instagram.com/v24.0/ig-media-1/insights?metric=reach,views,saved,shares,comments');
   assert.equal(writes.length, 1);
   assert.deepEqual(writes[0].values, [
