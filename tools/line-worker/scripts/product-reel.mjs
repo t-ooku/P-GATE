@@ -133,13 +133,19 @@ if (!pick || pick.source === 'none' || !(pick.price > 0) || pick.date !== date) 
 if (!dryRun && existsSync(path.join(BUILT_DIR, `${date}.json`)) && !readJson(path.join(BUILT_DIR, `${date}.json`), {}).dropped_at) finish({ ok: true, skipped: 'ALREADY_BUILT', date });
 log('pick', { source: pick.source, type: pick.type, record_key: pick.record_key, offers: pick.offers });
 
+// 大隆さん 12/18「AI女優の言葉や行動は毎回同じはやめてね」: 直近 5 回の女優のセリフ・行動・服を集めて、同じものを避ける
+function recentActress(today) {
+  const metas = existsSync(BUILT_DIR) ? readdirSync(BUILT_DIR).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/u.test(name) && name < `${today}.json`).sort().reverse() : [];
+  const used = metas.map((name) => readJson(path.join(BUILT_DIR, name), {})).filter((meta) => meta.actress && !meta.dropped_at).slice(0, 5).map((meta) => meta.actress);
+  return { lines: used.map((a) => a.spoken_line).filter(Boolean), actions: used.map((a) => a.action).filter(Boolean), outfits: used.map((a) => a.outfit).filter(Boolean) };
+}
 // ---------- 3b. 動く AI 女優（月・水・金と追加の日。作れない・検査に落ちた時は 0 円版） ----------
 const themes = readJson(path.join(ROOT, 'ops/runway/auto/themes.json'), {});
 let actressCut = null;
 if (args.actress !== 'false') {
   const testClip = dryRun ? String(process.env.PRODUCT_REEL_ACTRESS_FILE || '') : '';
   const result = testClip ? { ok: true, file: testClip, job_id: 'test', spoken_line: '' }
-    : dryRun ? { ok: false, reason: 'DRY_RUN' } : await makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work: WORK });
+    : dryRun ? { ok: false, reason: 'DRY_RUN' } : await makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work: WORK, recent: recentActress(date) });
   if (result.ok) actressCut = result;
   else log('actress skipped (0 円版で作る)', { reason: result.reason });
 }
@@ -284,7 +290,7 @@ const stillNames = stills.map((file) => {
   return name;
 });
 const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at: new Date().toISOString(), checks, loudness,
-  actress: actressCut ? { job_id: actressCut.job_id, spoken_line: actressCut.spoken_line } : null,
+  actress: actressCut ? { job_id: actressCut.job_id, spoken_line: actressCut.spoken_line, action: actressCut.action || '', outfit: actressCut.outfit || '' } : null,
   publish_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(String(args.publish_at || '')) ? String(args.publish_at) : '' };
 writeJson(path.join(BUILT_DIR, `${date}.json`), meta);
 const review = reviewState({ queuedCount, required: Number(settings.first_reviews_required ?? 3), approvals, pickDate: date });
