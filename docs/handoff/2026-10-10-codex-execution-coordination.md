@@ -590,3 +590,12 @@ Total output lines: 599
 - `dc7c2a0`のLINE見張り遷移修正は最新monitorの本番sourceに含まれる。修正前artifactのclicked52/opened44/started2はsession_id欠落のため人数・結合転換率にしない。効果未判定。
 - Instagramは12/3 20:02:55 JST、ID `17983458233918362`、公開URL `https://www.instagram.com/p/Dge-kWIoHKM/` の三要素を確認。Threadsは12/3 20:07:55 JST PUBLISHED行のみでID/URL未取得、再認証未実施や現在401と断定しない。
 - 月曜SEO監査・毎月1日Amazon180日期限チェックは本日対象外。定期制作停止、X停止、#616旧素材レビュー待ちを維持。D1書込、SNS/営業送信、新記事、料金規約、新課金/権限/契約、追加通知/スケジュールなし。大隆さんがやること：ない。
+
+
+## 2026-12-19 Codex 点検→既存改善への観測引継ぎ
+
+- [12/19日報](2026-12-19-codex-selfcheck.md)を保存。正本monitor50373518716/artifact17259669466、12/19 04:39:24 JST生成。前日12/18はLP7→検索0→完了0→購入先クリック0、一般watch0、Seller LP1/CTA入力送信0、外部問い合わせ0、有料新規は初回成立日時未接続で未取得。7日LP40→検索9→完了9→送客1、保持クリック681回/285セッション。QA/INTERNAL除外、匿名を人数・注文としない。Claudeの別読取132回/127セッションは112回の短時間集中を含み人/機械未判定のため成果に数えない。
+- 最大BはLP40−検索9=31。次は配備済みのトップ棚sourceと検索CTA stage eventで未表示/未クリックを分け、同じ画面へ競合UIを重ねない。固定QAは収録25/25自動PASS・大分類意味一致25/25だが最終12/18 07:24で、12/19 07:56には24h超過。当日枠は未計測。写真campaign、price_observations総数、モール別shown分母は未計測のまま。
+- 04:39はhealth重要7 PASS、SNS SLA/将来在庫2/2 PASS、検索SLIは料金レビュー＋heartbeat stale。05:00 run50377189627はcheckoutのGitHub接続/TLS失敗で検査未実行なのに#691をexternal/SLI/SNS/KPI FAIL・source unknownへ上書きした。次の修正はcheckout失敗をMONITOR_UNAVAILABLEとして別記し、直前の実測結果を保持すること。05:00以後07:56までrunなし、手動再実行/重複取得なし。
+- inbox43=DONE28/DONE（実機待ち）1/IN_PROGRESS9/OPEN1/BLOCKED3/front matter欠落1。#930/07f15c9は新品・中古混在を投稿直前に止める修正を12/18 20:20配備・3430 tests PASS、予約行UPDATEなし。12/19 12:15停止確認は14:13巡回の未完了。商品リール3日、動画仕様、AI女優スケジュール、Search Console商品マークアップを既存ファイルで追跡し重複依頼なし。
+- 10/8停止の旧制作・教師データ、X停止、#616保留を維持。明示承認の商品紹介リールだけ例外。長期Issue64（+1 #855）。金曜SEO/月初Amazon対象外。Claude即時起動不可・巡回連携あり/将来保証なし。D1書込、SNS/営業送信、新記事、料金規約、課金権限契約、追加スケジュールなし。大隆さんがやること：ない。
