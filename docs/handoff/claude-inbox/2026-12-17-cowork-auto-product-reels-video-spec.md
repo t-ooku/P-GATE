@@ -171,3 +171,13 @@ kpi: purchase_clicks
 - **本番確認**: 未確認（12:15 の投稿直前の確認で REVIEW_REQUIRED・`PRODUCT_REEL_RECHECK_FAILED:CONDITION_USED` になるかは時刻前。14:13 巡回で D1 を見る）。
 - **状態: IN_PROGRESS**（毎日の自動作成が続くため）
 - **成果（D1 実測、09:20 JST）**: 購入先クリック（outbound_commerce_events）12/18 20:30 以降 470 件。うち 21〜01 時台に 439 件・商品 ID なし・13 モールに散らばる形で、人か機械か**未判定**（成果に数えない。KPI の分け方は Codex の担当）。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0）。
+
+### 2026-12-19 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-18 を作成
+- 商品: 【在庫処分】 コイズミ セラミックヒーター スリム おしゃれ 縦置き横置き おすすめ 正規品 KPH-1257/Wグレイッシュホワイト 人感センサー オフタイマー 自動電源オフ リモコン コンパクト 一人暮らし ワンルーム リビング 暖房 （RAKUTEN:mypita:10009327 / JAN:4981747085689）・選び方 owner_pick／price_gap
+- 価格: 楽天市場 7,980円、Yahoo!ショッピング 7,998円（12/18 確認・送料別）
+- 1 行目: PR｜セラミックヒーター、楽天市場で7,980円
+- 音: 0〜5.5 秒（女優の声＋BGM）平均 -16.6 dB（-13 LUFS）、6〜8.5 秒（BGM だけ）平均 -14.8 dB（-12.5 LUFS）。-14 LUFS にそろえた後の BGM の音量 0.32 → 1
+- AI 女優: あり（runway-auto-product-reel-20261218-a3・セリフ「これ、うちにも欲しい！どこで買えるか、見てみて！」）
+- 予定: 2026-12-19T04:30:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261218.mp4
+- スクショ（0・7・11 秒）: ![2026-12-18-product-reel-00s.jpg](assets/2026-12-18-product-reel-00s.jpg) ![2026-12-18-product-reel-07s.jpg](assets/2026-12-18-product-reel-07s.jpg) ![2026-12-18-product-reel-11s.jpg](assets/2026-12-18-product-reel-11s.jpg)

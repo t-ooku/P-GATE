@@ -12,7 +12,7 @@
     "marketplace": "RAKUTEN_JP",
     "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/mypita/cabinet/sssale/kph1257w-outletf.jpg?_ex=128x128",
     "product_path": "/product?key=RAKUTEN%3Amypita%3A10009327",
-    "label": "セラミックヒーター人感センサ",
+    "label": "セラミックヒーター",
     "features": [
       "3400g"
     ],
@@ -41,14 +41,14 @@
     ],
     "resolved_at": "2026-12-18T05:03:06.813Z"
   },
-  "caption": "PR｜楽天とYahoo!で18円の差｜セラミックヒーター人感センサ\nあなたは楽天派？Yahoo!派？\nコイズミ セラミックヒーター スリム おしゃれ 縦置き横置き 正規品…\n楽天市場：7,980円\nYahoo!ショッピング：7,998円\n（12/18 確認・送料別）\n今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。\n保存して、あとで値段を比べてね。\n\n#セラミックヒーター #人感センサー #価格比較 #楽天市場 #Yahooショッピング #HOSHILU\n※この動画はAI生成・AI加工映像です",
+  "caption": "PR｜セラミックヒーター、楽天市場で7,980円\nあなたは楽天派？Yahoo!派？\nコイズミ セラミックヒーター スリム おしゃれ 縦置き横置き 正規品…\n楽天市場：7,980円\nYahoo!ショッピング：7,998円\n（12/18 確認・送料別）\n今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。\n保存して、あとで値段を比べてね。\n\n#セラミックヒーター #人感センサー #価格比較 #楽天市場 #Yahooショッピング #HOSHILU\n※この動画はAI生成・AI加工映像です",
   "media_url": "https://hoshilu.app/social/reels/product/20261218.mp4",
   "stills": [
     "2026-12-18-product-reel-00s.jpg",
     "2026-12-18-product-reel-07s.jpg",
     "2026-12-18-product-reel-11s.jpg"
   ],
-  "built_at": "2026-12-18T07:55:52.646Z",
+  "built_at": "2026-12-19T03:17:19.665Z",
   "checks": {
     "size_1080x1920": true,
     "duration_12_to_16": true,
@@ -64,23 +64,24 @@
     "numbers_from_pick": true
   },
   "loudness": {
-    "voice_section_db": -15.6,
-    "voice_section_lufs": -12.2,
+    "voice_section_db": -16.6,
+    "voice_section_lufs": -13,
     "bgm_only_db": -14.8,
-    "bgm_only_lufs": -12.4,
+    "bgm_only_lufs": -12.5,
     "bgm_under_voice": 0.32,
     "bgm_full": 1,
     "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
   },
   "actress": {
-    "job_id": "runway-auto-product-reel-20261218-a2",
-    "spoken_line": "同じ商品なのに、お店によって値段がちがうの、知ってた？",
-    "action": "明るい自然光の部屋で、カメラの方を向き、少し驚いた笑顔から楽しそうに話し始める。胸の前で手のひらを見せる小さな身振り。",
+    "job_id": "runway-auto-product-reel-20261218-a3",
+    "spoken_line": "これ、うちにも欲しい！どこで買えるか、見てみて！",
+    "action": "カメラに近い位置で、首を少しかしげてから、話しながら自分の手前の下の方を指さす。",
     "outfit": "ライトグリーンの無地のニット"
   },
-  "publish_at": "2026-12-18T12:45:00Z",
-  "queued_at": "2026-12-18T08:02:03.682Z",
+  "publish_at": "2026-12-19T04:30:00Z",
+  "post_date": "2026-12-18",
+  "queued_at": "2026-12-19T03:17:28.104Z",
   "slot_date": "2026-12-18",
-  "scheduled_at": "2026-12-18T12:45:00.000Z",
-  "post_id": "hoshilu-product-reel-instagram-20261218-r2"
+  "scheduled_at": "2026-12-19T04:30:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261218-r3"
 }
