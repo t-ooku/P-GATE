@@ -588,3 +588,22 @@ test('商品紹介リール: 中古・訳あり・アウトレット・並行輸
   const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
   assert.match(script, /post_id LIKE 'hoshilu-product-reel-instagram-%'/, '統括の確認の本数はリール本体だけを数える（ストーリーズを数えない）');
 });
+
+// 12/19 大隆さん「声が途切れたり、何言ってるかわからない」: 12/18 の回はセリフの前に崩れた声が入り、セリフが途中で切れていたのに検査を通った
+test('AI 女優: 声がはっきり台本どおりで、切れ目までに言い終わる回だけ使う（実際の聞き取り結果で確かめる）', async () => {
+  const { clearSpeech } = await import('../scripts/product-reel-actress.mjs');
+  const { similarity } = await import('../scripts/auto-runway-reel-lib.mjs');
+  const check = (text, end, line) => clearSpeech({ text, end }, line, similarity(text, line));
+  // 12/17 の 1 本目（はっきり・6.26 秒で言い終わり）→ 使う
+  assert.equal(check('これ気になってたやつ 今の値段チェックしてみて', 6.26, 'これ、気になってたやつ！いまの値段、チェックしてみて！').ok, true);
+  // 12/18 の 2 本目（前に崩れた声・後ろが切れた）→ 使わない
+  const bad = check('あら、2月でお会いのです。同じ商品なのに、お店によって', 6.0, '同じ商品なのに、お店によって値段がちがうの、知ってた？');
+  assert.equal(bad.ok, false);
+  assert.ok(bad.problems.includes('speech_unclear'));
+  // 台本に無い言葉が多い・言い終わりが遅い
+  assert.ok(check('えっと、あのね、これ気になってたやつ、いまの値段チェックしてみて、ほんとに見てね', 6.0, 'これ、気になってたやつ！いまの値段、チェックしてみて！').problems.includes('speech_extra_words'));
+  assert.ok(check('これ気になってたやつ 今の値段チェックしてみて', 7.2, 'これ、気になってたやつ！いまの値段、チェックしてみて！').problems.includes('speech_too_long'));
+  const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
+  assert.match(actress, /セリフの前後に、ほかの言葉・あいさつ・独り言・声を出さない。/u);
+  assert.match(actress, /if \(!clear\.ok\) problems\.push\(\.\.\.clear\.problems\);/u);
+});
