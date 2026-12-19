@@ -73,6 +73,31 @@ const approvals = readJson(APPROVALS_FILE, []);
 d1File(picksSyncSql(picks, now), 'picks.sql');
 log('picks synced', { count: picks.length, open: picks.filter((pick) => !pick.posted_at).length });
 
+// 2026-12-19 大隆さん「削除したのは修正して作らないの？」→「AI女優で作り直す・できたらすぐ」:
+// --remake=true: 公開したが消した日の動画を作り直す。その日の行が全部取り消し（APPROVED/PUBLISHING/PUBLISHED が 1 つも無い）の時だけ。
+// 前の記録は <日付>.dropped-<時刻>.json に残す（作った動画の一覧・女優の直近の回には数えない）
+let remakePick = null;
+if (args.remake === 'true' && !existsSync(path.join(BUILT_DIR, `${date}.json`))) finish({ ok: false, reason: 'REMAKE_NOTHING_TO_REMAKE', date }, 1);
+if (args.remake === 'true' && existsSync(path.join(BUILT_DIR, `${date}.json`))) {
+  const active = dryRun && offline ? [] : d1(`SELECT post_id,status FROM social_post_queue WHERE creative_asset_id='product-reel-pick:${date}' AND status IN ('APPROVED','PUBLISHING','PUBLISHED')`);
+  if (active.length) finish({ ok: false, reason: 'REMAKE_REFUSED_ACTIVE_ROWS', rows: active }, 1);
+  const old = readJson(path.join(BUILT_DIR, `${date}.json`), {});
+  // Worker は今日・明日の商品しか返さないので、作り直しは前の記録の商品をそのまま使う（値段は公開の直前に取り直す）
+  remakePick = old.pick?.date === date && Number(old.pick?.price) > 0 ? old.pick : null;
+  // 商品の種類は途中で切らない（#928 と同じ決まり: つなげて 12 字以内ならそのまま、長ければ最初の言葉）
+  if (remakePick) {
+    const tokens = String(remakePick.query || '').normalize('NFKC').split(/[\s　]+/u).filter(Boolean);
+    const joined = tokens.join('');
+    remakePick = { ...remakePick, label: joined && joined.length <= 12 ? joined : (tokens[0] || remakePick.label).slice(0, 12) };
+  }
+  if (!remakePick) finish({ ok: false, reason: 'REMAKE_PICK_MISSING', date }, 1);
+  if (!dryRun) {
+    writeJson(path.join(BUILT_DIR, `${date}.dropped-${Date.now()}.json`), { ...old, dropped_at: new Date().toISOString(), dropped_reason: 'remake_after_owner_deleted' });
+    rmSync(path.join(BUILT_DIR, `${date}.json`));
+  }
+  log('remake: moved the earlier build aside', { date, dry_run: dryRun });
+}
+
 // --rebuild=true: その日の作った動画（確認待ち）を取り下げて作り直す（例: 12/17 AI 女優の生成が間に合わず 0 円版になった時）
 if (args.rebuild === 'true' && existsSync(path.join(BUILT_DIR, `${date}.json`))) {
   const old = readJson(path.join(BUILT_DIR, `${date}.json`), {});
@@ -98,7 +123,8 @@ async function queueBuilt({ file, meta }) {
   const wanted = meta.publish_at ? [0, 60].map((minutes) => new Date(Date.parse(meta.publish_at) + minutes * 60000)).find((at) => at.getTime() > Date.now() + 10 * 60000) : null;
   const slot = wanted || productReelSlot(slotDate, existing, new Date());
   if (!slot) finish({ ok: true, skipped: 'SLOT_PASSED', slot_date: slotDate });
-  const postDate = wanted ? jstDate(wanted) : slotDate;
+  // --post_date: 予約の post_id の日付（作り直しは選んだ日のまま -r3… で入れる。その日の別の回とぶつけない）
+  const postDate = /^\d{4}-\d{2}-\d{2}$/u.test(String(meta.post_date || '')) ? meta.post_date : wanted ? jstDate(wanted) : slotDate;
   const threadsLink = productReelThreadsLink(meta.pick);
   if (!threadsLink || /[^\x21-\x7e]/u.test(threadsLink) || threadsLink.includes('%')) finish({ ok: false, reason: 'THREADS_LINK_NOT_ASCII' });
   // 統括メモ 12/18: 取り消し行（CANCELLED など）だけの日は止めず、別の post_id（-r2…）で新しく入れる。既存行は書き換えない
@@ -131,7 +157,7 @@ if (pendingBuilt.length && !dryRun) await queueBuilt(pendingBuilt[0]);
 
 // ---------- 3. その日の商品 ----------
 const pickFile = dryRun ? String(process.env.PRODUCT_REEL_PICK_FILE || '') : '';
-const { pick } = pickFile
+const { pick } = remakePick ? { pick: remakePick } : pickFile
   ? { pick: JSON.parse(readFileSync(pickFile, 'utf8')) }
   : await (await fetch(`${BASE}/api/social/product-reel-pick?for=${date}`, { headers: { accept: 'application/json', 'user-agent': 'HOSHILU-product-reel' } })).json();
 if (!pick || pick.source === 'none' || !(pick.price > 0) || pick.date !== date) finish({ ok: false, reason: `NO_PRODUCT:${pick?.reason || pick?.source || 'unknown'}`, tried: pick?.tried || [] });
@@ -150,7 +176,7 @@ let actressCut = null;
 if (args.actress !== 'false') {
   const testClip = dryRun ? String(process.env.PRODUCT_REEL_ACTRESS_FILE || '') : '';
   const result = testClip ? { ok: true, file: testClip, job_id: 'test', spoken_line: '', speech_end: Number(process.env.PRODUCT_REEL_ACTRESS_SPEECH_END || 0) }
-    : dryRun ? { ok: false, reason: 'DRY_RUN' } : await makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work: WORK, recent: recentActress(date) });
+    : dryRun ? { ok: false, reason: 'DRY_RUN' } : await makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work: WORK, recent: recentActress(date), firstAttempt: Number(args.actress_from || 1) });
   if (result.ok) actressCut = result;
   else log('actress skipped (0 円版で作る)', { reason: result.reason });
 }
@@ -316,7 +342,9 @@ const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at:
   actress: actressCut ? { job_id: actressCut.job_id, spoken_line: actressCut.spoken_line, action: actressCut.action || '', outfit: actressCut.outfit || '' } : null,
   publish_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(String(args.publish_at || '')) ? String(args.publish_at)
     // 統括 12/18: 月・水・金の AI 女優版は 2 週間のうち半分を夜 21:45 JST（12:45Z）に出して、12:15 と比べる
-    : actressCut && nightSlotDay(settings, date) ? `${date}T12:45:00Z` : '' };
+    : actressCut && nightSlotDay(settings, date) ? `${date}T12:45:00Z` : '',
+  // 作り直しは選んだ日の post_id（-r3…）で予約する（--post_date）
+  post_date: /^\d{4}-\d{2}-\d{2}$/u.test(String(args.post_date || '')) ? String(args.post_date) : '' };
 writeJson(path.join(BUILT_DIR, `${date}.json`), meta);
 const review = reviewState({ queuedCount, required: Number(settings.first_reviews_required ?? 3), approvals, pickDate: date });
 appendFileSync(RECORD_FILE, `

@@ -242,7 +242,7 @@ async function checkCut(raw, dir, theme, themes, run) {
 }
 
 // 1 本作る（作り直しは 1 回まで）。作れない・検査に落ちた時は { ok:false, reason } を返す（呼び出し側が 0 円版にする）。
-export async function makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work, recent = {}, now = new Date(), pollMs = 30000, maxWaitMs = 40 * 60 * 1000 }) {
+export async function makeActressCut({ pick, date, settings, themes, d1, d1File, run, log, work, recent = {}, firstAttempt = 1, now = new Date(), pollMs = 30000, maxWaitMs = 40 * 60 * 1000 }) {
   const day = actressDay(settings, date);
   if (!day.ok) return { ok: false, reason: day.reason };
   if (runwayGenerationPaused(d1('SELECT enabled,kill_switch FROM runway_budget_policy WHERE policy_id=1;'))) return { ok: false, reason: 'RUNWAY_PAUSED_KILL_SWITCH' };
@@ -253,7 +253,11 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
   const trialJobs = Number(d1("SELECT COUNT(*) AS n FROM runway_generation_jobs WHERE job_id LIKE 'runway-auto-product-reel-%'")[0]?.n || 0);
   const maxJobs = Number(settings?.ai_actress?.max_jobs || 0);
   const theme = actressTheme(pick, { date, recent });
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  // 作るのは 1 日 2 回まで（1 回目が検査に通れば 1 回だけ）。作り直し（--actress_from=3）は a3・a4
+  const first = Math.max(1, Math.trunc(Number(firstAttempt) || 1));
+  let created = 0;
+  for (let attempt = first; attempt <= first + 1; attempt += 1) {
+    const step = attempt - first + 1;
     const jobId = actressJobId(date, attempt);
     const existing = d1(`SELECT status,storage_key,user_concept FROM runway_generation_jobs WHERE job_id='${jobId}';`)[0];
     // 作ってある回を使い直す時は、その回が実際に話しているセリフで検査する（12/18: セリフの選び方を変えた後の作り直し）
@@ -263,10 +267,11 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
     if (existing && ['FAILED_FINAL', 'REJECTED', 'CANCELLED'].includes(existing.status)) continue;
     if (!existing) {
       if (used + credits > cap) return { ok: false, reason: `RUNWAY_MONTH_CAP_${used}/${cap}` };
-      if (trialJobs + attempt - 1 >= maxJobs) return { ok: false, reason: `AI_ACTRESS_TRIAL_CAP_${trialJobs}/${maxJobs}` };
+      if (trialJobs + created >= maxJobs) return { ok: false, reason: `AI_ACTRESS_TRIAL_CAP_${trialJobs}/${maxJobs}` };
       const publishAt = new Date(now.getTime() + 3 * 3600e3);
-      d1File(buildJobSql({ themes, theme, jobId, dateKey: date.replaceAll('-', ''), attempt, now, publishAt }), `actress-job-${attempt}.sql`);
-      log('actress job queued', { job_id: jobId, credits, spoken_line: theme.spoken_line, action: theme.actions[attempt - 1], outfit: theme.outfit });
+      d1File(buildJobSql({ themes, theme, jobId, dateKey: date.replaceAll('-', ''), attempt: step, now, publishAt }), `actress-job-${attempt}.sql`);
+      created += 1;
+      log('actress job queued', { job_id: jobId, credits, spoken_line: theme.spoken_line, action: theme.actions[step - 1], outfit: theme.outfit });
     }
     // Worker の cron が Runway に出して、R2 に置くまで待つ
     let row = existing;
@@ -277,7 +282,7 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
       if (['FAILED', 'FAILED_FINAL', 'REJECTED', 'BUDGET_BLOCKED', 'CANCELLED'].includes(row?.status)) break;
       await sleep(pollMs);
     }
-    if (!row?.storage_key) { log('actress job not ready', { job_id: jobId, status: row?.status, error: row?.last_error_code }); if (attempt === 1 && row?.status && !['APPROVED', 'BUDGET_RESERVED', 'SUBMITTING', 'PROCESSING'].includes(row.status)) continue; return { ok: false, reason: `ACTRESS_NOT_READY_${row?.status || 'NONE'}` }; }
+    if (!row?.storage_key) { log('actress job not ready', { job_id: jobId, status: row?.status, error: row?.last_error_code }); if (attempt === first && row?.status && !['APPROVED', 'BUDGET_RESERVED', 'SUBMITTING', 'PROCESSING'].includes(row.status)) continue; return { ok: false, reason: `ACTRESS_NOT_READY_${row?.status || 'NONE'}` }; }
     const raw = path.join(work, `actress-${attempt}.mp4`);
     run('npx', ['--yes', 'wrangler@4.121.0', 'r2', 'object', 'get', `hoshilu-social-media/${row.storage_key}`, '--file', raw, '--remote']);
     const check = await checkCut(raw, work, theme, themes, run);
@@ -290,7 +295,7 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
     d1(check.ok
       ? `UPDATE runway_generation_jobs SET status='APPROVED_FOR_POST',qa_status='PASSED',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`
       : `UPDATE runway_generation_jobs SET status='FAILED_FINAL',qa_status='FAILED',last_error_code='AUTO_QA_FAILED',last_error_stage='auto_qa',last_error_detail='product_reel: ${check.problems.join(',').replace(/'/gu, '')}',updated_at='${ts}' WHERE job_id='${jobId}' AND status='GENERATED_REVIEW_REQUIRED';`);
-    if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, speech_end: check.evidence.speech_end || 0, action: theme.actions[attempt - 1], outfit: theme.outfit, evidence: check.evidence };
+    if (check.ok) return { ok: true, file: raw, job_id: jobId, spoken_line: theme.spoken_line, speech_end: check.evidence.speech_end || 0, action: theme.actions[step - 1], outfit: theme.outfit, evidence: check.evidence };
   }
   return { ok: false, reason: 'ACTRESS_QA_FAILED_TWICE' };
 }
