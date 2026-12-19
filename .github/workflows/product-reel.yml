@@ -43,6 +43,19 @@ on:
         type: string
         required: false
         default: 'false'
+      # 2026-12-19: 公開したが消した日の作り直し（--remake）・女優の回の番号（a3…）・予約の post_id の日付
+      remake:
+        type: string
+        required: false
+        default: 'false'
+      actress_from:
+        type: string
+        required: false
+        default: ''
+      post_date:
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -87,6 +100,9 @@ jobs:
           extra=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then extra="--dry-run"; fi
           if [ "${{ inputs.rebuild }}" = "true" ]; then extra="$extra --rebuild=true"; fi
+          if [ "${{ inputs.remake }}" = "true" ]; then extra="$extra --remake=true"; fi
+          if [ -n "${{ inputs.actress_from }}" ]; then extra="$extra --actress_from=${{ inputs.actress_from }}"; fi
+          if [ -n "${{ inputs.post_date }}" ]; then extra="$extra --post_date=${{ inputs.post_date }}"; fi
           node scripts/product-reel.mjs ${{ inputs.date && format('--date={0}', inputs.date) || '' }} ${{ inputs.publish_at && format('--publish_at={0}', inputs.publish_at) || '' }} $extra | tee "$RUNNER_TEMP/product-reel.log"
           echo '### Product reel' >> "$GITHUB_STEP_SUMMARY"
           tail -n 1 "$RUNNER_TEMP/product-reel.log" >> "$GITHUB_STEP_SUMMARY"

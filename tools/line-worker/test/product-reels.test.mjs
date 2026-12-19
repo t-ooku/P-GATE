@@ -628,3 +628,19 @@ test('owner-requested retraction deletes only marked Threads/X posts and keeps t
   assert.deepEqual({ ...db.prepare("SELECT status,last_error,external_post_id FROM social_post_queue WHERE post_id='hoshilu-product-reel-threads-20261218-r2'").get() }, { status: 'CANCELLED', last_error: 'RETRACTED_BY_OWNER', external_post_id: 't1' });
   assert.equal(db.prepare("SELECT status FROM social_post_queue WHERE post_id='other-threads'").get().status, 'PUBLISHED');
 });
+
+// 12/19 大隆さん「削除したのは修正して作らないの？」: 消した日の作り直し（--remake）は、行が全部取り消しの時だけ・前の商品のまま・女優は a3 から
+test('remake after owner deletion: only when every row is cancelled, reuse the old pick, actress attempts a3/a4, post_id -r3', async () => {
+  const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(reelScript, /status IN \('APPROVED','PUBLISHING','PUBLISHED'\)`\);\n  if \(active\.length\) finish\(\{ ok: false, reason: 'REMAKE_REFUSED_ACTIVE_ROWS'/u);
+  assert.match(reelScript, /const \{ pick \} = remakePick \? \{ pick: remakePick \}/u);
+  assert.match(reelScript, /firstAttempt: Number\(args\.actress_from \|\| 1\)/u);
+  assert.match(reelScript, /const postDate = \/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/u\.test\(String\(meta\.post_date/u);
+  const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
+  assert.match(actress, /for \(let attempt = first; attempt <= first \+ 1; attempt \+= 1\)/u, '作るのは 2 回まで');
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const base = 'hoshilu-product-reel-instagram-20261218';
+  assert.deepEqual(lib.productReelSlotRevision([{ post_id: base, status: 'CANCELLED' }, { post_id: `${base}-r2`, status: 'CANCELLED' }], '2026-12-18'), { active: false, rev: 'r3' });
+  const workflow = readFileSync(new URL('../../../.github/workflows/product-reel.yml', import.meta.url), 'utf8');
+  for (const input of ['remake', 'actress_from', 'post_date']) assert.match(workflow, new RegExp(`\\n      ${input}:\\n        type: string`, 'u'), input);
+});
