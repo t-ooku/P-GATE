@@ -19,3 +19,16 @@
   .reel-shelf-badge{font-size:10px}
   .reel-shelf .top-drop-prices b{font-size:13px}
 }
+
+/* 2026-12-19 大隆さん「ここでもリール再生ボタン押したら再生できるようにして」: 画像の真ん中に再生の印、押すとその場で再生 */
+.reel-shelf-figure[data-video]{cursor:pointer}
+.reel-shelf-play{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;border-radius:50%;background:rgba(23,23,43,.55);color:#fff;font-size:18px;line-height:1;padding-left:3px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+.reel-player{padding:0;border:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%}
+.reel-player::backdrop{background:rgba(10,8,24,.82)}
+.reel-player[open]{display:grid;place-items:center}
+.reel-player-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(92vw,420px)}
+.reel-player-video{display:block;width:100%;max-height:78vh;aspect-ratio:9/16;border-radius:18px;background:#000;object-fit:contain}
+.reel-player-close{position:absolute;top:-6px;right:-6px;z-index:2;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#17172b;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.reel-player-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 14px;border-radius:14px;background:#fff}
+.reel-player-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#17172b;font-size:13px;font-weight:800}
+.reel-player-go{flex:none;padding:9px 14px;border-radius:999px;background:linear-gradient(110deg,#7357ff,#e5266f);color:#fff;font-size:13px;font-weight:900;text-decoration:none}

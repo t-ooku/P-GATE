@@ -4,7 +4,7 @@
 // 並べる物は、公開済み（PUBLISHED）の商品紹介リール（Instagram）の商品だけ。新しい順に最大 8 件。
 // 価格は D1 の最新の実測（price_observations）。無ければリールの時点の価格と確認日。
 import { readRankingCache } from './marketplace-ranking.mjs';
-import { PRODUCT_REEL, productReelCacheId } from './product-reels.mjs';
+import { PRODUCT_REEL, productReelCacheId, productReelLabel } from './product-reels.mjs';
 
 export const HOME_REEL_SHELF_PATH = '/api/media/reel-shelf';
 export const HOME_REEL_SHELF_LIMIT = 8;
@@ -52,7 +52,9 @@ async function latestObservation(env, recordKey) {
 export const reelCoverKey = (date) => `reels/product/${String(date).replaceAll('-', '')}-cover.jpg`;
 export const reelCoverUrl = (date) => `https://hoshilu.app/social/${reelCoverKey(date)}`;
 
-export function reelShelfItem({ pick, date, observation = null, hasCover = false }) {
+// 2026-12-19 大隆さん「ホシル内のここでもリール再生ボタン押したら再生できるようにして」: 棚でそのまま見られるよう、公開した動画の URL を渡す
+const REEL_VIDEO_URL = /^https:\/\/hoshilu\.app\/social\/reels\/product\/\d{8}\.mp4$/u;
+export function reelShelfItem({ pick, date, observation = null, hasCover = false, videoUrl = '' }) {
   const key = String(pick?.record_key || '');
   if (!pick || !KEY_PATTERN.test(key)) return null;
   const photo = httpsImage(pick.photo_url || pick.image_url);
@@ -66,20 +68,22 @@ export function reelShelfItem({ pick, date, observation = null, hasCover = false
   return {
     date,
     record_key: key,
-    name: String(pick.label || pick.product_name || '').slice(0, 40),
+    // 商品の種類は指名の検索語から（12/19: 前に置いた「セラミックヒーター人感センサ」のように途中で切れた名前を出さない）
+    name: String((pick.query ? productReelLabel(pick.query) : '') || pick.label || pick.product_name || '').slice(0, 40),
     genre: reelShelfGenre(`${pick.product_name || ''} ${pick.query || ''}`),
     price,
     mall: MALL_LABEL[marketplace] || String(pick.marketplace_label || ''),
     checked: `${md(observed ? observation.observed_date : (pick.checked_on || date))} 確認`,
     cover_url: hasCover ? reelCoverUrl(date) : '',
     photo_url: photo,
+    video_url: REEL_VIDEO_URL.test(String(videoUrl || '')) ? String(videoUrl) : '',
     href: `/product?${params}`
   };
 }
 
 export async function loadHomeReelShelf(env, { limit = HOME_REEL_SHELF_LIMIT } = {}) {
   if (!env?.PRODUCT_DB) return [];
-  const rows = await env.PRODUCT_DB.prepare(`SELECT post_id,creative_asset_id,published_at,ai_generated FROM social_post_queue
+  const rows = await env.PRODUCT_DB.prepare(`SELECT post_id,creative_asset_id,published_at,ai_generated,media_url FROM social_post_queue
     WHERE campaign_id=?1 AND platform='INSTAGRAM' AND content_format='REEL' AND status='PUBLISHED' AND external_post_id<>''
     ORDER BY published_at DESC LIMIT 20`).bind(PRODUCT_REEL.campaign).all().catch(() => ({ results: [] }));
   const items = [];
@@ -95,7 +99,7 @@ export async function loadHomeReelShelf(env, { limit = HOME_REEL_SHELF_LIMIT } =
       latestObservation(env, key),
       env.SOCIAL_MEDIA_BUCKET?.head(reelCoverKey(date)).catch(() => null) ?? null
     ]);
-    const item = reelShelfItem({ pick, date, observation, hasCover: Boolean(cover) });
+    const item = reelShelfItem({ pick, date, observation, hasCover: Boolean(cover), videoUrl: row.media_url });
     if (!item) continue;
     seen.add(key);
     items.push({ ...item, ai_generated: Number(row.ai_generated) === 1 });
