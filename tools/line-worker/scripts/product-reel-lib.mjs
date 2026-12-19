@@ -22,6 +22,8 @@ export function shortProductName(name, max = 32) {
     .replace(/【[^】]*】|\[[^\]]*\]|［[^］]*］|＜[^＞]*＞|<[^>]*>|★[^★]*★|☆[^☆]*☆|◆[^◆]*◆/gu, ' ')
     .replace(/最安値?(?:挑戦|保証)?|激安|送料無料|ポイント\d+倍|クーポン\S*|あす楽|楽天\d+位|楽天ランキング\S*|ランキング\d+位/gu, ' ')
     .replace(SELLER_CLAIM_WORDS, ' ')
+    // 中の言葉を外した後に残った空のかっこ（12/19:「楽天1位」を外した跡の「 」）
+    .replace(/「\s*」|『\s*』|（\s*）|\(\s*\)/gu, ' ')
     .replace(/\s+/gu, ' ').trim();
   if (text.length > max) text = `${text.slice(0, max).replace(/\s+\S*$/u, '').trim() || text.slice(0, max)}…`;
   return text;

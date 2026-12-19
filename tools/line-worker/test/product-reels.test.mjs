@@ -671,3 +671,23 @@ test('stale used pick is re-resolved, and --repick fetches a fresh pick', async 
   const workflow = readFileSync(new URL('../../../.github/workflows/product-reel.yml', import.meta.url), 'utf8');
   assert.match(workflow, /\n      repick:\n        type: string/u);
 });
+
+// 12/19 加湿器の回: 「楽天1位」を外した跡の「 」が残り、商品の種類の「5L」が「5l」になっていた
+test('product name leaves no empty brackets, and the label keeps the case of the query', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const { productReelLabel } = await import('../src/product-reels.mjs');
+  assert.equal(lib.shortProductName('【クーポンで最安5580円】「楽天1位」加湿器 ハイブリッド加湿器 大容量 5L', 40), '加湿器 ハイブリッド加湿器 大容量 5L');
+  assert.equal(productReelLabel('ハイブリッド加湿器 5L'), 'ハイブリッド加湿器5L');
+});
+
+// 12/19 大隆さん「次の女優ありのときも、まずは加湿器を出したら？」: again_on の日だけ、出した指名をもう一度選ぶ
+test('a pick with again_on is chosen again on that day only', () => {
+  const worker = readFileSync(new URL('../src/product-reels.mjs', import.meta.url), 'utf8');
+  assert.match(worker, /const again = \/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/u\.test\(String\(pick\.again_on \|\| ''\)\) && String\(pick\.again_on\) === date;/u);
+  assert.match(worker, /if \(!ref \|\| \(\(pick\.posted_at \|\| used\.refs\.has\(ref\)\) && !again\)\) continue;/u);
+  const picks = JSON.parse(readFileSync(new URL('../ops/social/product-picks.json', import.meta.url), 'utf8'));
+  const humidifier = picks.find((pick) => pick.query === 'ハイブリッド加湿器 5L');
+  assert.equal(humidifier.again_on, '2026-12-21', '12/21（月・AI 女優の日）');
+  const settings = JSON.parse(readFileSync(new URL('../ops/social/product-reel-settings.json', import.meta.url), 'utf8'));
+  assert.ok(settings.ai_actress.weekdays.includes('mon'));
+});
