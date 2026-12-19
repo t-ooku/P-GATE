@@ -599,3 +599,12 @@ Total output lines: 599
 - 04:39はhealth重要7 PASS、SNS SLA/将来在庫2/2 PASS、検索SLIは料金レビュー＋heartbeat stale。05:00 run50377189627はcheckoutのGitHub接続/TLS失敗で検査未実行なのに#691をexternal/SLI/SNS/KPI FAIL・source unknownへ上書きした。次の修正はcheckout失敗をMONITOR_UNAVAILABLEとして別記し、直前の実測結果を保持すること。05:00以後07:56までrunなし、手動再実行/重複取得なし。
 - inbox43=DONE28/DONE（実機待ち）1/IN_PROGRESS9/OPEN1/BLOCKED3/front matter欠落1。#930/07f15c9は新品・中古混在を投稿直前に止める修正を12/18 20:20配備・3430 tests PASS、予約行UPDATEなし。12/19 12:15停止確認は14:13巡回の未完了。商品リール3日、動画仕様、AI女優スケジュール、Search Console商品マークアップを既存ファイルで追跡し重複依頼なし。
 - 10/8停止の旧制作・教師データ、X停止、#616保留を維持。明示承認の商品紹介リールだけ例外。長期Issue64（+1 #855）。土曜SEO/月初Amazon対象外。Claude即時起動不可・巡回連携あり/将来保証なし。D1書込、SNS/営業送信、新記事、料金規約、課金権限契約、追加スケジュールなし。大隆さんがやること：ない。
+
+
+## 2026-12-20 Codex 点検→既存改善への観測引継ぎ
+
+- [12/20日報](2026-12-20-codex-selfcheck.md)保存。正本monitor50550573251/artifact17335131178、12/20 07:56 JST生成。12/19暦日はLP14回/10セッション、開始0、完了0、購入先クリック0、一般保存0、Seller LP/CTA/入力/送信0、外部問い合わせ0、有料新規は初回成立日時未接続で未取得。QA/INTERNAL除外、匿名を人数・注文としない。
+- 7日LP47/開始9/完了9/送客1、保持681回/285セッション。最大Bは47−9=38（Dは8）。#937でトップ棚のリール再生と`home_reel_shelf_play`は本番source94f6a4a/health PASSまで確認。次は同イベントをQA/INTERNAL除外artifactへ出して再生→検索/送客を測る。追加UIを重ねない。検索9/必要20のSAMPLE_GATHERINGは因果未判定で、再現不具合修正の全面HOLDにしない。
+- 固定QAは12/20 07:22:59〜07:24:39 JSTに25/25自動PASS、本命大分類25一致。冷凍対応・色・新品中古等の厳密属性は未確認。写真campaign、一般利用者24h watch reason、price_observations総数/前日差、モール別shown分母は未計測。比較auto0は候補なし/描画/記録を区別しない。
+- monitorはhealth/SNS/KPI PASS、SLIは料金レビュー安全停止だけ。前日のcheckout障害・heartbeat staleは実測上解消したが、未実行を全FAILへ置換しないコード修正の証拠はなく記録不具合は未修正。SNS将来在庫2/2、Threads FAILED32最終12/17で新規失敗なし、公開三要素未確認。Instagram12/19 22:17はID/時刻ありURLなし、`:c=`送客0。
+- inbox43=DONE28/DONE実機待ち1/IN_PROGRESS10/BLOCKED3/front matter欠落1/OPEN0。動画仕様がIN_PROGRESSへ進展。即時Claude起動不可、巡回連携は将来保証なし。長期Issue64不変。10/8停止、X停止、#616保留を維持。日曜SEO/月初Amazon対象外。D1書込/履歴変更削除・SNS営業送信/新記事/料金規約・新課金権限契約・追加スケジュールなし。大隆さんがやること：ない。
