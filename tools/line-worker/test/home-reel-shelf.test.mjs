@@ -19,10 +19,10 @@ const pick = {
 function d1() {
   const db = new DatabaseSync(':memory:');
   db.exec(`CREATE TABLE social_post_queue(post_id TEXT PRIMARY KEY,platform TEXT,campaign_id TEXT,content_format TEXT,status TEXT,
-    external_post_id TEXT,creative_asset_id TEXT,published_at TEXT,ai_generated INTEGER);
+    external_post_id TEXT,creative_asset_id TEXT,published_at TEXT,ai_generated INTEGER,media_url TEXT DEFAULT '');
     CREATE TABLE marketplace_ranking_cache(marketplace_id TEXT,category_id TEXT,ranking_type TEXT,payload_json TEXT,expires_at TEXT,updated_at TEXT);
     CREATE TABLE price_observations(record_key TEXT,marketplace TEXT,price INTEGER,observed_date TEXT,observed_at TEXT);`);
-  const row = (id, platform, format, status, date, published, ai = 1) => db.prepare(`INSERT INTO social_post_queue VALUES (?,?,?,?,?,?,?,?,?)`)
+  const row = (id, platform, format, status, date, published, ai = 1) => db.prepare(`INSERT INTO social_post_queue (post_id,platform,campaign_id,content_format,status,external_post_id,creative_asset_id,published_at,ai_generated) VALUES (?,?,?,?,?,?,?,?,?)`)
     .run(id, platform, 'hoshilu-product-reel', format, status, status === 'PUBLISHED' ? 'ig1' : '', `product-reel-pick:${date}`, published, ai);
   row('hoshilu-product-reel-instagram-20261217', 'INSTAGRAM', 'REEL', 'PUBLISHED', '2026-12-17', '2026-12-17T13:52:55Z');
   row('hoshilu-product-reel-threads-20261217', 'THREADS', 'REEL', 'PUBLISHED', '2026-12-17', '2026-12-17T14:02:55Z');
@@ -131,4 +131,25 @@ test('product page events carry the visit source so shelf visits can be followed
   assert.match(client, /const attribution = window\.HoshiluGrowthAttribution \|\| \{\};/u);
   assert.match(client, /\.\.\.origin, \.\.\.extra/u, '置き場所（content）は今までどおり');
   assert.match(read('src/product-detail.mjs'), /growth-analytics\.mjs\?v=\d+"><\/script><script type="module" src="\/product-detail\.mjs\?v=9"/u, 'growth-analytics が先に読まれて流入元が決まる');
+});
+
+// 2026-12-19 大隆さん「ホシル内のここでもリール再生ボタン押したら再生できるようにして」
+test('reel shelf: the reel video plays in place when the image is tapped; the text still goes to the product page', async () => {
+  const { reelShelfItem } = await import('../src/home-reel-shelf.mjs');
+  const pick = { date: '2026-12-18', record_key: 'RAKUTEN:mypita:10009327', query: 'セラミックヒーター 人感センサー', label: 'セラミックヒーター人感センサ', price: 7980, marketplace: 'RAKUTEN_JP',
+    photo_url: 'https://thumbnail.image.rakuten.co.jp/@0_mall/mypita/cabinet/x.jpg?_ex=600x600', checked_on: '2026-12-18' };
+  const item = reelShelfItem({ pick, date: '2026-12-18', hasCover: true, videoUrl: 'https://hoshilu.app/social/reels/product/20261218.mp4' });
+  assert.equal(item.video_url, 'https://hoshilu.app/social/reels/product/20261218.mp4');
+  assert.equal(item.name, 'セラミックヒーター', '途中で切れた名前を出さない');
+  assert.equal(reelShelfItem({ pick, date: '2026-12-18', hasCover: true, videoUrl: 'https://evil.example/x.mp4' }).video_url, '');
+  const client = read('public/reel-shelf.mjs');
+  assert.match(client, /figure\.dataset\.video = video;/u);
+  assert.match(client, /export function openReelPlayer\(/u);
+  assert.match(client, /media\.playsInline = true;/u);
+  assert.match(client, /announce\('hoshilu:reel-shelf-play'/u);
+  const analytics = read('public/growth-analytics.mjs');
+  assert.match(analytics, /send\('home_reel_shelf_play'/u);
+  assert.match(analytics, /!event\.target\?\.closest\?\.\('\.reel-shelf-figure\[data-video\]'\)/u, '画像を押した時は click に数えない');
+  const { normalizeGrowthEvent } = await import('../src/growth-events.mjs');
+  assert.equal(normalizeGrowthEvent({ event_type: 'home_reel_shelf_play' }).event_type, 'home_reel_shelf_play');
 });

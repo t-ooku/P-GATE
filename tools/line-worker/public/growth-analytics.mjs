@@ -375,8 +375,9 @@ document.addEventListener('click', event => {
   else if (event.target?.closest?.('#topDrops a.top-drop-card')) send('top_drop_clicked');
   else {
     // 2026-12-18 「Instagramで紹介中」の棚: どのリールの商品を押したか（日付と商品キーだけ。検索文は送らない）
-    const card = event.target?.closest?.('#reelShelf a.reel-shelf-card');
-    if (card) send('home_reel_shelf_click', { content: reelShelfContent(card.dataset.reelDate, card.dataset.reelKey) });
+    // 画像を押した時はその場で再生（home_reel_shelf_play、reel-shelf.mjs が知らせる）。商品ページへ進んだ時だけ click
+    const card = event.target?.closest?.('#reelShelf a.reel-shelf-card, .reel-player a.reel-player-go');
+    if (card && !event.target?.closest?.('.reel-shelf-figure[data-video]')) send('home_reel_shelf_click', { content: reelShelfContent(card.dataset.reelDate, card.dataset.reelKey) });
   }
 }, true);
 function reelShelfContent(date, key) {
@@ -385,6 +386,7 @@ function reelShelfContent(date, key) {
 }
 // 棚が見えた（reel-shelf.mjs が 1 回だけ知らせる）。Instagram から来た人かどうかは source（instagram）で分かる
 window.addEventListener('hoshilu:reel-shelf-view', () => send('home_reel_shelf_view', { content: 'home_reel_shelf.view' }));
+window.addEventListener('hoshilu:reel-shelf-play', (event) => send('home_reel_shelf_play', { content: reelShelfContent(event.detail?.date, event.detail?.key) }));
 
 // search_started is emitted only after the browser accepts a submit. Keep a
 // separate attempt signal so malformed optional URL input and any future

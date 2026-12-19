@@ -19,7 +19,7 @@ const EXPECTED = Object.freeze({
   'tab-nav.css': '5',
   'tab-nav.mjs': '16',
   'site-i18n.js': '9',
-  'growth-analytics.mjs': '25',
+  'growth-analytics.mjs': '26',
   'ai-search-ui.mjs': '16',
   'search-suggest.mjs': '3',
   'buzz-home.mjs': '16',
@@ -37,8 +37,8 @@ const EXPECTED = Object.freeze({
   'instagram-look.css': '11',
   'top-drops.css': '5',
   'top-drops.mjs': '3',
-  'reel-shelf.css': '1',
-  'reel-shelf.mjs': '1'
+  'reel-shelf.css': '2',
+  'reel-shelf.mjs': '2'
 });
 
 test('index.html のアセット版番号は pin したとおり', () => {

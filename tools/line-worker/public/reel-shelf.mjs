@@ -49,6 +49,20 @@ export function reelShelfCard(item) {
   const photo = String(item.photo_url || '');
   figure.append(image(/^https:\/\//u.test(cover) ? cover : photo, /^https:\/\//u.test(cover) ? 'reel-shelf-cover' : '', 160));
   figure.append(el('span', 'top-drop-rate reel-shelf-badge', '▶ リール'));
+  // 2026-12-19 大隆さん「ホシル内のここでもリール再生ボタン押したら再生できるようにして」:
+  // 画像（▶ リール）を押すと、その場で動画を再生する。下の文字の部分を押すと商品ページへ（今までどおり）
+  const video = String(item.video_url || '');
+  if (/^https:\/\/hoshilu\.app\/social\/reels\/product\/\d{8}\.mp4$/u.test(video)) {
+    figure.dataset.video = video;
+    figure.setAttribute('role', 'button');
+    figure.setAttribute('aria-label', `${item.name || '商品'}のリールを再生`);
+    figure.append(el('span', 'reel-shelf-play', '▶'));
+    figure.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      openReelPlayer({ video, name: String(item.name || ''), href: link.href, date: String(item.date || ''), key: String(item.record_key || '') });
+    });
+  }
   // 右下に商品の本物の写真を小さな丸角で（0 秒の画が無い時は写真が主役なので重ねない）
   if (/^https:\/\//u.test(cover) && /^https:\/\//u.test(photo)) figure.append(image(photo, 'reel-shelf-photo', 56));
   const body = el('span', 'top-drop-body');
@@ -62,6 +76,42 @@ export function reelShelfCard(item) {
   link.append(figure, body);
   li.append(link);
   return li;
+}
+
+// その場で再生する画面（縦長の動画・閉じる・商品を見る）。音は押した操作のあとなので出せる
+let player = null;
+export function openReelPlayer({ video, name, href, date = '', key = '' }) {
+  if (typeof document === 'undefined') return;
+  player?.close?.();
+  const dialog = el('dialog', 'reel-player');
+  dialog.setAttribute('aria-label', `${name}のリール`);
+  const box = el('div', 'reel-player-box');
+  const close = el('button', 'reel-player-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', '閉じる');
+  const media = el('video', 'reel-player-video');
+  media.src = video;
+  media.controls = true;
+  media.playsInline = true;
+  media.setAttribute('playsinline', '');
+  media.preload = 'auto';
+  const actions = el('div', 'reel-player-actions');
+  const go = el('a', 'reel-player-go', '商品を見る →');
+  go.href = href;
+  go.dataset.reelDate = date;
+  go.dataset.reelKey = key;
+  actions.append(el('span', 'reel-player-name', name), go);
+  box.append(close, media, actions);
+  dialog.append(box);
+  const shut = () => { try { media.pause(); } catch {} dialog.remove(); if (player === dialog) player = null; };
+  close.addEventListener('click', shut);
+  dialog.addEventListener('close', shut);
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+  document.body.append(dialog);
+  player = dialog;
+  if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+  media.play?.()?.catch?.(() => {});
+  announce('hoshilu:reel-shelf-play', { date, key });
 }
 
 function announce(name, detail = {}) {

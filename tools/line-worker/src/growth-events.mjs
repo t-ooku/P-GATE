@@ -49,6 +49,8 @@ const EVENTS = new Set([
   // 2026-12-18 トップの「Instagramで紹介中」の棚: 見えた・押した（content=home_reel_shelf.<日付>.<商品キー>）
   'home_reel_shelf_view',
   'home_reel_shelf_click',
+  // 2026-12-19 棚の画像を押して、その場でリールを再生した
+  'home_reel_shelf_play',
   'search_attempted',
   'search_blocked',
   'search_started',
