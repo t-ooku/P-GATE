@@ -56,6 +56,10 @@ on:
         type: string
         required: false
         default: ''
+      repick:
+        type: string
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -103,6 +107,7 @@ jobs:
           if [ "${{ inputs.remake }}" = "true" ]; then extra="$extra --remake=true"; fi
           if [ -n "${{ inputs.actress_from }}" ]; then extra="$extra --actress_from=${{ inputs.actress_from }}"; fi
           if [ -n "${{ inputs.post_date }}" ]; then extra="$extra --post_date=${{ inputs.post_date }}"; fi
+          if [ "${{ inputs.repick }}" = "true" ]; then extra="$extra --repick=true"; fi
           node scripts/product-reel.mjs ${{ inputs.date && format('--date={0}', inputs.date) || '' }} ${{ inputs.publish_at && format('--publish_at={0}', inputs.publish_at) || '' }} $extra | tee "$RUNNER_TEMP/product-reel.log"
           echo '### Product reel' >> "$GITHUB_STEP_SUMMARY"
           tail -n 1 "$RUNNER_TEMP/product-reel.log" >> "$GITHUB_STEP_SUMMARY"
