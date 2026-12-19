@@ -1084,6 +1084,40 @@ export async function retractOldPricingPosts(env, now = new Date(), fetchImpl = 
   return result;
 }
 
+// 2026-12-19 大隆さん「全部消す」（12/18 の商品紹介リール。声が崩れていた）: 大隆さんが消すと決めた公開済みの投稿を
+// プラットフォームから消す。対象は last_error='RETRACT_REQUESTED_BY_OWNER' の印を付けた行だけ（印は人が付ける）。
+// 消せたら CANCELLED + RETRACTED_BY_OWNER（external_post_id は記録のため残す）。失敗したら理由を残し、自動では繰り返さない。
+// Instagram はこの接続（Instagram ログイン）では API で消せないため対象外（アプリで消す）。
+export const RETRACT_REQUESTED_BY_OWNER = 'RETRACT_REQUESTED_BY_OWNER';
+export async function retractRequestedPosts(env, now = new Date(), fetchImpl = fetch, { limit = 5 } = {}) {
+  const result = { checked: 0, retracted: 0, failed: 0, post_ids: [] };
+  if (!env.PRODUCT_DB) return result;
+  let rows;
+  try {
+    rows = await env.PRODUCT_DB.prepare(`SELECT post_id,platform,external_post_id FROM social_post_queue
+      WHERE status='PUBLISHED' AND last_error=?1 AND external_post_id<>'' AND platform IN ('THREADS','X')
+      ORDER BY scheduled_at DESC LIMIT ?2`).bind(RETRACT_REQUESTED_BY_OWNER, limit).all();
+  } catch { return result; }
+  if (!(rows.results || []).length) return result;
+  env = await withThreadsToken(env, { fetchImpl, now });
+  for (const row of rows.results || []) {
+    result.checked += 1;
+    const stamp = now.toISOString();
+    try {
+      await deletePlatformPost(row.platform, String(row.external_post_id), env, fetchImpl);
+      await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET status='CANCELLED',last_error='RETRACTED_BY_OWNER',updated_at=?2
+        WHERE post_id=?1 AND status='PUBLISHED'`).bind(row.post_id, stamp).run();
+      result.retracted += 1;
+      result.post_ids.push(row.post_id);
+    } catch (error) {
+      result.failed += 1;
+      await env.PRODUCT_DB.prepare(`UPDATE social_post_queue SET last_error=?2,updated_at=?3 WHERE post_id=?1 AND status='PUBLISHED'`)
+        .bind(row.post_id, `RETRACT_FAILED_BY_OWNER:${clean(error?.message || error, 200)}`, stamp).run();
+    }
+  }
+  return result;
+}
+
 export async function runDueSocialPosts(env, now = new Date(), fetchImpl = fetch) {
   // 2026-10-17: Threads は延長済みのトークン（threads-token.mjs）を使う
   env = await withThreadsToken(env, { fetchImpl, now });
