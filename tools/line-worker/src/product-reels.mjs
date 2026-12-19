@@ -193,7 +193,8 @@ export function productReelDate(now = new Date(), forDate = '') {
 // 動画に出す商品の種類（指名の検索語）。途中で切らない（12/18 統括:「人感センサ」で切れていた）。
 // つなげて 12 字以内ならそのまま、長ければ最初の言葉（「セラミックヒーター」）
 export function productReelLabel(query = '') {
-  const tokens = tokensOf(query);
+  // 大文字・小文字はそのまま（12/19:「5L」が「5l」になっていた）
+  const tokens = String(query || '').normalize('NFKC').split(/[\s　]+/u).filter(Boolean);
   const joined = tokens.join('');
   return joined.length <= 12 ? joined : String(tokens[0] || joined).slice(0, 12);
 }
@@ -218,8 +219,12 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   const tried = [];
   for (const pick of Array.isArray(picks) ? picks : []) {
     const ref = pickRef(pick);
-    if (!ref || pick.posted_at || used.refs.has(ref)) continue;
-    const found = await resolveOwnerPick(env, pick, used, fetcher);
+    // 2026-12-19 大隆さん「今回女優なしなら、次の女優ありのときも、まずは加湿器を出したら？」:
+    // 指名の again_on の日だけは、出した後・2 週間以内でも同じ指名をもう一度選ぶ（0 円版で出した商品を AI 女優版で出し直す）
+    const again = /^\d{4}-\d{2}-\d{2}$/u.test(String(pick.again_on || '')) && String(pick.again_on) === date;
+    if (!ref || ((pick.posted_at || used.refs.has(ref)) && !again)) continue;
+    const usedFor = again ? { ...used, keys: new Set([...used.keys].filter((key) => key !== String(pick.record_key || ''))) } : used;
+    const found = await resolveOwnerPick(env, pick, usedFor, fetcher);
     if (!found) { tried.push(ref); continue; }
     const chosen = found.rakuten;
     const offer = chosen.offers[0];
