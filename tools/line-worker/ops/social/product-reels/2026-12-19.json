@@ -2,51 +2,47 @@
   "pick": {
     "date": "2026-12-19",
     "source": "owner_pick",
-    "type": "price_gap",
-    "pick_ref": "リファ ストレートアイロン プロ",
-    "query": "リファ ストレートアイロン プロ",
-    "record_key": "RAKUTEN:l-renew:10009656",
-    "yahoo_record_key": "JAN:4974011801917",
-    "product_name": "【中古】 CWD2 D ReFa リファストレートアイロン プロ リファ 海外対応 STRAIGHT IRON PRO R119 RHC アイロン",
-    "price": 19200,
+    "type": "where_to_buy",
+    "pick_ref": "ハイブリッド加湿器 5L",
+    "query": "ハイブリッド加湿器 5L",
+    "record_key": "RAKUTEN:liberesta:10000108",
+    "yahoo_record_key": "",
+    "product_name": "【クーポンで最安5580円】「楽天1位」加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式 加湿器 おしゃれ 4重除菌 6段階調節 卓上加湿器 上部給水 湿度設定 自動湿度調節 空焚き防止 UVライト付き タイマー アロマ対応 静音",
+    "price": 6780,
     "marketplace": "RAKUTEN_JP",
-    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/l-renew/cabinet/14297128/imgrc0135053597.jpg?_ex=128x128",
-    "product_path": "/product?key=RAKUTEN%3Al-renew%3A10009656",
-    "label": "リファ",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/12178158/12277475/m1--5580.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Aliberesta%3A10000108",
+    "label": "ハイブリッド加湿器5l",
     "features": [
-      "男女兼用"
+      "大容量",
+      "5L"
     ],
     "offers": [
       {
         "marketplace": "RAKUTEN_JP",
         "label": "楽天市場",
-        "price": 19200
-      },
-      {
-        "marketplace": "YAHOO_JP",
-        "label": "Yahoo!ショッピング",
-        "price": 23000
+        "price": 6780
       }
     ],
-    "gap": 3800,
+    "gap": 0,
     "seen_on": "",
-    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/l-renew/cabinet/14297128/imgrc0135053597.jpg?_ex=600x600",
-    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00ui1ln.wlsl5822.g00ui1ln.wlsl6007/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fl-renew%2Frc_it4lkh6ld79e_c3cl%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fl-renew%2Fi%2F10009656%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
-    "yahoo_url": "https://store.shopping.yahoo.co.jp/mtgec/3891620108.html",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/12178158/12277475/m1--5580.jpg?_ex=600x600",
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00u2jdn.wlsl517a.g00u2jdn.wlsl6e09/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fliberesta%2Faqua-m1%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fliberesta%2Fi%2F10000108%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "",
     "marketplace_label": "楽天市場",
     "v": 2,
-    "checked_on": "2026-12-18",
+    "checked_on": "2026-12-19",
     "tried": [],
-    "resolved_at": "2026-12-18T09:26:23.094Z"
+    "resolved_at": "2026-12-19T07:56:01.977Z"
   },
-  "caption": "PR｜楽天とYahoo!で3,800円の差｜リファ\nあなたは楽天派？Yahoo!派？\nCWD2 D ReFa リファストレートアイロン プロ リファ 海外対応…\n楽天市場：19,200円\nYahoo!ショッピング：23,000円\n（12/18 確認・送料別）\n今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。\n保存して、あとで値段を比べてね。\n\n#リファ #ストレートアイロン #プロ #価格比較 #楽天市場 #Yahooショッピング",
+  "caption": "PR｜ハイブリッド加湿器5l、楽天市場で6,780円\nこれ、おうちにあったら使う？\n「 」加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式 加湿器…\n楽天市場：6,780円\n（12/19 確認・送料別）\n今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。\n保存して、あとで値段を比べてね。\n\n#ハイブリッド加湿器 #5L #価格比較 #楽天市場 #HOSHILU",
   "media_url": "https://hoshilu.app/social/reels/product/20261219.mp4",
   "stills": [
     "2026-12-19-product-reel-00s.jpg",
     "2026-12-19-product-reel-07s.jpg",
     "2026-12-19-product-reel-11s.jpg"
   ],
-  "built_at": "2026-12-18T09:27:13.462Z",
+  "built_at": "2026-12-19T07:58:27.825Z",
   "checks": {
     "size_1080x1920": true,
     "duration_12_to_16": true,
@@ -71,9 +67,6 @@
     "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
   },
   "actress": null,
-  "publish_at": "",
-  "queued_at": "2026-12-18T09:27:23.093Z",
-  "slot_date": "2026-12-19",
-  "scheduled_at": "2026-12-19T03:15:00.000Z",
-  "post_id": "hoshilu-product-reel-instagram-20261219"
+  "publish_at": "2026-12-19T12:45:00Z",
+  "post_date": "2026-12-19"
 }
