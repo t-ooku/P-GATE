@@ -207,7 +207,8 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   // 指名が優先。値下がり・選べなかった結果を置いた後に指名が足された（まだ試していない指名がある）時だけ選び直す。
   const openRefs = (Array.isArray(picks) ? picks : []).filter((pick) => !pick?.posted_at).map(pickRef).filter(Boolean);
   // 選び方の決まりを変えた時（PICK_VERSION）は、置いた結果を使わずに選び直す（12/17 統括レビュー: 商品名に検索語の言葉が両方入る物だけ）
-  const kept = cached?.[0] && Number(cached[0].v) === PICK_VERSION ? cached[0] : null;
+  // 2026-12-19: 中古・訳あり などの決まり（#930）より前に置いた商品（12/19 のリファ【中古】）は使わずに選び直す
+  const kept = cached?.[0] && Number(cached[0].v) === PICK_VERSION && !productReelConditionOf(cached[0].product_name) ? cached[0] : null;
   if (kept && (kept.source === 'owner_pick' || !openRefs.some((ref) => !(kept.tried || []).includes(ref)))) return kept;
   const used = await recentlyUsed(env, now);
   // 選び直す時は、この日の分として置いた商品・指名を「使った」に数えない

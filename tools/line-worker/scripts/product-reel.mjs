@@ -83,14 +83,15 @@ if (args.remake === 'true' && existsSync(path.join(BUILT_DIR, `${date}.json`))) 
   if (active.length) finish({ ok: false, reason: 'REMAKE_REFUSED_ACTIVE_ROWS', rows: active }, 1);
   const old = readJson(path.join(BUILT_DIR, `${date}.json`), {});
   // Worker は今日・明日の商品しか返さないので、作り直しは前の記録の商品をそのまま使う（値段は公開の直前に取り直す）
-  remakePick = old.pick?.date === date && Number(old.pick?.price) > 0 ? old.pick : null;
+  // --repick=true: 前の商品は使わず、Worker で選び直す（12/19 リファ【中古】→ 加湿器）
+  remakePick = args.repick !== 'true' && old.pick?.date === date && Number(old.pick?.price) > 0 ? old.pick : null;
   // 商品の種類は途中で切らない（#928 と同じ決まり: つなげて 12 字以内ならそのまま、長ければ最初の言葉）
   if (remakePick) {
     const tokens = String(remakePick.query || '').normalize('NFKC').split(/[\s　]+/u).filter(Boolean);
     const joined = tokens.join('');
     remakePick = { ...remakePick, label: joined && joined.length <= 12 ? joined : (tokens[0] || remakePick.label).slice(0, 12) };
   }
-  if (!remakePick) finish({ ok: false, reason: 'REMAKE_PICK_MISSING', date }, 1);
+  if (!remakePick && args.repick !== 'true') finish({ ok: false, reason: 'REMAKE_PICK_MISSING', date }, 1);
   if (!dryRun) {
     writeJson(path.join(BUILT_DIR, `${date}.dropped-${Date.now()}.json`), { ...old, dropped_at: new Date().toISOString(), dropped_reason: 'remake_after_owner_deleted' });
     rmSync(path.join(BUILT_DIR, `${date}.json`));

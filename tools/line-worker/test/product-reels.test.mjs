@@ -658,3 +658,16 @@ test('商品紹介リール: 同じ検索結果に中古・再生品を出して
   assert.equal(usedShopsOf([candidate('x:1', 'リファ アウトレット')]).size, 0, 'アウトレット・訳ありだけの店は店ごとには外さない（出品ごとに外す）');
   assert.equal(pickMatchingCandidate([candidate('x:1', 'リファ ストレートアイロン アウトレット'), candidate('x:2', 'リファ ストレートアイロン 正規品')], 'リファ ストレートアイロン').record_key, 'RAKUTEN:x:2');
 });
+
+// 12/19: 中古の決まり（#930）より前に置いた 12/19 の商品（リファ【中古】）は使わずに選び直す。作り直しで商品を選び直す --repick
+test('stale used pick is re-resolved, and --repick fetches a fresh pick', async () => {
+  const { productReelConditionOf } = await import('../src/product-reels.mjs');
+  assert.ok(productReelConditionOf('【中古】 CWD2 D ReFa リファストレートアイロン プロ').includes('used'));
+  assert.equal(productReelConditionOf('ハイブリッド加湿器 5L 上部給水'), '');
+  const worker = readFileSync(new URL('../src/product-reels.mjs', import.meta.url), 'utf8');
+  assert.match(worker, /Number\(cached\[0\]\.v\) === PICK_VERSION && !productReelConditionOf\(cached\[0\]\.product_name\)/u);
+  const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(reelScript, /remakePick = args\.repick !== 'true' && old\.pick/u);
+  const workflow = readFileSync(new URL('../../../.github/workflows/product-reel.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /\n      repick:\n        type: string/u);
+});
