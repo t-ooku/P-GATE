@@ -71,7 +71,7 @@ test('/product は noindex の HTML、/api/product は不正キーを 400 にす
   assert.equal(page.headers.get('x-robots-tag'), 'noindex');
   const html = await page.text();
   assert.match(html, /data-key="RAKUTEN:shop-a:item-1"/u);
-  assert.match(html, /product-detail\.mjs\?v=8/u);
+  assert.match(html, /product-detail\.mjs\?v=9/u);
   const bad = await handleProductDetailRoutes(new Request('https://hoshilu.app/api/product?key=AMAZON:B000'), rakutenEnv, {}, {});
   assert.equal(bad.status, 400);
   assert.equal((await handleProductDetailRoutes(new Request('https://hoshilu.app/product'), rakutenEnv, {}, {})).status, 404);
@@ -158,7 +158,7 @@ test('記録 14 日以上の商品ページは index・本文つき（D1 だけ�
   assert.match(html, /<section class="product-head"><img src="https:\/\/thumbnail\.image\.rakuten\.co\.jp\/@0_mall\/shop-a\/cabinet\/1\.jpg\?_ex=600x600" alt=""/u, '画面にも同じ写真');
   assert.doesNotMatch(html, /今が底値|買い時|必ず/u);
   for (const marker of ['product-head', 'product-now', 'product-history', 'product-offers']) assert.ok(html.includes(`class="${marker}"`), marker);
-  assert.match(html, /product-detail\.mjs\?v=8/u, '開いたあとは最新の価格に差し替える');
+  assert.match(html, /product-detail\.mjs\?v=9/u, '開いたあとは最新の価格に差し替える');
   // 2026-11-22 大隆さん「ok」: 記録が直近にある商品は、グラフのすぐ下に LINE の値下がり見張り（入口 from=product）
   assert.match(html, /<svg class="product-chart"[\s\S]*?<\/svg><p class="product-line-watch-row"><a class="product-line-watch" href="\/line\/watch\?key=RAKUTEN%3Ashop-a%3Aitem-1&amp;from=product" rel="nofollow">この値段より下がったらLINEで知らせる<\/a><\/p><\/section>/u);
   // 記録が古い（最後の記録が 3 日より前）商品には出さない

@@ -287,7 +287,10 @@ async function main() {
   const from = new URLSearchParams(location.search).get('from');
   send('product_detail_view', { content: ['search', 'buzz'].includes(from) ? from : '' });
   try {
-    const res = await fetch(`/api/product?key=${encodeURIComponent(key)}&s=${encodeURIComponent(window.HoshiluGrowthIdentity?.sessionId?.() || '')}`, { cache: 'no-store' });
+    // 2026-12-19 統括メモ（計測の穴）: 購入先クリック（/go → outbound_commerce_events）に、着地の utm_content（例 20261219）を残す。
+    // 商品のキーは既に event_id に入っている（j = <seed>:<key>:<モール>）。検索文・個人情報は送らない。
+    const landing = String(window.HoshiluGrowthAttribution?.content || new URLSearchParams(location.search).get('utm_content') || '');
+    const res = await fetch(`/api/product?key=${encodeURIComponent(key)}&s=${encodeURIComponent(window.HoshiluGrowthIdentity?.sessionId?.() || '')}${landing ? `&c=${encodeURIComponent(landing)}` : ''}`, { cache: 'no-store' });
     const data = await res.json();
     if (!data?.ok) throw new Error(data?.error || 'PRODUCT_UNAVAILABLE');
     render(data);

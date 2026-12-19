@@ -48,11 +48,25 @@ export function productReelConditionOf(name = '') {
   return variantAttributes(String(name || '')).condition || '';
 }
 
+// 2026-12-19 統括メモ（12/19 分が CONDITION_USED で止まった）: 中古・再生品を出している店は、その店の他の出品も選ばない。
+// 店の判定は同じ検索結果の中だけで行う（商品名に中古・再生品などと書いた出品がある楽天の店）。店名からの推測はしない。
+export function usedShopsOf(candidates = []) {
+  const shops = new Set();
+  for (const candidate of Array.isArray(candidates) ? candidates : []) {
+    const match = /^RAKUTEN:([^:]+):/u.exec(String(candidate?.record_key || ''));
+    if (match && productReelConditionOf(nameOf(candidate)).split('+').includes('used')) shops.add(match[1]);
+  }
+  return shops;
+}
+const shopOf = (key) => /^RAKUTEN:([^:]+):/u.exec(String(key || ''))?.[1] || '';
+
 // 検索語の言葉が全部、商品名に入っている物（上から順。楽天の検索の並びのまま）。画像と価格の無い物は使わない。
 export function pickMatchingCandidate(candidates = [], query = '', exclude = new Set()) {
   const tokens = tokensOf(query);
+  const usedShops = usedShopsOf(candidates);
   return (Array.isArray(candidates) ? candidates : []).find((candidate) => {
     const key = String(candidate?.record_key || '');
+    if (usedShops.has(shopOf(key))) return false;
     const offer = Array.isArray(candidate?.offers) ? candidate.offers[0] : null;
     const name = nameOf(candidate).normalize('NFKC').toLowerCase();
     return /^RAKUTEN:/u.test(key) && !exclude.has(key) && Number(offer?.price) > 0 && !productReelConditionOf(nameOf(candidate))
@@ -103,8 +117,10 @@ async function pairByJan(env, query, used, fetcher) {
   for (const candidate of listed.slice(0, 3)) {
     const jan = String(candidate.record_key).slice(4);
     const rakuten = await searchRakutenMarketplace(env, jan, fetcher, '', { exactJan: jan }).catch(() => []);
+    const usedShops = usedShopsOf(rakuten);
     // 統括レビュー 12/17: 楽天側の商品名にも検索語の言葉が全部入っている物だけ（「生え際ペン」で白髪かくしのスティックを出さない）
     const match = (rakuten || []).find((item) => /^RAKUTEN:/u.test(String(item?.record_key || '')) && Number(item?.offers?.[0]?.price) > 0 && !used.keys.has(String(item.record_key))
+      && !usedShops.has(shopOf(item.record_key))
       && tokens.every((token) => nameOf(item).normalize('NFKC').toLowerCase().includes(token))
       && !productReelConditionOf(nameOf(item)) && compareVariants(nameOf(item), nameOf(candidate)) !== VARIANT_DIFFERENT);
     if (match) return { rakuten: match, yahoo: candidate };

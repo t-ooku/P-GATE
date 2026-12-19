@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pickMatchingCandidate, productReelDate, rakutenItemCodeFromUrl, resolveProductReelPick } from '../src/product-reels.mjs';
+import { pickMatchingCandidate, usedShopsOf, productReelDate, rakutenItemCodeFromUrl, resolveProductReelPick } from '../src/product-reels.mjs';
 import { markPickPosted, picksSyncSql, productReelCaption, productReelInsertSql, productReelOverlays, productReelSlot, shortProductName } from '../scripts/product-reel-lib.mjs';
 
 // 2026-12-17 受信箱 2026-12-17-cowork-auto-product-reels.md（大隆さん「まずは結果だして」「できるだけ自動で」）
@@ -643,4 +643,18 @@ test('remake after owner deletion: only when every row is cancelled, reuse the o
   assert.deepEqual(lib.productReelSlotRevision([{ post_id: base, status: 'CANCELLED' }, { post_id: `${base}-r2`, status: 'CANCELLED' }], '2026-12-18'), { active: false, rev: 'r3' });
   const workflow = readFileSync(new URL('../../../.github/workflows/product-reel.yml', import.meta.url), 'utf8');
   for (const input of ['remake', 'actress_from', 'post_date']) assert.match(workflow, new RegExp(`\\n      ${input}:\\n        type: string`, 'u'), input);
+});
+
+// 2026-12-19 統括メモ: 12/19 分が CONDITION_USED で止まった。中古・再生品を出している店は、その店の新品表記の出品も選ばない
+test('商品紹介リール: 同じ検索結果に中古・再生品を出している楽天の店は、その店の他の出品も選ばない', () => {
+  const list = [
+    candidate('l-renew:1', '【中古】 リファ ストレートアイロン プロ'),
+    candidate('l-renew:2', 'リファ ストレートアイロン プロ 美品'),
+    candidate('shop-b:3', 'リファ ストレートアイロン プロ 正規品')
+  ];
+  assert.deepEqual([...usedShopsOf(list)], ['l-renew']);
+  assert.equal(pickMatchingCandidate(list, 'リファ ストレートアイロン').record_key, 'RAKUTEN:shop-b:3');
+  assert.equal(pickMatchingCandidate(list.slice(0, 2), 'リファ ストレートアイロン'), null, '中古の店しか無ければ選ばない');
+  assert.equal(usedShopsOf([candidate('x:1', 'リファ アウトレット')]).size, 0, 'アウトレット・訳ありだけの店は店ごとには外さない（出品ごとに外す）');
+  assert.equal(pickMatchingCandidate([candidate('x:1', 'リファ ストレートアイロン アウトレット'), candidate('x:2', 'リファ ストレートアイロン 正規品')], 'リファ ストレートアイロン').record_key, 'RAKUTEN:x:2');
 });

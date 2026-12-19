@@ -254,6 +254,27 @@ export async function verifyLineSignature(rawBody, signature, secret) {
   }
 }
 
+// 商品詳細の購入先リンク（/go の署名トークン）。so=PRODUCT_DETAIL で「商品詳細→購入先クリック」を分けて数える。
+export function productDetailSigner(url, env) {
+  return async ({ d, m, j }) => {
+    const sessionHash = await hashUser(url.searchParams.get('s') || '');
+    const seed = crypto.randomUUID();
+    // 2026-12-19 統括メモ（計測の穴）: 着地の utm_content（API は c=、商品ページの本文の SEO ボタンはページの utm_content）を
+    // event_id の末尾に「:c=<値>」で残す（英数字・_・.・- だけ、40 文字まで）。既存行は変えない。
+    const landing = productDetailLandingContent(url.searchParams.get('c') || url.searchParams.get('utm_content'));
+    const token = await createTrackToken({
+      u: sessionHash, r: seed, a: '', d, exp: Math.floor(Date.now() / 1000) + 86400 * 7,
+      j: `${seed}:${j}${landing ? `:c=${landing}` : ''}`, c: 'PWA', m, so: 'PRODUCT_DETAIL'
+    }, env.LINK_SIGNING_SECRET);
+    return `${url.origin}/go?token=${encodeURIComponent(token)}`;
+  };
+}
+
+// 2026-12-19: 商品ページの購入先クリックに残す着地の utm_content（例 20261219）。それ以外の文字は落とす。
+export function productDetailLandingContent(value) {
+  return String(value || '').trim().replace(/[^A-Za-z0-9_.-]/gu, '').slice(0, 40);
+}
+
 export async function createTrackToken(payload, secret) {
   const body = toBase64Url(bytesToBase64(encoder.encode(JSON.stringify(payload))));
   const signature = toBase64Url(bytesToBase64(await hmac(body, secret)));
@@ -4141,17 +4162,7 @@ export default {
     if (sellerPilotResponse) return sellerPilotResponse;
     // 2026-10-02 指示書「今ほしい人が買うためのサービス」§9: 商品詳細（現在価格・過去価格・購入先）。
     // 購入先リンクは検索結果と同じ /go 署名トークン（so=PRODUCT_DETAIL で「商品詳細→購入先クリック」を分けて数える）。
-    const productDetailResponse = await handleProductDetailRoutes(request, env, ctx, {
-      sign: async ({ d, m, j }) => {
-        const sessionHash = await hashUser(url.searchParams.get('s') || '');
-        const seed = crypto.randomUUID();
-        const token = await createTrackToken({
-          u: sessionHash, r: seed, a: '', d, exp: Math.floor(Date.now() / 1000) + 86400 * 7,
-          j: `${seed}:${j}`, c: 'PWA', m, so: 'PRODUCT_DETAIL'
-        }, env.LINK_SIGNING_SECRET);
-        return `${url.origin}/go?token=${encodeURIComponent(token)}`;
-      }
-    });
+    const productDetailResponse = await handleProductDetailRoutes(request, env, ctx, { sign: productDetailSigner(url, env) });
     if (productDetailResponse) return productDetailResponse;
     // 2026-10-03 指示書 ai-promo-20261003-v2: HOSHILU Seller「AI販促担当」。契約者側は SELLER_PROMO_ENABLED=false の間 404。
     const sellerPromoResponse = await handleSellerPromoRoutes(request, env);
