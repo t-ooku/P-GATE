@@ -68,5 +68,9 @@
   },
   "actress": null,
   "publish_at": "2026-12-19T12:45:00Z",
-  "post_date": "2026-12-19"
+  "post_date": "2026-12-19",
+  "queued_at": "2026-12-19T10:22:33.109Z",
+  "slot_date": "2026-12-19",
+  "scheduled_at": "2026-12-19T12:45:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261219-r2"
 }
