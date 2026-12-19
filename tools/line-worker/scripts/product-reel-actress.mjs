@@ -17,6 +17,20 @@ import { buildJobSql, buildPostId, calculateProductUgcCredits, evaluateFaces, ev
 
 // 統括 12/18（…-product-reels-grow.md）: 女優が話すのは最初の 5.5 秒（12 秒の動画の 0–5.5 秒）。最後の 3 秒は同じ映像の終わりの部分（声なし）
 export const ACTRESS_SECONDS = 5.5;
+// 声がはっきり台本どおりか（商品紹介リール用。楽しいリールの検査より厳しい）
+//   一致度 0.7 以上／台本に無い言葉が多すぎない（聞き取った文字数が台本の 1.3 倍まで）／6.4 秒までに言い終わる（女優の部分は最大 6.5 秒）
+export const CLEAR_SPEECH = Object.freeze({ minSimilarity: 0.7, maxLengthRatio: 1.3, maxEnd: 6.4 });
+const kanaLength = (text) => String(text || '').normalize('NFKC').replace(/[\s、。！？!?,.・「」…ー〜]/gu, '').length;
+export function clearSpeech(transcript = {}, line = '', score = 0) {
+  const problems = [];
+  if (!(Number(score) >= CLEAR_SPEECH.minSimilarity)) problems.push('speech_unclear');
+  const ratio = kanaLength(line) ? kanaLength(transcript.text) / kanaLength(line) : 0;
+  if (ratio > CLEAR_SPEECH.maxLengthRatio) problems.push('speech_extra_words');
+  const end = Number(transcript.end) || 0;
+  if (!(end > 0) || end > CLEAR_SPEECH.maxEnd) problems.push('speech_too_long');
+  return { ok: problems.length === 0, problems, score: Number(score) || 0, length_ratio: Number(ratio.toFixed(2)), end };
+}
+
 // 女優の部分の長さ: 話し終わり＋0.3 秒（4.5〜6.5 秒の間）。聞き取れなかった時は 5.5 秒
 export function actressHookSeconds(speechEnd = 0) {
   const end = Number(speechEnd) || 0;
@@ -129,7 +143,7 @@ export function actressTheme(pick = {}, { date = pick.date || '', recent = {} } 
     actions,
     outfit,
     // 統括 12/18: 最初の 1 秒は驚いた顔のアップ。セリフは最初の 5 秒で言い終え、最後は口を閉じて笑顔（この部分を動画の最後の CTA に使う）
-    scenes: actions.map((action) => `最初の1秒は驚いた顔のアップ（顔が大きく映る）。許諾済みの女性（参照画像と同じ人物）が${outfit}を着て、両手に何も持たず、${action}セリフは最初の5秒で言い終え、そのあとは口を閉じて笑顔でうなずき、小さく手を振る。`),
+    scenes: actions.map((action) => `最初の1秒は驚いた顔のアップ（顔が大きく映る）。許諾済みの女性（参照画像と同じ人物）が${outfit}を着て、両手に何も持たず、${action}セリフは最初の5秒で言い終え、そのあとは口を閉じて笑顔でうなずき、小さく手を振る。セリフの前後に、ほかの言葉・あいさつ・独り言・声を出さない。`),
     caption: 'PR｜商品紹介リールの冒頭カット（この動画はAI生成・AI加工映像です）※AI生成',
     utm_content: 'product_reel_actress',
     link_path: '/'
@@ -217,6 +231,12 @@ async function checkCut(raw, dir, theme, themes, run) {
     evidence.speech = verdict;
     evidence.speech_end = Number(transcript.end) || 0;
     if (!verdict.ok) problems.push('speech_mismatch');
+    // 12/19 大隆さん「声が途切れたり、何言ってるかわからない」: 12/18 の回は、セリフの前に台本に無い崩れた声（「あら、2月で…」）が
+    // 2 秒入り、本来のセリフが 3 秒から始まって 5.5 秒で切れていた。それでも一致度 0.533 で通っていた（下限 0.45）。
+    // 商品紹介リールでは、はっきり台本どおりで、切れ目（最大 6.5 秒）までに言い終わる回だけを使う
+    const clear = clearSpeech(transcript, theme.spoken_line, verdict.score);
+    evidence.speech_clear = clear;
+    if (!clear.ok) problems.push(...clear.problems);
   }
   return { ok: problems.length === 0, problems, evidence };
 }
