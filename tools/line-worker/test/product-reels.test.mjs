@@ -607,3 +607,24 @@ test('AI 女優: 声がはっきり台本どおりで、切れ目までに言い
   assert.match(actress, /セリフの前後に、ほかの言葉・あいさつ・独り言・声を出さない。/u);
   assert.match(actress, /if \(!clear\.ok\) problems\.push\(\.\.\.clear\.problems\);/u);
 });
+
+// 12/19 大隆さん「全部消す」: 印を付けた公開済みの Threads 投稿だけを消す（Instagram はこの接続では消せない）
+test('owner-requested retraction deletes only marked Threads/X posts and keeps the record', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { retractRequestedPosts, RETRACT_REQUESTED_BY_OWNER } = await import('../src/social-publisher.mjs');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE social_post_queue(post_id TEXT PRIMARY KEY,platform TEXT,status TEXT,external_post_id TEXT,last_error TEXT,scheduled_at TEXT,updated_at TEXT)`);
+  const add = db.prepare('INSERT INTO social_post_queue VALUES (?,?,?,?,?,?,?)');
+  add.run('hoshilu-product-reel-threads-20261218-r2', 'THREADS', 'PUBLISHED', 't1', RETRACT_REQUESTED_BY_OWNER, '2026-12-18T13:00:00Z', '');
+  add.run('hoshilu-product-reel-instagram-20261218-r2', 'INSTAGRAM', 'PUBLISHED', 'i1', RETRACT_REQUESTED_BY_OWNER, '2026-12-18T12:45:00Z', '');
+  add.run('other-threads', 'THREADS', 'PUBLISHED', 't2', '', '2026-12-18T11:00:00Z', '');
+  const wrap = (sql) => { const st = db.prepare(sql); let args = []; const api = { bind: (...v) => { args = v; return api; }, first: async () => st.get(...args) || null, all: async () => ({ results: st.all(...args) }), run: async () => st.run(...args) }; return api; };
+  const calls = [];
+  const fetchImpl = async (url, init) => { calls.push([String(url).split('?')[0], init?.method]); return new Response('{"success":true}', { status: 200 }); };
+  const result = await retractRequestedPosts({ PRODUCT_DB: { prepare: wrap }, THREADS_ACCESS_TOKEN: 'x' }, new Date('2026-12-19T03:00:00Z'), fetchImpl);
+  assert.deepEqual(result.post_ids, ['hoshilu-product-reel-threads-20261218-r2']);
+  assert.ok(calls.some(([url, method]) => url === 'https://graph.threads.net/v1.0/t1' && method === 'DELETE'));
+  assert.ok(!calls.some(([url]) => /t2|i1/u.test(url)), '印の無い投稿・Instagram は触らない');
+  assert.deepEqual({ ...db.prepare("SELECT status,last_error,external_post_id FROM social_post_queue WHERE post_id='hoshilu-product-reel-threads-20261218-r2'").get() }, { status: 'CANCELLED', last_error: 'RETRACTED_BY_OWNER', external_post_id: 't1' });
+  assert.equal(db.prepare("SELECT status FROM social_post_queue WHERE post_id='other-threads'").get().status, 'PUBLISHED');
+});

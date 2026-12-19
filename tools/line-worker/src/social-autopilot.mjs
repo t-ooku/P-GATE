@@ -3,6 +3,7 @@ import {
   normalizeSocialPost,
   runDueSocialPosts,
   retractOldPricingPosts,
+  retractRequestedPosts,
   socialPublisherReadinessWithStoredCredentials,
   syncInstagramPublishedPermalinks,
   syncThreadsInsights,
@@ -1315,5 +1316,7 @@ export async function runSocialAutopilotCycle(env, now = new Date(), fetchImpl =
   const instagramInsights = await syncInstagramInsights(env, now, fetchImpl);
   // 2026-09-19 大隆さん指示: 旧料金（9,800円・送客料のみ）の公開済み投稿を取り下げる（SOCIAL_RETRACT_OLD_PRICING=true の間）
   const retracted = await retractOldPricingPosts(env, now, fetchImpl);
-  return { seeded, carousels, reelFallback, media, realScreens, dropsDaily, amazonPicksInstagram, dailyStory, published, permalinks, threadsInsights, instagramInsights, retracted };
+  // 2026-12-19: 大隆さんが消すと決めた投稿（印 RETRACT_REQUESTED_BY_OWNER）を消す
+  const retractedByOwner = await retractRequestedPosts(env, now, fetchImpl);
+  return { seeded, carousels, reelFallback, media, realScreens, dropsDaily, amazonPicksInstagram, dailyStory, published, permalinks, threadsInsights, instagramInsights, retracted, retractedByOwner };
 }
