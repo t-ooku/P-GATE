@@ -167,3 +167,13 @@ test('仮想100人テストの直し: 棚の一言に「送料別」と書かな
   assert.equal(cameFromInstagram('?utm_source=instagram', '', '', ''), true);
   assert.match(source, /cameFromInstagram\(location\.search, document\.referrer, window\.HoshiluGrowthAttribution\?\.source, navigator\.userAgent\)/u);
 });
+
+test('12/20 再テストの直し: Instagram から来た人には棚を検索欄の上に出す', () => {
+  const source = readFileSync(new URL('../public/reel-shelf.mjs', import.meta.url), 'utf8');
+  assert.match(source, /if \(instagram\) \{[\s\S]*?root\.parentNode\.insertBefore\(root, form\);[\s\S]*?root\.classList\.add\('reel-shelf-first'\);/u);
+  assert.match(readFileSync(new URL('../public/reel-shelf.css', import.meta.url), 'utf8'), /\.top-drops\.reel-shelf\.reel-shelf-first\{margin:0 0 14px\}/u);
+  // 検索フォームと棚は同じ親（#hoshiluSearch）の中にある（移す先がある）
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const panel = html.slice(html.indexOf('<section id="hoshiluSearch"'), html.indexOf('<section id="resultsSection"'));
+  assert.ok(panel.includes('<form id="knowledgeForm">') && panel.includes('<section id="reelShelf"'));
+});

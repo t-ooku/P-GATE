@@ -39,7 +39,8 @@ export function shippingNote(pick = {}) {
 
 // 12/20 仮想100人テスト・大隆さん ok: 販売店の写真に入った値段の札（「半額 SALE 5,580円」など）が、
 // HOSHILU の値段と食い違って見える。写真の文字（OCR）にこれが入っていたら、次の写真を使う
-export const PHOTO_PRICE_NOTE = '写真内の価格はお店の表示（クーポン・期間限定など）です';
+// 12/20 再テスト「下の字が小さくて読めない」→ 大隆さん「注記を大きくして出す」: 短くして大きく（46px）・白地に濃い字
+export const PHOTO_PRICE_NOTE = '写真の値段はお店の表示（クーポン等）';
 export function photoPriceText(text = '') {
   const value = String(text || '').normalize('NFKC');
   const match = value.match(/SALE|OFF|半額|割引|クーポン|ポイント|セール|\d[,.]\d{3}|\d+\s*円|\d+\s*%/iu);
@@ -338,18 +339,18 @@ export function productReelHtml({ pick, photo, proof, actress = false, chart = t
 .pill{display:inline-block;margin-top:40px;font-size:84px;font-weight:900;background:#fff;color:#4a2fd0;border-radius:999px;padding:24px 60px}
 </style></head><body>
 <div class="pr" data-safe>PR</div>
-${photoNote ? `<div class="txt" id="pn" style="top:1618px;z-index:9" data-safe><span class="note" style="font-size:34px;color:#fff;background:rgba(0,0,0,.6);border-radius:10px;padding:4px 16px">${htmlEscape(PHOTO_PRICE_NOTE)}</span></div>` : ''}
+${photoNote ? `<div class="txt" id="pn" style="top:1588px;z-index:9" data-safe><span style="display:inline-block;font-size:46px;font-weight:900;line-height:1.3;color:#2a1a7a;background:#ffd84d;border-radius:16px;padding:4px 22px;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.35)">${htmlEscape(PHOTO_PRICE_NOTE)}</span></div>` : ''}
 ${actress ? `<section class="scene" id="sa" style="background:transparent">
  <div class="txt" style="top:300px" data-safe><div class="headline" style="font-size:100px;text-shadow:0 4px 16px rgba(0,0,0,.75)">${htmlEscape(s.hook.headline)}</div><div class="kicker" style="font-size:54px;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.8)">${htmlEscape(subline)}</div>${aiBand}</div>
- <div class="photo" id="pa" style="top:1110px;width:500px;height:500px;margin-left:-250px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>
+ <div class="photo" id="pa" style="top:${photoNote ? 1060 : 1110}px;width:500px;height:500px;margin-left:-250px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>
 <section class="scene" id="sc" style="background:transparent">
  <div class="txt" style="top:300px" data-safe><div class="kicker" style="font-size:64px;line-height:1.3;color:#fff;background:linear-gradient(110deg,#7357ff,#ff4f8b);border-radius:28px;padding:14px 34px;display:inline-block;text-shadow:none">${htmlEscape(s.save).replace('、', '、<br>')}</div><div>${aiBand}</div></div>
  <div style="position:absolute;left:70px;right:70px;top:1180px;height:400px;border-radius:40px;background:rgba(255,255,255,.95);box-shadow:0 20px 60px rgba(0,0,0,.4)"></div>
  <div class="photo" style="top:1210px;left:100px;margin-left:0;width:340px;height:340px;border-radius:28px;background-color:#fff;background-image:url('${photo}')"></div>
  <div class="txt" style="top:1250px;left:470px;right:90px;text-align:left;color:#2a1a7a;text-shadow:none" data-safe><div style="font-size:48px;color:#e5266f">${htmlEscape(s.ctaPrice)}</div><div style="font-size:50px;margin-top:14px">${s.cta.map(htmlEscape).join('<br>')}</div><div style="font-size:44px;margin-top:14px;color:#4a2fd0">hoshilu.app</div></div></section>` : ''}
-<section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:560px;width:900px;height:900px;margin-left:-450px;background-image:url('${photo}')"></div>
+<section class="scene" id="s1"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p1" style="top:560px;${photoNote ? 'width:820px;height:820px;margin-left:-410px;' : 'width:900px;height:900px;margin-left:-450px;'}background-image:url('${photo}')"></div>
  <div class="txt" style="top:318px" data-safe><div class="headline">${htmlEscape(s.hook.headline)}</div><span class="q" style="font-size:44px;padding:10px 28px;margin-top:8px">${s.hook.question.map(htmlEscape).join('')}</span></div>
- <div class="txt" style="top:1490px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:84px">${htmlEscape(s.hook.title)}</div></div></section>
+ <div class="txt" style="top:${photoNote ? (s.hook.kicker ? 1412 : 1460) : 1490}px" data-safe>${s.hook.kicker ? `<div class="kicker" style="font-size:40px">${htmlEscape(s.hook.kicker)}</div>` : ''}<div class="title" style="font-size:84px">${htmlEscape(s.hook.title)}</div></div></section>
 <section class="scene" id="s2"><div class="bg" style="background-image:url('${photo}')"></div><div class="photo" id="p2" style="top:290px;width:640px;height:640px;margin-left:-320px;background-image:url('${photo}')"></div>
  <div class="txt" style="top:960px" data-safe>${s.features.map((feature, index) => `<span class="chip" id="f${index}">${htmlEscape(feature)}</span>`).join('')}${s.featureNote ? `<div class="note">${htmlEscape(s.featureNote)}</div>` : ''}</div></section>
 <section class="scene" id="s3" style="background:linear-gradient(170deg,#2a1a7a,#140f2e)">

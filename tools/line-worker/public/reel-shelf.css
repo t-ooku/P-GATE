@@ -32,3 +32,5 @@
 .reel-player-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 14px;border-radius:14px;background:#fff}
 .reel-player-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#17172b;font-size:13px;font-weight:800}
 .reel-player-go{flex:none;padding:9px 14px;border-radius:999px;background:linear-gradient(110deg,#7357ff,#e5266f);color:#fff;font-size:13px;font-weight:900;text-decoration:none}
+/* 12/20 再テスト: Instagram から来た人には、棚を検索欄の上に出す（reel-shelf.mjs） */
+.top-drops.reel-shelf.reel-shelf-first{margin:0 0 14px}

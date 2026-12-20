@@ -132,6 +132,13 @@ async function main() {
       // 並べ方は同じ横スクロールのまま、見出しだけ変える。最新の 1 件（API は新しい順）を左端に
       if (title) title.textContent = 'Instagramで見た商品、ここにあります';
       root.classList.add('from-instagram');
+      // 12/20 再テスト・大隆さん「改善案を進めて」: Instagram から来た人は加湿器などの商品を探しに来ているので、
+      // 棚を検索欄より上に出す（「ボタンや文字が多くて、どこにあるか分からない」26 人）
+      const form = document.getElementById('knowledgeForm');
+      if (form && form.parentNode === root.parentNode) {
+        root.parentNode.insertBefore(root, form);
+        root.classList.add('reel-shelf-first');
+      }
     }
     list.replaceChildren(...items.slice(0, 8).map(reelShelfCard));
     if (note) note.textContent = String(data.note || '');

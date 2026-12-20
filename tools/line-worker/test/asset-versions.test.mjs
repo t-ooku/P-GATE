@@ -37,8 +37,8 @@ const EXPECTED = Object.freeze({
   'instagram-look.css': '11',
   'top-drops.css': '5',
   'top-drops.mjs': '3',
-  'reel-shelf.css': '2',
-  'reel-shelf.mjs': '3'
+  'reel-shelf.css': '3',
+  'reel-shelf.mjs': '4'
 });
 
 test('index.html のアセット版番号は pin したとおり', () => {

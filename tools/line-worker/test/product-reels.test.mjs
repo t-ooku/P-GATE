@@ -818,3 +818,12 @@ test('improve: リールの着地に campaign を入れる（URL に無い時は
   const product = readFileSync(new URL('../src/product-detail.mjs', import.meta.url), 'utf8');
   assert.match(product, /growth-analytics\.mjs\?v=27/u, '商品ページも新しい計測を読む');
 });
+
+test('12/20 再テストの直し: 写真の値段の注記は大きく（46px・黄色の帯）、注記がある時は写真と商品名を上へ詰めて重ねない', () => {
+  const base = { pick: { date: '2026-12-21', label: '加湿器', product_name: '加湿器', offers: [{ label: '楽天市場', price: 6780 }], price: 6780, marketplace_label: '楽天市場' }, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==' };
+  const html = productReelHtml({ ...base, photoNote: true });
+  assert.equal(PHOTO_PRICE_NOTE, '写真の値段はお店の表示（クーポン等）');
+  assert.match(html, /id="pn" style="top:1588px;z-index:9" data-safe><span style="display:inline-block;font-size:46px/u);
+  assert.match(html, /id="p1" style="top:560px;width:820px;height:820px;/u);
+  assert.match(productReelHtml(base), /id="p1" style="top:560px;width:900px;height:900px;/u, '注記が無い時は今までどおり');
+});
