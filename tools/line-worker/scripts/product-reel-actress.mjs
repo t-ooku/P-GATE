@@ -192,22 +192,28 @@ async function visionFrames(frames) {
   return { responses: (await response.json()).responses || [] };
 }
 
-function transcribe(raw, dir, run) {
-  const wav = path.join(dir, 'actress-speech.wav');
-  // 12/18: 映像全体を聞き取り、話し終わりの時刻も返す（女優の部分を、話し終わりで切る。言葉の途中で切らない）
-  run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]);
-  const py = `
+// 12/20: 話し終わりは「最後の言葉の終わり」で測る（word_timestamps）。区切り（segment）の終わりは無音の所まで伸び、
+// 12/21 の a1・a2 はどちらも 5.2 秒で言い終わっていたのに 7.0 秒と出て speech_too_long で落ちた（2 本とも作り直し扱い）。
+// 言葉の時刻が取れない時だけ、区切りの終わりを使う。
+export const TRANSCRIBE_PY = `
 import json,sys,wave
 import numpy as np
 from faster_whisper import WhisperModel
 with wave.open(sys.argv[1], "rb") as w:
     audio = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
 model = WhisperModel("small", device="cpu", compute_type="int8")
-segments, info = model.transcribe(audio, language="ja", beam_size=5, vad_filter=False)
+segments, info = model.transcribe(audio, language="ja", beam_size=5, vad_filter=False, word_timestamps=True)
 segments = list(segments)
-print(json.dumps({"text": "".join(s.text for s in segments), "end": max([s.end for s in segments] or [0])}, ensure_ascii=False))
+words = [w for s in segments for w in (s.words or [])]
+end = max([w.end for w in words] or [s.end for s in segments] or [0])
+print(json.dumps({"text": "".join(s.text for s in segments), "end": end, "segment_end": max([s.end for s in segments] or [0])}, ensure_ascii=False))
 `;
-  const result = spawnSync('python3', ['-c', py, wav], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+
+function transcribe(raw, dir, run) {
+  const wav = path.join(dir, 'actress-speech.wav');
+  // 12/18: 映像全体を聞き取り、話し終わりの時刻も返す（女優の部分を、話し終わりで切る。言葉の途中で切らない）
+  run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav]);
+  const result = spawnSync('python3', ['-c', TRANSCRIBE_PY, wav], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (result.status !== 0) return { error: String(result.stderr || '').slice(-400) };
   return JSON.parse(String(result.stdout || '').trim().split('\n').pop());
 }

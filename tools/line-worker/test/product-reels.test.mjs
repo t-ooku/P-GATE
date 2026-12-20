@@ -552,7 +552,7 @@ test('grow: AI 女優の部分は話し終わりで切る', async () => {
   const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
   assert.match(reelScript, /const HOOK = actressCut \? actressHookSeconds\(actressCut\.speech_end\)/u);
   const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
-  assert.match(actress, /"end": max\(\[s\.end for s in segments\] or \[0\]\)/u, '聞き取りは映像全体・話し終わりの時刻も返す');
+  assert.match(actress, /"end": end, "segment_end": max\(\[s\.end for s in segments\] or \[0\]\)/u, '聞き取りは映像全体・話し終わりの時刻も返す');
 });
 
 // 統括 12/18（2 本目の合格メモ）: 価格差が 300 円未満か 3% 未満の時は冒頭に差額を出さない。商品の種類の文字を途中で切らない
@@ -608,6 +608,18 @@ test('AI 女優: 声がはっきり台本どおりで、切れ目までに言い
   const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
   assert.match(actress, /セリフの前後に、ほかの言葉・あいさつ・独り言・声を出さない。/u);
   assert.match(actress, /if \(!clear\.ok\) problems\.push\(\.\.\.clear\.problems\);/u);
+});
+
+// 12/20: 12/21 の a1・a2 は 5.2 秒で言い終わっていたのに、区切りの終わり（7.0 秒）で測って speech_too_long で落とした
+test('AI 女優: 話し終わりは最後の言葉の終わりで測る（区切りの終わりで測らない）', async () => {
+  const { TRANSCRIBE_PY, clearSpeech } = await import('../scripts/product-reel-actress.mjs');
+  const { similarity } = await import('../scripts/auto-runway-reel-lib.mjs');
+  assert.match(TRANSCRIBE_PY, /word_timestamps=True/u);
+  assert.match(TRANSCRIBE_PY, /end = max\(\[w\.end for w in words\] or \[s\.end for s in segments\] or \[0\]\)/u);
+  // 12/21 a2 の実際の聞き取り（言葉の終わり 5.26 秒）→ 使う
+  const line = 'これ、うちにも欲しい！いまの値段、見てみて！';
+  const text = 'これ、うちにも欲しい!今の値段見てみて!';
+  assert.equal(clearSpeech({ text, end: 5.26 }, line, similarity(text, line)).ok, true);
 });
 
 // 12/19 大隆さん「全部消す」: 印を付けた公開済みの Threads 投稿だけを消す（Instagram はこの接続では消せない）
