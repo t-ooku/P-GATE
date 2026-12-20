@@ -40,7 +40,9 @@ export function shippingNote(pick = {}) {
 // 12/20 仮想100人テスト・大隆さん ok: 販売店の写真に入った値段の札（「半額 SALE 5,580円」など）が、
 // HOSHILU の値段と食い違って見える。写真の文字（OCR）にこれが入っていたら、次の写真を使う
 // 12/20 再テスト「下の字が小さくて読めない」→ 大隆さん「注記を大きくして出す」: 短くして大きく（46px）・白地に濃い字
-export const PHOTO_PRICE_NOTE = '写真の値段はお店の表示（クーポン等）';
+// 12/20 3 回目のテスト「どっちが本当の値段？」→ 大隆さん ok: どちらを信じればいいかを注記の中で言い切る
+export const PHOTO_PRICE_NOTE_TAIL = '（写真の値段はお店の表示）';
+export const photoPriceNote = (price) => `今の値段は ${Math.round(Number(price) || 0).toLocaleString('ja-JP')}円${PHOTO_PRICE_NOTE_TAIL}`;
 export function photoPriceText(text = '') {
   const value = String(text || '').normalize('NFKC');
   const match = value.match(/SALE|OFF|半額|割引|クーポン|ポイント|セール|\d[,.]\d{3}|\d+\s*円|\d+\s*%/iu);
@@ -281,7 +283,8 @@ export function productReelScenes(pick) {
     save: REEL_SAVE_LINE,
     // 統括レビュー 12/17: 最後まで「どの商品の話か」分かるように、写真と「楽天市場 796円」を残す
     // 12/20 仮想100人テスト・大隆さん ok: 「〜」は意味が分からないのでやめる
-    ctaPrice: `${cheapest.label} ${priceYen(cheapest.price)}`
+    ctaPrice: `${cheapest.label} ${priceYen(cheapest.price)}`,
+    nowPrice: Math.round(Number(cheapest.price) || 0)
   };
 }
 
@@ -339,7 +342,7 @@ export function productReelHtml({ pick, photo, proof, actress = false, chart = t
 .pill{display:inline-block;margin-top:40px;font-size:84px;font-weight:900;background:#fff;color:#4a2fd0;border-radius:999px;padding:24px 60px}
 </style></head><body>
 <div class="pr" data-safe>PR</div>
-${photoNote ? `<div class="txt" id="pn" style="top:1588px;z-index:9" data-safe><span style="display:inline-block;font-size:46px;font-weight:900;line-height:1.3;color:#2a1a7a;background:#ffd84d;border-radius:16px;padding:4px 22px;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.35)">${htmlEscape(PHOTO_PRICE_NOTE)}</span></div>` : ''}
+${photoNote ? `<div class="txt" id="pn" style="top:1588px;z-index:9" data-safe><span id="pnt" style="display:inline-block;white-space:nowrap;font-size:44px;font-weight:900;line-height:1.3;color:#2a1a7a;background:#ffd84d;border-radius:16px;padding:4px 22px;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.35)"><span style="color:#e5266f">${htmlEscape(photoPriceNote(s.nowPrice).replace(PHOTO_PRICE_NOTE_TAIL, ''))}</span>${htmlEscape(PHOTO_PRICE_NOTE_TAIL)}</span></div>` : ''}
 ${actress ? `<section class="scene" id="sa" style="background:transparent">
  <div class="txt" style="top:300px" data-safe><div class="headline" style="font-size:100px;text-shadow:0 4px 16px rgba(0,0,0,.75)">${htmlEscape(s.hook.headline)}</div><div class="kicker" style="font-size:54px;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.8)">${htmlEscape(subline)}</div>${aiBand}</div>
  <div class="photo" id="pa" style="top:${photoNote ? 1060 : 1110}px;width:500px;height:500px;margin-left:-250px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>
@@ -369,7 +372,10 @@ const D=${data};
 const ease=(x)=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
 const fade=(t,a,b,f=.25)=>Math.max(0,Math.min(1,(t-a)/f,(b-t)/f));
 const yen=(n)=>Math.round(n).toLocaleString('ja-JP')+'円';
-window.seek=(t)=>{
+// 注記は 1 行に収まるまで字を小さくする（値段の桁で長さが変わる。28px まで）
+//（フォントを読んだ後に測るよう、最初の seek で 1 回だけ）
+let fitted=false;const fitNote=()=>{fitted=true;const n=document.getElementById('pnt');if(n){let f=44;while(n.getBoundingClientRect().width>950&&f>28){f-=1;n.style.fontSize=f+'px';}}};
+window.seek=(t)=>{if(!fitted)fitNote();
   const P=D.actress?D.hook:4.5;
   const priceEnd=D.chart?D.cta-1:D.cta;
   const sc=D.actress?[['sa',0,D.hook],['s1',-9,-8],['s2',-9,-8],['s3',P,priceEnd],['s4',D.chart?priceEnd:-9,D.chart?D.cta:-8],['sc',D.cta,${REEL_SECONDS}.5],['s5',-9,-8]]:[['s1',0,2],['s2',2,4.5],['s3',P,priceEnd],['s4',D.chart?priceEnd:-9,D.chart?D.cta:-8],['s5',D.cta,${REEL_SECONDS}.5]];
