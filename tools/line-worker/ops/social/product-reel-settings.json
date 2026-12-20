@@ -17,5 +17,11 @@
     ],
     "night_slot": true,
     "night_slot_note": "統括 12/18（2026-12-18-cowork-product-reels-grow.md）: AI 女優の日を交互に夜 21:45 JST と昼 12:15 に（2 週間で比べる）。0 円版は 12:15 のまま"
+  },
+  "zero_yen_night_slot": {
+    "enabled": true,
+    "from": "2026-12-22",
+    "to": "2027-01-04",
+    "note": "統括 12/20（2026-12-20-cowork-product-reels-improve.md 決定 3）: 0 円版も 1 日おきに 21:45 JST（from の日が夜）と 12:15 JST。AI 女優版の夜枠と重なる時は AI 女優版を優先し、0 円版は 12:15。1/5 に統括が比べて決める"
   }
 }

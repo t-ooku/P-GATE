@@ -173,6 +173,8 @@ ON CONFLICT(marketplace_id,category_id,ranking_type) DO UPDATE SET payload_json=
 }
 
 // 出した指名の行に posted_at を書く（行は消さない）
+// 2026-12-20 統括（受信箱 2026-12-20-cowork-product-reels-improve.md 決定 1）: 予約した時ではなく、
+// その日の Instagram リールが PUBLISHED になった時だけ書く（publishedPickPosts → markPickPosted）。
 export function markPickPosted(picks, pick) {
   return (Array.isArray(picks) ? picks : []).map((entry) => {
     const ref = String(entry?.url || entry?.query || '').trim().slice(0, 200);
@@ -180,6 +182,26 @@ export function markPickPosted(picks, pick) {
       ? { ...entry, posted_at: pick.date, record_key: pick.record_key }
       : entry;
   });
+}
+
+// 作った動画の記録（ops/social/product-reels/<日付>.json）のうち、指名（owner_pick）で予約済み・取り下げていないものから、
+// 公開を確かめるリールの行（post_id）と指名を取り出す。post_id の無い古い記録（12/17）は日付から作る。
+export function queuedOwnerPickPosts(metas = []) {
+  return (Array.isArray(metas) ? metas : [])
+    .filter((meta) => meta?.queued_at && !meta.dropped_at && meta.pick?.source === 'owner_pick' && meta.pick?.pick_ref)
+    .map((meta) => {
+      const date = /^\d{4}-\d{2}-\d{2}$/u.test(String(meta.slot_date || '')) ? String(meta.slot_date) : String(meta.pick.date || '');
+      return { post_id: String(meta.post_id || productReelPostId(date)), pick_ref: String(meta.pick.pick_ref), record_key: String(meta.pick.record_key || ''), date };
+    })
+    .filter((item) => /^hoshilu-product-reel-instagram-\d{8}(?:-r\d+)?$/u.test(item.post_id));
+}
+// PUBLISHED になったリールの指名だけ posted_at を書く（published: PUBLISHED の Instagram リールの post_id の集合）。消すことはしない
+export function publishedPickPosts(picks, posts = [], published = new Set()) {
+  let next = Array.isArray(picks) ? picks : [];
+  for (const post of posts) {
+    if (published.has(post.post_id)) next = markPickPosted(next, { pick_ref: post.pick_ref, date: post.date, record_key: post.record_key });
+  }
+  return next;
 }
 
 // ---------- 2026-12-17 動画の中身（受信箱 2026-12-17-cowork-auto-product-reels-video-spec.md が優先） ----------

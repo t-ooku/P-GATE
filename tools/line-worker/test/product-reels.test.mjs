@@ -769,3 +769,52 @@ test('仮想100人テストの直し: 指名は楽天と Yahoo! の両方で値�
   const againLater = await resolveProductReelPick(envOf([{ query: '生え際 ペン', by: 'owner' }, { query: '加湿器 5L', by: 'owner', again_on: '2026-12-18', posted_at: '2026-12-11' }]), opts);
   assert.equal(againLater.query, '加湿器 5L', 'again_on の日の指名は、並びが後ろでも両方に値段がある指名より先');
 });
+
+// 統括 12/20（受信箱 2026-12-20-cowork-product-reels-improve.md）
+test('improve: 指名の posted_at は Instagram リールが PUBLISHED になった時だけ', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const metas = [
+    { queued_at: '2026-12-19T10:22:33Z', slot_date: '2026-12-19', post_id: 'hoshilu-product-reel-instagram-20261219-r2', pick: { source: 'owner_pick', pick_ref: 'ハイブリッド加湿器 5L', record_key: 'RAKUTEN:a:1', date: '2026-12-19' } },
+    { queued_at: '2026-12-18T09:27:23Z', slot_date: '2026-12-19', post_id: 'hoshilu-product-reel-instagram-20261219', pick: { source: 'owner_pick', pick_ref: 'リファ ストレートアイロン プロ', record_key: 'RAKUTEN:b:2', date: '2026-12-19' } },
+    { queued_at: '2026-12-20T04:46:09Z', slot_date: '2026-12-20', post_id: 'hoshilu-product-reel-instagram-20261220', pick: { source: 'price_drop', pick_ref: '', record_key: 'RAKUTEN:c:3', date: '2026-12-20' } },
+    { pick: { source: 'owner_pick', pick_ref: 'まだ予約していない', date: '2026-12-21' } },
+    { queued_at: 'x', dropped_at: 'y', post_id: 'hoshilu-product-reel-instagram-20261218-r2', pick: { source: 'owner_pick', pick_ref: '取り下げ', date: '2026-12-18' } }
+  ];
+  const posts = lib.queuedOwnerPickPosts(metas);
+  assert.deepEqual(posts.map((post) => post.post_id), ['hoshilu-product-reel-instagram-20261219-r2', 'hoshilu-product-reel-instagram-20261219']);
+  const picks = [{ query: 'ハイブリッド加湿器 5L' }, { query: 'リファ ストレートアイロン プロ' }];
+  const next = lib.publishedPickPosts(picks, posts, new Set(['hoshilu-product-reel-instagram-20261219-r2']));
+  assert.equal(next[0].posted_at, '2026-12-19');
+  assert.equal(next[0].record_key, 'RAKUTEN:a:1');
+  assert.equal(next[1].posted_at, undefined, 'REVIEW_REQUIRED／CANCELLED で終わった指名は、また選べる');
+  assert.deepEqual(lib.publishedPickPosts(picks, posts, new Set()), picks, '公開が無ければ何も書かない');
+  const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(script, /markPickPosted\(/u, '予約した時に posted_at を書かない');
+  assert.match(script, /status='PUBLISHED' AND post_id IN/u);
+  const json = JSON.parse(readFileSync(new URL('../ops/social/product-picks.json', import.meta.url), 'utf8'));
+  assert.equal(json.find((entry) => entry.query === 'リファ ストレートアイロン プロ')?.posted_at, undefined, '12/19 公開なしのリファはまた選べる');
+});
+
+test('improve: 0 円版も 12/22〜1/4 は 1 日おきに夜 21:45 JST、AI 女優版の夜枠と重なれば昼', async () => {
+  const lib = await import('../scripts/product-reel-actress.mjs');
+  const settings = JSON.parse(readFileSync(new URL('../ops/social/product-reel-settings.json', import.meta.url), 'utf8'));
+  assert.equal(lib.zeroYenNightDay(settings, '2026-12-21'), false, '期間の前は昼');
+  assert.equal(lib.zeroYenNightDay(settings, '2026-12-22'), true);
+  assert.equal(lib.zeroYenNightDay(settings, '2026-12-23'), false);
+  assert.equal(lib.zeroYenNightDay(settings, '2026-12-24'), true);
+  assert.equal(lib.zeroYenNightDay(settings, '2027-01-03'), true);
+  assert.equal(lib.zeroYenNightDay(settings, '2027-01-04'), false);
+  assert.equal(lib.zeroYenNightDay(settings, '2027-01-05'), false, '期間の後は昼（1/5 に統括が決める）');
+  assert.equal(lib.zeroYenNightDay({ zero_yen_night_slot: { ...settings.zero_yen_night_slot, enabled: false } }, '2026-12-22'), false);
+  const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(script, /!actressCut && zeroYenNightDay\(settings, date\) \? `\$\{date\}T12:45:00Z`/u, '0 円版の夜も 21:45 JST（12:45Z）');
+  assert.match(script, /zero-yen night slot overlaps; use the noon slot/u, '重なる時は AI 女優版を優先');
+});
+
+test('improve: リールの着地に campaign を入れる（URL に無い時は Instagram/Threads の日付 content から補う）', () => {
+  const analytics = readFileSync(new URL('../public/growth-analytics.mjs', import.meta.url), 'utf8');
+  assert.match(analytics, /urlAttribution\.campaign = 'hoshilu-product-reel'/u);
+  assert.match(analytics, /\['instagram', 'threads'\]\.includes/u);
+  const product = readFileSync(new URL('../src/product-detail.mjs', import.meta.url), 'utf8');
+  assert.match(product, /growth-analytics\.mjs\?v=27/u, '商品ページも新しい計測を読む');
+});

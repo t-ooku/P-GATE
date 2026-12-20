@@ -19,6 +19,16 @@ const urlAttribution = {
   campaign: params.get('utm_campaign') || params.get('campaign') || (!hasUrlAttribution && seoContext ? String(seoContext.search_intent || '').slice(0, 80) : ''),
   content: params.get('utm_content') || (!hasUrlAttribution && seoContext ? String(seoContext.article_id).slice(0, 64) : '')
 };
+// 2026-12-20 統括（受信箱 2026-12-20-cowork-product-reels-improve.md 決定 2）: 12/19 の商品紹介リールの着地 5 件は
+// utm_source=instagram・utm_content=20261219 だけで、utm_campaign（と utm_medium）が URL に無かった（campaign 空で記録）。
+// URL に utm_campaign がある時はそのまま使う。無く、Instagram／Threads から日付だけの utm_content（YYYYMMDD）で来た時は、
+// 商品紹介リール（hoshilu-product-reel）として補う。補った行は medium も空なら 'reel_inferred' にして、URL にあった値と分けられるようにする。
+const PRODUCT_REEL_CONTENT = /^20\d{6}$/u;
+if (!urlAttribution.campaign && PRODUCT_REEL_CONTENT.test(String(urlAttribution.content || ''))
+  && ['instagram', 'threads'].includes(String(urlAttribution.source || '').toLowerCase())) {
+  urlAttribution.campaign = 'hoshilu-product-reel';
+  if (!urlAttribution.medium) urlAttribution.medium = 'reel_inferred';
+}
 // 2026-12-07 指示書 2026-12-07-cowork-kpi-exclude-bots-and-tests.md: 本番確認・ヘルスチェック・/s/ の確認は ?qa=1 を付けて開く。
 // サーバーの既存 QA 判定（source が qa で始まる・medium=qa → traffic_class='QA'）に載せ、セッション中は引き継ぐ（下の保存）。
 if (params.get('qa') === '1') {

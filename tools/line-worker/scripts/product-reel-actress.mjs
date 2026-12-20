@@ -167,6 +167,16 @@ export function nightSlotDay(settings = {}, date = '') {
   return count % 2 === 1;
 }
 
+// 統括 12/20（受信箱 2026-12-20-cowork-product-reels-improve.md 決定 3）: 0 円版も、期間中は 1 日おきに夜 21:45 JST。
+// settings.zero_yen_night_slot = { enabled, from, to }。from の日を夜、次の日を昼、…と暦の日で交互（AI 女優版の日は nightSlotDay が決める）
+export function zeroYenNightDay(settings = {}, date = '') {
+  const config = settings?.zero_yen_night_slot || {};
+  if (config.enabled !== true || !/^\d{4}-\d{2}-\d{2}$/u.test(String(date)) || !config.from || !config.to) return false;
+  if (date < config.from || date > config.to) return false;
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${config.from}T00:00:00Z`)) / 86400000);
+  return days % 2 === 0;
+}
+
 export function actressJobId(date, attempt) {
   return `runway-auto-product-reel-${String(date).replaceAll('-', '')}-a${attempt}`;
 }

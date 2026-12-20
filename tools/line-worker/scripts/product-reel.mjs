@@ -17,10 +17,10 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, read
 import path from 'node:path';
 import process from 'node:process';
 import {
-  REEL_SECONDS, ACTRESS_HOOK_SECONDS, REEL_CTA_FROM, markPickPosted, photoPriceText, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
+  REEL_SECONDS, ACTRESS_HOOK_SECONDS, REEL_CTA_FROM, photoPriceText, picksSyncSql, publishedPickPosts, queuedOwnerPickPosts, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
   productReelSlotRevision, productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
 } from './product-reel-lib.mjs';
-import { actressHookSeconds, makeActressCut, nightSlotDay } from './product-reel-actress.mjs';
+import { actressHookSeconds, makeActressCut, nightSlotDay, zeroYenNightDay } from './product-reel-actress.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const REPO = path.resolve(ROOT, '..', '..');
@@ -67,9 +67,18 @@ const date = /^\d{4}-\d{2}-\d{2}$/.test(String(args.date || '')) ? String(args.d
   : now.getUTCHours() >= 6 ? jstDate(new Date(now.getTime() + 24 * 3600e3)) : jstDate(now);
 
 // ---------- 1. 指名を D1 へ（試作でも行う。予約・R2 は試作では書かない） ----------
-const picks = readJson(PICKS_FILE, []);
 const settings = readJson(SETTINGS_FILE, {});
 const approvals = readJson(APPROVALS_FILE, []);
+// 統括 12/20（受信箱 2026-12-20-cowork-product-reels-improve.md 決定 1）: posted_at は、その日の Instagram リールが
+// PUBLISHED になった指名だけに書く（予約しただけ・REVIEW_REQUIRED／CANCELLED で終わった指名は、また選べる）。
+// 予約中（APPROVED／PUBLISHING）の指名は、Worker の直近 14 日の判定（その日の行が残っている）で 2 回選ばれない
+const builtMetas = readdirSync(BUILT_DIR).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/u.test(name)).map((name) => readJson(path.join(BUILT_DIR, name), null)).filter(Boolean);
+const openPosts = queuedOwnerPickPosts(builtMetas).filter((post) => readJson(PICKS_FILE, []).some((entry) => String(entry?.url || entry?.query || '').trim().slice(0, 200) === post.pick_ref && !entry.posted_at));
+const publishedIds = openPosts.length
+  ? new Set(d1(`SELECT post_id FROM social_post_queue WHERE platform='INSTAGRAM' AND status='PUBLISHED' AND post_id IN (${openPosts.map((post) => `'${post.post_id.replace(/'/gu, '')}'`).join(',')})`).map((row) => String(row.post_id)))
+  : new Set();
+const picks = publishedPickPosts(readJson(PICKS_FILE, []), openPosts, publishedIds);
+if (publishedIds.size && !dryRun) { writeJson(PICKS_FILE, picks); log('picks marked posted (PUBLISHED)', { post_ids: [...publishedIds] }); }
 d1File(picksSyncSql(picks, now), 'picks.sql');
 log('picks synced', { count: picks.length, open: picks.filter((pick) => !pick.posted_at).length });
 
@@ -121,7 +130,14 @@ async function queueBuilt({ file, meta }) {
   const slotDate = now.getUTCHours() >= 6 ? jstDate(new Date(now.getTime() + 24 * 3600e3)) : jstDate(now);
   const existing = d1(`SELECT scheduled_at FROM social_post_queue WHERE platform='INSTAGRAM' AND status IN ('APPROVED','PUBLISHING','PUBLISHED') AND scheduled_at BETWEEN '${slotDate}T02:00:00Z' AND '${slotDate}T05:00:00Z'`).map((row) => row.scheduled_at);
   // 時刻の指定（例: 12/17 の 22:00 JST）があれば、それか 1 時間後のうち間に合う方。どちらも過ぎていれば、いつもの枠（12:15）
-  const wanted = meta.publish_at ? [0, 60].map((minutes) => new Date(Date.parse(meta.publish_at) + minutes * 60000)).find((at) => at.getTime() > Date.now() + 10 * 60000) : null;
+  let wanted = meta.publish_at ? [0, 60].map((minutes) => new Date(Date.parse(meta.publish_at) + minutes * 60000)).find((at) => at.getTime() > Date.now() + 10 * 60000) : null;
+  // 統括 12/20 決定 3: 0 円版の夜が AI 女優版の夜枠（同じ時間帯の商品紹介リール）と重なる時は、AI 女優版を優先して 0 円版は 12:15
+  if (wanted && !meta.actress) {
+    const from = new Date(wanted.getTime() - 30 * 60000).toISOString();
+    const to = new Date(wanted.getTime() + 30 * 60000).toISOString();
+    const clash = d1(`SELECT post_id FROM social_post_queue WHERE campaign_id='hoshilu-product-reel' AND platform='INSTAGRAM' AND content_format='REEL' AND status IN ('APPROVED','PUBLISHING','PUBLISHED') AND scheduled_at BETWEEN '${from}' AND '${to}'`);
+    if (clash.length) { log('zero-yen night slot overlaps; use the noon slot', { rows: clash }); wanted = null; }
+  }
   const slot = wanted || productReelSlot(slotDate, existing, new Date());
   if (!slot) finish({ ok: true, skipped: 'SLOT_PASSED', slot_date: slotDate });
   // --post_date: 予約の post_id の日付（作り直しは選んだ日のまま -r3… で入れる。その日の別の回とぶつけない）
@@ -150,7 +166,7 @@ async function queueBuilt({ file, meta }) {
   const landing = await fetch(`${threadsLink}&qa=1`, { redirect: 'manual' });
   log('threads link', { status: landing.status, to_product: /\/product\?key=/u.test(landing.headers.get('location') || '') });
   writeJson(file, { ...meta, queued_at: new Date().toISOString(), slot_date: postDate, scheduled_at: slot.toISOString(), post_id: productReelPostId(postDate, rev) });
-  if (meta.pick.source === 'owner_pick') writeJson(PICKS_FILE, markPickPosted(picks, { ...meta.pick, date: postDate }));
+  // 指名の posted_at は、ここ（予約）では書かない。次の実行の最初に PUBLISHED を確かめてから書く（統括 12/20 決定 1）
   if (partial) finish({ ok: false, reason: 'QUEUE_PARTIAL', rows: queued, slot_date: postDate }, 1);
   finish({ ok: true, queued: true, slot_date: postDate, scheduled_at: slot.toISOString(), pick_date: meta.pick.date, media_url: meta.media_url });
 }
@@ -375,7 +391,9 @@ const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at:
   actress: actressCut ? { job_id: actressCut.job_id, spoken_line: actressCut.spoken_line, action: actressCut.action || '', outfit: actressCut.outfit || '' } : null,
   publish_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(String(args.publish_at || '')) ? String(args.publish_at)
     // 統括 12/18: 月・水・金の AI 女優版は 2 週間のうち半分を夜 21:45 JST（12:45Z）に出して、12:15 と比べる
-    : actressCut && nightSlotDay(settings, date) ? `${date}T12:45:00Z` : '',
+    : actressCut && nightSlotDay(settings, date) ? `${date}T12:45:00Z`
+      // 統括 12/20 決定 3: 12/22〜1/4 は 0 円版も 1 日おきに夜 21:45 JST（12:45Z）と昼 12:15 を交互に
+      : !actressCut && zeroYenNightDay(settings, date) ? `${date}T12:45:00Z` : '',
   // 作り直しは選んだ日の post_id（-r3…）で予約する（--post_date）
   post_date: /^\d{4}-\d{2}-\d{2}$/u.test(String(args.post_date || '')) ? String(args.post_date) : '' };
 writeJson(path.join(BUILT_DIR, `${date}.json`), meta);
