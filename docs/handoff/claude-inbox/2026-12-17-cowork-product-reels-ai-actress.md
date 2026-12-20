@@ -76,3 +76,22 @@ kpi: purchase_clicks
 - **費用（D1 `runway_generation_jobs`、12/17 以降）**: job は **5 本**（12/17 a1 失敗・a2 合格、12/18 a1 失敗・a2 合格、12/19 11:48 JST の a3 合格＝r3 の冒頭）。試しの上限 max_jobs 9 のうち 5 本。この巡回では Runway を使っていない。
 - **成果（D1 実測、20:2x JST）**: 購入先クリック 14:26 以降 1 件・1 セッション（AI 女優版リール由来と分かるものは 0）。Seller 問い合わせ 累計 4・直近 7 日 0（最新 9/28）。有料契約 0（stripe_subscription_id のある行 0）。
 - **状態: IN_PROGRESS**（試しの途中、判定は 12/31 以降・統括）
+
+### 2026-12-20 09:13 JST Claude（受信箱巡回。親 2026-12-17-cowork-auto-product-reels.md の残り＝12/19 r2 の公開・`:c=`・3 日連続の確認もここにまとめた）
+- **受領**: 09:15 JST。前回（12/19 20:13）以降、受信箱への統括・Codex の追記は無い（増えたのは Codex の 12/20 日報と実行管理への追記だけ）。
+- **キュー反映（D1 `social_post_queue`、09:2x JST 読み取り。行は変えていない）**: 12/19 r2（加湿器・0 円版＝AI 女優なし）は 3 行とも **PUBLISHED**・last_error なし。
+  - Instagram リール `hoshilu-product-reel-instagram-20261219-r2`: 12/19 21:52:55 JST、ID `18033020063927862`
+  - Threads `hoshilu-product-reel-threads-20261219-r2`: 22:02:55 JST、ID `18586544434074001`
+  - ストーリーズ `hoshilu-product-reel-story-20261219-r2`: 22:17:55 JST、ID `18005800263031482`
+  - 公開 URL は D1 に無く**未確認**（ID と時刻だけ）。12/19 の元の 3 行は REVIEW_REQUIRED（`CONDITION_USED`）のまま。
+- **12/20 分**: まだ作られていない（D1 に 20261220 の行なし、リポジトリにも作成記録なし）。毎日の撮影の定期実行（main の daily-social-screens.yml。build-social-carousels.yml のコメント上は cron `7 6 * * *`＝15:07 JST）から呼ばれる作りなので、**時刻前とみられる（推定）**。公開の確認は 20:13 巡回で行う。
+- **リール経由の動き（growth_events、12/19 20:17 JST 以降・QA を除く）**:
+  - Threads（campaign=hoshilu-product-reel）からの商品ページ表示 1 件・1 セッション（12/19 22:03:41 JST、Threads 公開の 46 秒後）。
+  - Instagram（content=20261219）からの着地 1 件・1 セッション（23:03:56 JST。同じセッションで商品ページ表示も 1 件。campaign が空で入っている）。
+  - どちらも人か機械かは判定できない。この 2 セッションが購入先へ進んだかは、購入先クリックの session_id と結びつけられず**未確認**。
+- **`:c=` の実記録**: **0 件のまま**（全期間、event_id で確認）。12/19 20:17 JST 以降の購入先クリックは 5 件・2 セッション。うち 4 件は session が空文字のハッシュ（SEO 商品ページのボタン。22:02・22:24・22:29・03:38 JST）、1 件は 21:59 JST の楽天（商品 ID なし）。Instagram 公開の 7 分後だが `:c=` が付いておらずリール由来とは言えない。
+- **3 日連続**: 統括メモどおり 12/20 から数える（12/19 r2 を 1 日目に入れるかは統括の判断）。
+- **費用（D1 `runway_generation_jobs`、12/17 以降）**: job は **5 本のまま**（最後は 12/19 11:48 JST）。試しの上限 max_jobs 9 のうち 5 本。この巡回では Runway を使っていない。次の AI 女優版は 12/21（加湿器、#936 の記録どおり）。
+- **完了の区別**: 実装＝新しい作業なし（#934 のまま）。素材完成＝なし。キュー反映＝12/19 r2 の 3 行が PUBLISHED（上の ID）。本番確認＝D1 の読み取りのみ（09:2x JST。hoshilu.app・Instagram はこのタスクから開けない）。
+- **成果（D1 実測、12/20 09:2x JST）**: 購入先クリック（outbound_commerce_events）12/20（JST）0:00 以降 1 件（SEO ボタン、人数に入れない）、リール（`:c=`）経由と分かるもの 0。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0）。
+- **状態: IN_PROGRESS**（試しの途中、判定は 12/31 以降・統括。親ファイルの `:c=` 実記録・12/20 からの 3 日連続公開も確認を続ける）
