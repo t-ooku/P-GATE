@@ -1,0 +1,75 @@
+{
+  "pick": {
+    "date": "2026-12-20",
+    "source": "owner_pick",
+    "type": "where_to_buy",
+    "pick_ref": "ダルバ ミスト 50ml",
+    "query": "ダルバ ミスト 50ml",
+    "record_key": "RAKUTEN:suzuyaebisudo:10000555",
+    "yahoo_record_key": "",
+    "product_name": "d'Alba ダルバ ホワイトトリュフ スプレー セラム 50ml 100ml ファーストスプレーセラム バイタルスプレーセラム ミスト 導入美容液 化粧水 保湿 潤い ツヤ 乾燥 スキンケア 韓国",
+    "price": 1780,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/suzuyaebisudo/cabinet/product/item02/dalba-spray_01v5.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Asuzuyaebisudo%3A10000555",
+    "label": "ダルバミスト50ml",
+    "features": [
+      "50ml"
+    ],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 1780
+      }
+    ],
+    "gap": 0,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/suzuyaebisudo/cabinet/product/item02/dalba-spray_01v5.jpg?_ex=600x600",
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00tx9an.wlsl599c.g00tx9an.wlsl6039/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fsuzuyaebisudo%2Fr-dalba-spray%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fsuzuyaebisudo%2Fi%2F10000555%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-20",
+    "tried": [],
+    "resolved_at": "2026-12-20T04:45:24.916Z"
+  },
+  "caption": "PR｜ダルバミスト50ml、楽天市場で1,780円\nこれ、気になってた人いる？\nd'Alba ダルバ ホワイトトリュフ スプレー セラム 50ml 100ml…\n楽天市場：1,780円\n（12/20 確認・送料別）\n今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。\n保存して、あとで値段を比べてね。\n\n#ダルバ #ミスト #50ml #価格比較 #楽天市場 #HOSHILU",
+  "media_url": "https://hoshilu.app/social/reels/product/20261220.mp4",
+  "stills": [
+    "2026-12-20-product-reel-00s.jpg",
+    "2026-12-20-product-reel-07s.jpg",
+    "2026-12-20-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-20T04:46:02.375Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2026-12-20T04:46:09.098Z",
+  "slot_date": "2026-12-20",
+  "scheduled_at": "2026-12-20T05:02:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261220"
+}
