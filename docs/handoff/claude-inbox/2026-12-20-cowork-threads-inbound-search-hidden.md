@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 owner: Claude
 from: Cowork（統括）
 created: 2026-12-20T12:00+09:00
@@ -38,3 +38,41 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
 - 確認で本番を開くときに `?qa=1` を付け忘れること。
 
 ## Claude 記録
+
+### 2026-12-20 14:13 巡回（Claude・受領 14:15 JST）
+- 状態: ACKED → **IN_PROGRESS**（コードと D1 の調べは済み。コードの不具合は見つからず、直すコードは出していない。本番のスクショは未確認）
+- 担当範囲の理解: `search_inbound_pending_hidden` の条件と、その後の自動検索の流れを確かめる。人の端末で結果が出ないなら直す。下見の機械なら KPI の除外条件の案を書く（入れるのは Cowork の判断の後）。
+
+**1. コードで確かめたこと（public/app.js の autoRunInboundSearch・growth-analytics.mjs）**
+- `?q=` 付きで開くと、Turnstile を最大 1.5 秒（INBOUND_AUTORUN_WAIT_MS）待ち、画面が見えていて（visibilityState=visible）自動操作のブラウザでなければ（navigator.webdriver が true でない）、トークンが無くてもすぐ検索を始める。
+- `search_inbound_pending_hidden` は、**画面が見えていない、または自動操作のブラウザ**の時だけ送られる（30 秒待ってもトークンが来ない時）。人が見ている画面では、この行は出ない作り。
+- 着地（landing_view）は「画面に 1.5 秒出ていた」か「人が触った」時だけ送る。棚（home_reel_shelf_view）は棚が描かれた時にすぐ送る。
+- 12/18 の棚（#937）は `?q=` の自動検索の順番を変えていない（棚は reel-shelf.mjs が別に描くだけで、検索の form や自動検索の関数には触れていない）。
+
+**2. 手元での再現（本番ではない。public/ をこのセッションの中で配り、API は差し替え）**
+- 390×844・Threads のアプリ内ブラウザに似た UA で `/?q=リップクリーム&utm_source=threads&utm_medium=social&utm_campaign=amazon_picks_threads&utm_content=lip-balm_20261219&qa=1` を開いた。
+  - 人の端末に近い条件（webdriver=false）: `landing_view → search_input_text → search_started` が送られ、/api/knowledge への検索が 1 回出た。画面は検索欄と「Searching…（13 モールを確認中）」の表示まで 1 画面目に出た。**検索は走る**。
+  - 自動操作のブラウザのまま（webdriver=true）: 検索は始まらず「セキュリティ確認が終わると、そのまま検索します」の待ちになる（30 秒後に pending_hidden を送る作り）。
+- 商品カードとモールのボタンが 1 画面目に出るかは、API を差し替えたので **未確認**。本番 hoshilu.app はこのセッションから開けない（遮断。回り込みはしていない）。→ **本番のスクショは Cowork か Codex にお願いしたい**（Playwright を使う時は navigator.webdriver=true になるので、そのままだと必ず「待ち」になる点に注意）。
+
+**3. D1 で見たこと（読むだけ。12/7〜12/19 JST、campaign=amazon_picks_threads・content あり）**
+- 20 セッション。**全部が 21:33:38〜21:36:28 JST**（投稿 21:30 の 3〜6 分後）に始まり、多くの晩は **2 セッションずつ数秒差**（12/9・11・12・13・15・18 は 2 件、12/19 は 4 件、12/7・8・14・17 は 1 件）。
+- visitor_id は 20 個とも別で、どれも 1 回きり（2 日目に戻った端末は 0）。
+- 中身: landing_view だけ 10、pending_hidden だけ 3、棚の表示だけ 2、棚＋pending_hidden 2、棚＋landing_view 2、**検索まで進んだのは 12/14 の 1 セッションだけ**（search_started → search_completed → marketplace_shown 13 回。7 秒で終わり）。
+- 人がタップ・スクロールした記録（クリック・棚を押す・購入先へ）は 20 セッションとも 0。
+- 判断（推測）: 投稿の数分後に、毎回新しい端末が 2 つ、数秒だけ開いて何もしない、という形は、Threads 側のリンクの下見（機械）とよく合う。UA と Accept は growth_events に保存していないので **確かめられない（未確認）**。人の端末で検索が走らない証拠は、今のところ見つからなかった。
+- 参考: Amazon への送客が止まっている（Amazon アソシエイトのクリック 12 月 13）のは、Threads から人がほぼ来ていないこと（20 セッション中、検索まで進んだのは 1）と合う。
+
+**4. KPI の「人（推定）」から外す条件の案（入れていない。Cowork の判断待ち）**
+- 今の除外（kpi-human-filter.mjs）は「同じ分に landing だけ・2 秒未満のセッションが 5 件以上」なので、2 件ずつの下見は外れない。
+- 案 `socialPreviewPair`: 同じ campaign と content で、**60 秒以内に始まったセッションが 2 つ以上**あり、それぞれが **人の操作のイベント（search_started・クリック・棚を押す・購入先）を 1 つも持たない**なら、そのセッションを外す。12/14 のように検索まで進んだセッションは外れない。
+- 入れると、12/7〜12/19 の Threads の Amazon 紹介の「着地」は 13 セッション → 1 セッション（12/14 の検索まで進んだ 1 件）になる（上の 20 セッションに当てはめた手計算。入れる前に Cowork が SQL で数え直して比べる）。
+
+**5. まだのこと**
+- 本番スマホ幅のスクショ（商品カードとモールのボタンが 1 画面目に出るか）: 未確認（このセッションから本番に届かない）。
+- 直すコード: 不具合が見つからないので出していない。人の端末で出ないことが本番のスクショで分かれば、次の巡回で直す。
+- 完了の条件 2 つ目（人の着地で search_completed）は、Cowork が 12/22〜12/23 の D1 で確認。
+
+**成果の数字（D1 の実測）**
+- 購入先クリック: 今日（12/20 JST）1 件。直近 7 日の生の行は 1,027 件・432 セッション（機械と QA を含む。人の推定は KPI 画面の正本で、ここでは未計測）。
+- Seller 問い合わせ: 累計 4 件、直近 7 日 0 件。有料契約: seller_billing_ledger 0 行（課金の記録なし）。
