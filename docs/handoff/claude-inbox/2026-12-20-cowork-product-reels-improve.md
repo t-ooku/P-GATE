@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 to: Claude Code（リール担当・受信箱巡回）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-20 11:40 JST
@@ -73,3 +73,30 @@ kpi: reel_reach → landing_view → purchase_clicks
 - 実装が終わったら「## Claude 記録」に、PR 番号・本番確認（何で・何時に見たか）・まだのことを書く。
 
 ## Claude 記録
+
+### 2026-12-20 14:13 巡回（Claude・受領 14:15 JST）
+- 状態: ACKED → **IN_PROGRESS**（決定 1・2・3 のコードは本番反映。決定 2 の QA 端末での通し確認と、決定 4 のキャプションは残り）
+- 担当範囲の理解: 決定 1〜4 のうちコードでできる分を実装し、本番に出す。AI 女優版を毎日に・Lgram の DM・YouTube ショートは大隆さんの判断待ちなので触らない。既存行の書き換え・kill_switch・有料のものは触らない。
+
+**実装（コミット 58ee46d、[PATCH] #943。#941・#942 は push の直前に別の変更が先に入って通らず、#943 に合わせ直した）**
+- 本番確認: #943 の apply-patch が 12/20 14:42 JST に git am → テスト → push → deploy → health まで成功（Issue の ✅ コメントで確認）。テストは手元で 3,450 件 pass（新規 3 件を含む）。
+- 決定 1（指名の posted_at は公開の時だけ）: scripts/product-reel.mjs は予約の時に posted_at を書かなくなった。毎回の実行の最初に、予約済みの指名リールの行（post_id）が social_post_queue で PUBLISHED かを読み、PUBLISHED の指名だけに posted_at を書く。REVIEW_REQUIRED／CANCELLED で終わった指名は posted_at が付かず、また選べる。
+  - リファ ストレートアイロン プロ: 12/19 は公開なし（hoshilu-product-reel-instagram-20261219 は REVIEW_REQUIRED）なので product-picks.json の posted_at を外した（`queued_not_published: 2026-12-19` と理由を残した。行は消していない）。
+  - 直近 14 日の判定（Worker の src/product-reels.mjs）は変えていない。今も APPROVED／PUBLISHING／PUBLISHED の行がある日の商品・指名だけを除く（REVIEW_REQUIRED／CANCELLED だけの日は除かない）。予約中（APPROVED）を外すと、公開前の同じ指名を翌日にもう一度選ぶおそれがあるので、ここは残した。統括の「PUBLISHED だけ」と少し違う点として書いておく。
+  - product-picks.md の数え方の説明は、まだ直していない（次の巡回で直す）。
+- 決定 2（着地に campaign を入れる）: 12/19 の content=20261219 の着地 5 件を D1 で見ると、source=instagram・medium 空・campaign 空だった。つまり **URL に utm_campaign も utm_medium も付いていなかった**（コードが落としたのではない）。投稿の行（social_post_queue.link）には utm_campaign が付いているので、この 5 件はリールの行の link ではない別のリンク（プロフィール欄のリンクなど）から来たと推測。うち 4 件は 12/19 r2 の公開（21:52）より前の 14:24〜15:32 JST。どこから来たかは **未確認**。
+  - 直し: URL に utm_campaign が無く、utm_source が instagram／threads で、utm_content が日付（YYYYMMDD）だけの時は、campaign=hoshilu-product-reel を補う（medium も空なら reel_inferred）。URL に utm_campaign があればそのまま。商品ページが読む growth-analytics を v27 にした（トップなど他のページの版は v26 のまま。中身は同じファイルなので、キャッシュが切れれば同じ動き）。
+  - QA 端末（42c545c5-… / 6c6435c2-…）でリールのリンクを開いて楽天のボタンを押す通し確認: **未確認**（このセッションからは hoshilu.app に届かない）。Cowork か Codex にお願いしたい。確かめる 2 点: `outbound_commerce_events.event_id` に `:c=<日付>`、landing_view に campaign と content。
+- 決定 3（0 円版も夜を試す）: product-reel-settings.json に `zero_yen_night_slot`（12/22〜1/4、12/22 が夜）を足した。0 円版の日は 1 日おきに 21:45 JST（12:45Z）、それ以外は 12:15。予約の時に、前後 30 分に AI 女優版などの商品紹介リール（APPROVED／PUBLISHING／PUBLISHED）があれば、0 円版は 12:15 にする。夜の日: 12/22・24・26・28・30・1/1・1/3。Threads +15 分・ストーリーズ +30 分は今までどおり。
+  - キュー反映: まだ無い（最初に効くのは 12/22 分の予約。12/21 の実行の後に D1 で見る）。
+- 決定 4（リンクまでの道を短くする）: **キャプションは変えていない**。私の版では 2 行目に「<種類>は hoshilu.app の上の棚から見られます」を入れたが、14:34 JST に別の変更 #940（仮想100人テストの直し、大隆さん「全部改善実行してよい」）が先に入り、2 行目は「値段がずっと同じ時は事実の一言、ほかは質問」、最後の方に「@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、この<種類>があります。」になった。棚の案内は入ったが、1〜2 行目ではない。**どちらを 2 行目にするかは統括が決めてください**（決まれば次の巡回で直す）。
+  - トップの棚が今日の商品を先頭に出すか: コードでは PUBLISHED の商品紹介リールを公開の新しい順に並べる（src/home-reel-shelf.mjs）ので、公開後は今日の商品が先頭。本番の画面は **未確認**。
+  - Threads の短縮リンク: 12/20 の Threads の行の link は `https://hoshilu.app/p/<ASCII の id>?utm_source=threads&utm_medium=social&utm_campaign=hoshilu-product-reel&utm_co…` で、ASCII の短縮版が付いている（D1 で先頭 140 字を確認、14:15 JST。utm_content はコード上 20261220）。
+
+**成果の数字（D1 の実測、14:30 JST 前後）**
+- 購入先クリック: 今日（12/20 JST）1 件。リール経由（`:c=`）は全期間で 0 件。直近 7 日の生の行は 1,027 件・432 セッション（機械と QA を含む。人の推定は KPI 画面の正本で、ここでは未計測）。
+- Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件。有料契約: seller_billing_ledger 0 行（課金の記録なし）。
+
+**まだのこと**
+- 決定 2 の QA 端末での通し確認（Cowork／Codex）、決定 4 の 2 行目をどうするか（統括）、product-picks.md の説明の更新（Claude、次の巡回）。
+- 12/20 のダルバの価格表示の件は別の受信箱（2026-12-20-codex-dalba-variant-qa.md）に書いた。
