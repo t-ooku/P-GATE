@@ -697,7 +697,7 @@ test('a pick with again_on is chosen again on that day only', () => {
 
 // ---------- 2026-12-20 仮想100人テスト（シミュレーション）の直し・大隆さん「全部改善実行してよい」 ----------
 import { photoCandidates } from '../src/product-reels.mjs';
-import { flatPriceLine, photoPriceText, PHOTO_PRICE_NOTE, productReelQuestion, shippingNote } from '../scripts/product-reel-lib.mjs';
+import { flatPriceLine, photoPriceText, photoPriceNote, PHOTO_PRICE_NOTE_TAIL, productReelQuestion, shippingNote } from '../scripts/product-reel-lib.mjs';
 test('仮想100人テストの直し: 1 か所だけの時は「どこで」と聞かない・「〜」をやめる・送料は確かめた時だけ「送料込み」', () => {
   const one = { date: '2026-12-21', checked_on: '2026-12-20', source: 'owner_pick', type: 'where_to_buy', query: '加湿器', label: '加湿器', product_name: '【クーポンで最安5580円】加湿器 5L', offers: [{ label: '楽天市場', price: 6780, shipping_included: true }], price: 6780, marketplace_label: '楽天市場' };
   const scenes = productReelScenes(one);
@@ -729,8 +729,8 @@ test('仮想100人テストの直し: 写真の値段の札は OCR の文字で�
   assert.equal(photoPriceText('KOIZUMI セラフラミック ヒーター 人感センサー お任せモード'), '');
   assert.equal(photoPriceText('眉も生え際もこれ1本! 2本セット'), '');
   const base = { pick: { date: '2026-12-21', label: '加湿器', product_name: '加湿器', offers: [{ label: '楽天市場', price: 6780 }], price: 6780, marketplace_label: '楽天市場' }, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==' };
-  assert.ok(productReelHtml({ ...base, photoNote: true }).includes(PHOTO_PRICE_NOTE));
-  assert.ok(!productReelHtml(base).includes(PHOTO_PRICE_NOTE));
+  assert.ok(productReelHtml({ ...base, photoNote: true }).includes(PHOTO_PRICE_NOTE_TAIL));
+  assert.ok(!productReelHtml(base).includes(PHOTO_PRICE_NOTE_TAIL));
   const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
   assert.match(script, /photoPriceText\(text\)/, '写真ごとに OCR の文字を確かめる');
   assert.match(script, /photoNote \}\)/, '注記の有無を動画に渡す');
@@ -822,8 +822,11 @@ test('improve: リールの着地に campaign を入れる（URL に無い時は
 test('12/20 再テストの直し: 写真の値段の注記は大きく（46px・黄色の帯）、注記がある時は写真と商品名を上へ詰めて重ねない', () => {
   const base = { pick: { date: '2026-12-21', label: '加湿器', product_name: '加湿器', offers: [{ label: '楽天市場', price: 6780 }], price: 6780, marketplace_label: '楽天市場' }, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==' };
   const html = productReelHtml({ ...base, photoNote: true });
-  assert.equal(PHOTO_PRICE_NOTE, '写真の値段はお店の表示（クーポン等）');
-  assert.match(html, /id="pn" style="top:1588px;z-index:9" data-safe><span style="display:inline-block;font-size:46px/u);
+  // 12/20 3 回目のテスト → 大隆さん ok: どちらを信じればいいかを言い切る（今の値段は、HOSHILU が確かめたいちばん安い値段）
+  assert.equal(photoPriceNote(6780), '今の値段は 6,780円（写真の値段はお店の表示）');
+  assert.match(html, /id="pn" style="top:1588px;z-index:9" data-safe><span id="pnt" style="display:inline-block;white-space:nowrap;font-size:44px/u);
+  assert.match(html, /<span style="color:#e5266f">今の値段は 6,780円<\/span>（写真の値段はお店の表示）/u);
+  assert.match(html, /while\(n\.getBoundingClientRect\(\)\.width>950&&f>28\)/u, '1 行に収まるまで小さくする');
   assert.match(html, /id="p1" style="top:560px;width:820px;height:820px;/u);
   assert.match(productReelHtml(base), /id="p1" style="top:560px;width:900px;height:900px;/u, '注記が無い時は今までどおり');
 });
