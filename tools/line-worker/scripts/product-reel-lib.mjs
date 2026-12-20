@@ -8,6 +8,7 @@
 
 import { productShortId } from '../src/product-reels.mjs';
 
+export const AMAZON_CAPTION_LINE = 'Amazonの値段は、商品ページの「Amazonでも探す」から確かめられます。';
 export const PRODUCT_REEL_CAMPAIGN = 'hoshilu-product-reel';
 export const SLOT_UTC = Object.freeze({ primary: '03:15', fallback: '03:45' });
 
@@ -305,6 +306,8 @@ export function productReelCaptionV2(pick) {
     `${shortProductName(pick.product_name, 40)}`,
     ...scenes.prices.map((item) => `${item.label}：${priceYen(item.price)}`),
     `（${scenes.checked}）`,
+    // 12/20 仮想100人テスト「楽天しか出ない（Amazonと並べたい）」・大隆さん「Amazonも比較に入るように」（値段は出さない）
+    AMAZON_CAPTION_LINE,
     dropLine(pick),
     // 12/20 仮想100人テスト・大隆さん ok: リンクの先のどこにあるかまで書く（トップの見出しは「Instagramで紹介中」か「Instagramで見た商品、ここにあります」）
     `@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、この${scenes.hook.title}があります。`,
@@ -419,7 +422,7 @@ export function productReelThreadsCaption(pick) {
     ? `楽天市場とYahoo!ショッピングで${scenes.verdict.replace('の差', '差')}｜${scenes.hook.title}`
     : pick.type === 'price_drop' && dropLine(pick) ? `${scenes.hook.title}、${scenes.verdict}`
       : `${scenes.hook.title}、${scenes.prices[0].label}で${priceYen(scenes.prices[0].price)}`;
-  return [first, `PR｜${scenes.prices.map((item) => `${item.label} ${priceYen(item.price)}`).join('／')}（${scenes.checked}）`, '今の値段と価格の記録はこちら', THREADS_DISCLOSURE]
+  return [first, `PR｜${scenes.prices.map((item) => `${item.label} ${priceYen(item.price)}`).join('／')}（${scenes.checked}）`, '今の値段と価格の記録はこちら（Amazonでも探せます）', THREADS_DISCLOSURE]
     .join('\n').replace(/最安値?/gu, '');
 }
 export function productReelThreadsInsertSql({ pick, mediaUrl, scheduledAt, now = new Date(), slotDate = pick.date, aiGenerated = false, rev = '' }) {

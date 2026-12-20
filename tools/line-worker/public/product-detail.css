@@ -56,3 +56,4 @@
 .product-related-list li{margin:0 0 8px}
 .product-related-list a,.product-links a{color:#5140ba;font-weight:800;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .product-related-drop{display:block;color:var(--muted);font-size:12px}
+.product-buy.product-buy-amazon{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}.product-amazon-row{margin-top:14px}

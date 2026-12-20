@@ -123,6 +123,8 @@ function chart(series) {
   return svg;
 }
 
+export const AMAZON_SEARCH_NOTE = 'Amazonの値段は、HOSHILUではまだ確かめていません。同じ商品か・値段・送料を、Amazonの検索結果で確かめてください。';
+
 export function quickBuyOffers(offers = []) {
   const seen = new Set();
   const picked = [];
@@ -256,6 +258,16 @@ function render(data) {
     buy.append(el('p', 'product-offer-note', `価格・送料・在庫は ${fetchedLabel(data.current.fetched_at)} 時点の確認値です。購入前に販売先でご確認ください。`));
   } else {
     buy.append(el('p', '', '購入先をいま確認できませんでした。'));
+  }
+  // 12/20 大隆さん「Amazonも比較に入るように」: Amazon の値段はまだ確かめられないので、検索結果へ進む入口だけ出す（値段は出さない）
+  if (data.amazon_search_url) {
+    const row = el('p', 'product-buy-row product-amazon-row');
+    const a = el('a', 'product-buy product-buy-amazon', 'Amazonでも探す');
+    a.href = data.amazon_search_url; a.target = '_blank'; a.rel = 'noopener noreferrer sponsored';
+    a.addEventListener('click', () => send('marketplace_click', { marketplace: 'AMAZON_JP', content: 'product_detail_amazon_search' }));
+    row.append(a);
+    buy.append(row);
+    buy.append(el('p', 'product-offer-note', AMAZON_SEARCH_NOTE));
   }
   root.append(buy);
 

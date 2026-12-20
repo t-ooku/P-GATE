@@ -71,7 +71,7 @@ test('/product は noindex の HTML、/api/product は不正キーを 400 にす
   assert.equal(page.headers.get('x-robots-tag'), 'noindex');
   const html = await page.text();
   assert.match(html, /data-key="RAKUTEN:shop-a:item-1"/u);
-  assert.match(html, /product-detail\.mjs\?v=10/u);
+  assert.match(html, /product-detail\.mjs\?v=11/u);
   const bad = await handleProductDetailRoutes(new Request('https://hoshilu.app/api/product?key=AMAZON:B000'), rakutenEnv, {}, {});
   assert.equal(bad.status, 400);
   assert.equal((await handleProductDetailRoutes(new Request('https://hoshilu.app/product'), rakutenEnv, {}, {})).status, 404);
@@ -158,7 +158,7 @@ test('記録 14 日以上の商品ページは index・本文つき（D1 だけ�
   assert.match(html, /<section class="product-head"><img src="https:\/\/thumbnail\.image\.rakuten\.co\.jp\/@0_mall\/shop-a\/cabinet\/1\.jpg\?_ex=600x600" alt=""/u, '画面にも同じ写真');
   assert.doesNotMatch(html, /今が底値|買い時|必ず/u);
   for (const marker of ['product-head', 'product-now', 'product-history', 'product-offers']) assert.ok(html.includes(`class="${marker}"`), marker);
-  assert.match(html, /product-detail\.mjs\?v=10/u, '開いたあとは最新の価格に差し替える');
+  assert.match(html, /product-detail\.mjs\?v=11/u, '開いたあとは最新の価格に差し替える');
   // 2026-11-22 大隆さん「ok」: 記録が直近にある商品は、グラフのすぐ下に LINE の値下がり見張り（入口 from=product）
   assert.match(html, /<svg class="product-chart"[\s\S]*?<\/svg><p class="product-line-watch-row"><a class="product-line-watch" href="\/line\/watch\?key=RAKUTEN%3Ashop-a%3Aitem-1&amp;from=product" rel="nofollow">この値段より下がったらLINEで知らせる<\/a><\/p><\/section>/u);
   // 記録が古い（最後の記録が 3 日より前）商品には出さない
@@ -322,4 +322,36 @@ test('仮想100人テストの直し: 商品ページの見出しから販売店
   assert.equal(productDisplayName('【公式】'), '【公式】', '全部消えるなら元のまま');
   const client = readFileSync(new URL('../public/product-detail.mjs', import.meta.url), 'utf8');
   assert.match(client, /offer\.tracking_url && !shownAbove\.has\(offer\)/u, '上の「◯◯で見る」と同じ販売ページのボタンを表に重ねない');
+});
+
+// 12/20 仮想100人テスト「楽天しか出ない（Amazonと並べたい）」・大隆さん「Amazonも比較に入るように」（Creators API の鍵が入るまでは検索への入口だけ）
+test('Amazonでも探す: 商品名の頭の言葉（JAN があれば JAN）で Amazon の検索結果へ /go 経由。値段は出さない', async (t) => {
+  const { amazonSearchQuery, amazonSearchDestination, renderProductSeoBody, AMAZON_SEARCH_NOTE } = await import('../src/product-detail.mjs');
+  assert.equal(amazonSearchQuery('【クーポンで最安5580円】「楽天1位」加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式 加湿器 おしゃれ'), '加湿器 ハイブリッド加湿器 大容量 5L 超音波式');
+  assert.equal(amazonSearchQuery('何でも', 'JAN:4901234567894'), '4901234567894');
+  assert.equal(amazonSearchDestination(''), '');
+  assert.equal(new URL(amazonSearchDestination('テスト水筒 500ml 保冷')).searchParams.get('k'), 'テスト水筒 500ml 保冷');
+  assert.doesNotMatch(AMAZON_SEARCH_NOTE, /最安|安い/u);
+  // API: 署名は AMAZON_JP の検索として残る
+  const signed = [];
+  const fetcher = async (url) => Response.json(String(url).includes('itemCode=shop-a%3Aitem-1') ? rakutenPayload : { Items: [] });
+  const detail = await buildProductDetail(rakutenEnv, 'RAKUTEN:shop-a:item-1', { fetcher, sign: async (p) => { signed.push(p); return `https://hoshilu.app/go?token=${p.m}`; }, record: async () => ({}) });
+  assert.equal(detail.amazon_search_url, 'https://hoshilu.app/go?token=AMAZON_JP');
+  const amazon = signed.find((p) => p.m === 'AMAZON_JP');
+  assert.equal(new URL(amazon.d).hostname, 'www.amazon.co.jp');
+  assert.equal(amazon.j, 'RAKUTEN:shop-a:item-1:AMAZON_JP:search');
+  // 商品が取れない時は出さない
+  const gone = await buildProductDetail(rakutenEnv, 'RAKUTEN:shop-z:gone', { fetcher: async () => Response.json({ Items: [] }), sign: async () => 'x', record: async () => ({}) });
+  assert.equal(gone.amazon_search_url, '');
+  // サーバーの本文: 買う場所の下に「Amazonでも探す」と注意書き。値段は書かない
+  const html = renderProductSeoBody({ name: 'テスト水筒', marketplace_label: '楽天市場', latest_price: 2480, latest_date: '2026-12-20', shipping_included: true, history: { series: [], recording_since: '2026-12-01' } }, '', { amazonUrl: 'https://hoshilu.app/go?token=a' });
+  assert.match(html, /<a class="product-buy product-buy-amazon" href="https:\/\/hoshilu\.app\/go\?token=a" rel="nofollow sponsored noopener noreferrer">Amazonでも探す<\/a>/u);
+  assert.ok(html.includes(AMAZON_SEARCH_NOTE));
+  // 開いたあとの画面も同じ入口・同じ注意書き。フッターにアソシエイトの表示
+  const client = read('public/product-detail.mjs');
+  assert.match(client, /data\.amazon_search_url/u);
+  assert.match(client, /'Amazonでも探す'/u);
+  assert.ok(client.includes(AMAZON_SEARCH_NOTE));
+  const page = await handleProductDetailRoutes(new Request('https://hoshilu.app/product?key=RAKUTEN:shop-a:item-1'), rakutenEnv, {}, {});
+  assert.match(await page.text(), /Amazonのアソシエイトとして、HOSHILUは適格販売により収入を得ています。/u);
 });
