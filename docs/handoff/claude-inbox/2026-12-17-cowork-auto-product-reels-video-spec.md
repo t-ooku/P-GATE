@@ -211,3 +211,13 @@ kpi: purchase_clicks
 - 予定: 12:15 JST・Threads 15 分後・ストーリーズ 30 分後
 - 動画: https://hoshilu.app/social/reels/product/20261220.mp4
 - スクショ（0・7・11 秒）: ![2026-12-20-product-reel-00s.jpg](assets/2026-12-20-product-reel-00s.jpg) ![2026-12-20-product-reel-07s.jpg](assets/2026-12-20-product-reel-07s.jpg) ![2026-12-20-product-reel-11s.jpg](assets/2026-12-20-product-reel-11s.jpg)
+
+### 2026-12-20 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-21 を作成
+- 商品: 【クーポンで最安5580円】「楽天1位」加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式 加湿器 おしゃれ 4重除菌 6段階調節 卓上加湿器 上部給水 湿度設定 自動湿度調節 空焚き防止 UVライト付き タイマー アロマ対応 静音（RAKUTEN:liberesta:10000108）・選び方 owner_pick／where_to_buy
+- 価格: 楽天市場 6,780円（12/20 確認・送料込み）
+- 1 行目: PR｜ハイブリッド加湿器5L、楽天市場で6,780円
+- 音: 0〜5.5 秒（BGM）平均 -15.2 dB（-12.8 LUFS）、6〜8.5 秒（BGM だけ）平均 -14.8 dB（-12.4 LUFS）。-14 LUFS にそろえた後の BGM の音量 0.32 → 1
+- AI 女優: なし（0 円版）
+- 予定: 12:15 JST・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261221.mp4
+- スクショ（0・7・11 秒）: ![2026-12-21-product-reel-00s.jpg](assets/2026-12-21-product-reel-00s.jpg) ![2026-12-21-product-reel-07s.jpg](assets/2026-12-21-product-reel-07s.jpg) ![2026-12-21-product-reel-11s.jpg](assets/2026-12-21-product-reel-11s.jpg)

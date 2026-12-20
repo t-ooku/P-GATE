@@ -1,0 +1,84 @@
+{
+  "pick": {
+    "date": "2026-12-21",
+    "source": "owner_pick",
+    "type": "where_to_buy",
+    "pick_ref": "ハイブリッド加湿器 5L",
+    "query": "ハイブリッド加湿器 5L",
+    "record_key": "RAKUTEN:liberesta:10000108",
+    "yahoo_record_key": "",
+    "product_name": "【クーポンで最安5580円】「楽天1位」加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式 加湿器 おしゃれ 4重除菌 6段階調節 卓上加湿器 上部給水 湿度設定 自動湿度調節 空焚き防止 UVライト付き タイマー アロマ対応 静音",
+    "price": 6780,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/12178158/12277475/m1--5580.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Aliberesta%3A10000108",
+    "label": "ハイブリッド加湿器5L",
+    "features": [
+      "大容量",
+      "5L"
+    ],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 6780,
+        "shipping_included": true
+      }
+    ],
+    "gap": 0,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/12178158/12277475/m1--5580.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/12178158/12277475/m1--5580.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/10276638/xx2.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/10276638/xx1-1.jpg?_ex=600x600"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00u2jdn.wlsl517a.g00u2jdn.wlsl6e09/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fliberesta%2Faqua-m1%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fliberesta%2Fi%2F10000108%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-20",
+    "tried": [],
+    "resolved_at": "2026-12-20T09:15:45.261Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/liberesta/cabinet/10276638/xx2.jpg?_ex=600x600",
+    "flat_days": 23
+  },
+  "caption": "PR｜ハイブリッド加湿器5L、楽天市場で6,780円\nHOSHILUの記録では23日間 6,780円のまま。急いで買わなくて大丈夫\n加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式 加湿器 おしゃれ…\n楽天市場：6,780円\n（12/20 確認・送料込み）\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このハイブリッド加湿器5Lがあります。\n保存して、あとで値段を比べてね。\n\n#ハイブリッド加湿器 #5L #価格比較 #楽天市場 #HOSHILU",
+  "media_url": "https://hoshilu.app/social/reels/product/20261221.mp4",
+  "stills": [
+    "2026-12-21-product-reel-00s.jpg",
+    "2026-12-21-product-reel-07s.jpg",
+    "2026-12-21-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-20T10:16:56.667Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2026-12-20T10:17:03.468Z",
+  "slot_date": "2026-12-21",
+  "scheduled_at": "2026-12-21T03:15:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261221"
+}
