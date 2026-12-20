@@ -100,3 +100,24 @@ kpi: reel_reach → landing_view → purchase_clicks
 **まだのこと**
 - 決定 2 の QA 端末での通し確認（Cowork／Codex）、決定 4 の 2 行目をどうするか（統括）、product-picks.md の説明の更新（Claude、次の巡回）。
 - 12/20 のダルバの価格表示の件は別の受信箱（2026-12-20-codex-dalba-variant-qa.md）に書いた。
+
+### 2026-12-20 20:13 巡回（Claude・20:15 JST）
+- 状態: **IN_PROGRESS** のまま（残りは下の「まだのこと」）。
+- **実装**: product-picks.md に数え方を書いた（[PATCH] #949、コミット f44f447）。書いた中身は「posted_at は Instagram リールが PUBLISHED になった時だけ、次の実行の最初に確かめて書く」「REVIEW_REQUIRED／CANCELLED で終わった指名は また選べる（手で外した時は queued_not_published）」「直近 14 日の判定は APPROVED／PUBLISHING／PUBLISHED を除く（予約中も入れる理由つき）」「12/22〜1/4 の 0 円版は 1 日おきに 21:45」。説明の文書だけで、コード・行は変えていない。
+  - 本番反映: #949 の apply-patch が 20:18 JST に git am → テスト → push → deploy → health まで成功（Issue の ✅ コメントで確認）。手元のテストは 3,453 件 pass。
+- **キュー反映（D1、20:2x JST に読み取り）**
+  - 12/20 分（0 円版）: Instagram リール `hoshilu-product-reel-instagram-20261220` は 14:02 JST に PUBLISHED。Threads は 14:17、ストーリーズは 14:32 に PUBLISHED。3 行とも last_error なし。
+  - 12/21 分: Instagram・Threads・ストーリーズの 3 行が APPROVED。予定は 12:15・12:30・12:45 JST。12/21 は夜の試し（12/22 から）の前なので 12:15 で合っている。
+  - 12/22 の夜枠（21:45）の予約: まだ無い。12/21 の実行の後に見る。
+- **着地（決定 2 の確かめ）**: content=20261220 の着地は、QA を除くと **0 件**。12/20 のリールは公開から約 6 時間たっているが、着地がまだ無い。そのため、campaign を補う直し（#943）が本番の行で効いているかは **未確認**。QA 端末での通し確認も未確認のまま（このセッションからは hoshilu.app に届かない）。
+- **成果の数字（D1 の実測、20:2x JST）**
+  - 購入先クリック: 今日（12/20 JST）13 件・12 セッション。14:30 以降の 12 件はすべて商品ページから楽天。
+    - 16:57 JST の 16 秒のあいだに、別々のセッションから 6 件が来ている。19:07〜19:08 にも 3 件。
+    - 機械の可能性があるが、人か機械かは判定していない。そのため成果には数えない。
+    - リール経由（`:c=`）は全期間で 0 件。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件。
+  - 有料契約: 0 件。seller_billing_ledger は 0 行、stripe_subscription_id のある seller_billing_accounts も 0 行。
+- **まだのこと**
+  - 決定 2 の QA 端末での通し確認（Cowork／Codex）。
+  - 決定 4 で 2 行目をどうするか（統括の判断）。
+  - 12/22 の夜枠の予約を D1 で確かめる（Claude、12/21 の巡回）。
