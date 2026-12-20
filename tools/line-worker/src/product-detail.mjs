@@ -32,6 +32,35 @@ export function productDisplayName(name = '') {
   return text.length >= 4 ? text : raw;
 }
 
+// 12/20 仮想100人テスト「楽天しか出ない（Amazonと並べたい）」33人・大隆さん「Amazonも比較に入るように」:
+// Amazon の値段はまだ確かめられない（Creators API の鍵が未設定）。商品ページから Amazon の検索結果へ進めるようにする。
+// 検索語は JAN があれば JAN、無ければ宣伝文を外した商品名の頭の言葉（5 語・40 字まで）。値段は出さない・最安と言わない。
+// タグ（アソシエイト）は /go が付ける。Amazon の商品画像は使わない。
+export const AMAZON_SEARCH_NOTE = 'Amazonの値段は、HOSHILUではまだ確かめていません。同じ商品か・値段・送料を、Amazonの検索結果で確かめてください。';
+export function amazonSearchQuery(name = '', key = '') {
+  const jan = /^JAN:(\d{8}|\d{13})$/u.exec(String(key || ''));
+  if (jan) return jan[1];
+  const tokens = [];
+  for (const token of productDisplayName(name).replace(/[!-/:-@[-`{-~、。・！？「」『』（）()／|｜]+/gu, ' ').split(/\s+/u)) {
+    if (!token || tokens.includes(token)) continue;
+    if (tokens.length >= 5 || [...tokens, token].join(' ').length > 40) break;
+    tokens.push(token);
+  }
+  return tokens.join(' ');
+}
+export function amazonSearchDestination(name = '', key = '') {
+  const query = amazonSearchQuery(name, key);
+  if (!query) return '';
+  const url = new URL('https://www.amazon.co.jp/s');
+  url.searchParams.set('k', query);
+  return url.toString();
+}
+async function signAmazonSearch(sign, name, key) {
+  const destination = amazonSearchDestination(name, key);
+  if (!sign || !destination) return '';
+  try { return await sign({ d: destination, m: 'AMAZON_JP', j: `${key}:AMAZON_JP:search` }); } catch { return ''; }
+}
+
 export function normalizeProductKey(value) {
   const key = String(value || '').trim();
   if (!KEY_PATTERN.test(key) || /^(?:RAKUTEN|YAHOO):https?:/iu.test(key)) return '';
@@ -112,6 +141,7 @@ export async function buildProductDetail(env, key, { fetcher = fetch, now = new 
     offers.push(presentOffer(candidate, offer, trackingUrl));
   }
   const history = await priceHistorySummary(env, key, { now });
+  const amazonSearchUrl = candidate ? await signAmazonSearch(sign, candidate.display_name || candidate.product_name || '', key) : '';
   return {
     ok: true,
     key,
@@ -123,7 +153,8 @@ export async function buildProductDetail(env, key, { fetcher = fetch, now = new 
     } : null,
     current: { status: current.status, fetched_at: now.toISOString(), offers },
     history: history || { record_key: key, measurable: false, reason: 'HISTORY_UNAVAILABLE' },
-    line_watch: watchable && Boolean(history?.measurable)
+    line_watch: watchable && Boolean(history?.measurable),
+    amazon_search_url: amazonSearchUrl
   };
 }
 
@@ -137,9 +168,9 @@ export const LINE_WATCH_LABEL = 'この値段より下がったらLINEで知ら�
 export const productLineWatchHref = (key) => `/line/watch?key=${encodeURIComponent(key)}&from=product`;
 
 const PAGE_HEAD_START = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`;
-const PAGE_HEAD_END = `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/product-detail.css?v=7"><link rel="icon" href="/icons/icon.svg">`;
-const PAGE_SCRIPTS = `<script type="module" src="/growth-analytics.mjs?v=27"></script><script type="module" src="/product-detail.mjs?v=10"></script>`;
-const PAGE_FOOTER = `<footer><span>© HOSHILU</span><span class="associate-disclosure">楽天アフィリエイト、およびバリューコマース（Yahoo!ショッピング等）のリンクから収入を得る場合があります。価格・送料・在庫は取得時点の確認値で、購入前に販売先でご確認ください。</span></footer>`;
+const PAGE_HEAD_END = `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/product-detail.css?v=8"><link rel="icon" href="/icons/icon.svg">`;
+const PAGE_SCRIPTS = `<script type="module" src="/growth-analytics.mjs?v=27"></script><script type="module" src="/product-detail.mjs?v=11"></script>`;
+const PAGE_FOOTER = `<footer><span>© HOSHILU</span><span class="associate-disclosure">Amazonのアソシエイトとして、HOSHILUは適格販売により収入を得ています。楽天アフィリエイト、およびバリューコマース（Yahoo!ショッピング等）のリンクから収入を得る場合があります。価格・送料・在庫は取得時点の確認値で、購入前に販売先でご確認ください。</span></footer>`;
 const PAGE_HEADER = `<header class="topbar"><a class="brand" href="/"><img src="/icons/icon.svg" width="40" height="40" alt=""><span>HOSHILU</span></a></header>`;
 export const SEO_MIN_DAYS = 14;
 export const SITEMAP_PRODUCTS_PATH = '/sitemap-products.xml';
@@ -286,7 +317,7 @@ function jsonLd(snapshot, canonical) {
 }
 
 // 本文（サーバー側）。public/product-detail.mjs と同じ順序・同じクラス名。開いたあとに最新の価格へ差し替わる。
-export function renderProductSeoBody(snapshot, buyUrl = '', { lineWatch = false } = {}) {
+export function renderProductSeoBody(snapshot, buyUrl = '', { lineWatch = false, amazonUrl = '' } = {}) {
   const h = snapshot.history;
   const lines = comparisonLines(h, snapshot.latest_price).map((line) => `<li>${esc(line)}</li>`).join('');
   const buy = buyUrl ? `<p class="product-buy-row"><a class="product-buy" href="${esc(buyUrl)}" rel="nofollow sponsored noopener noreferrer">${esc(snapshot.marketplace_label)}で買う</a></p>` : '';
@@ -294,10 +325,10 @@ export function renderProductSeoBody(snapshot, buyUrl = '', { lineWatch = false 
   return `<section class="product-head">${photo}<div class="product-head-text"><h1 class="product-name">${esc(snapshot.name)}</h1><p class="product-mall">${esc(snapshot.marketplace_label)} で確認した商品</p></div></section>
 <section class="product-now"><h2>今いくら？</h2><p class="product-now-price">${esc(yen(snapshot.latest_price))}</p><p class="product-now-note">${snapshot.shipping_included ? '送料込み' : '送料未確認・商品価格のみ'} ／ ${esc(snapshot.marketplace_label)} ／ ${esc(slashDate(snapshot.latest_date))} の記録（開くと最新の価格を確認します）</p>${buy}</section>
 <section class="product-history"><h2>過去の価格と比べる</h2><ul class="product-history-list">${lines}</ul><p class="product-history-since">HOSHILUでの価格記録開始：${esc(slashDate(h.recording_since))}（記録は1日1回。無い日は空白のままにしています）</p>${priceChartSvg(h.series)}${lineWatch ? `<p class="product-line-watch-row"><a class="product-line-watch" href="${esc(productLineWatchHref(snapshot.key))}" rel="nofollow">${LINE_WATCH_LABEL}</a></p>` : ''}</section>
-<section class="product-offers"><h2>買う場所を選ぶ</h2>${buy ? `<p class="product-offer-note">上の「${esc(snapshot.marketplace_label)}で買う」から販売ページへ進めます。価格・送料・在庫は販売先でご確認ください。</p>` : '<p>販売先のリンクは、開いたあとに最新の価格と一緒に表示します。</p>'}</section>`;
+<section class="product-offers"><h2>買う場所を選ぶ</h2>${buy ? `<p class="product-offer-note">上の「${esc(snapshot.marketplace_label)}で買う」から販売ページへ進めます。価格・送料・在庫は販売先でご確認ください。</p>` : '<p>販売先のリンクは、開いたあとに最新の価格と一緒に表示します。</p>'}${amazonUrl ? `<p class="product-buy-row product-amazon-row"><a class="product-buy product-buy-amazon" href="${esc(amazonUrl)}" rel="nofollow sponsored noopener noreferrer">Amazonでも探す</a></p><p class="product-offer-note">${AMAZON_SEARCH_NOTE}</p>` : ''}</section>`;
 }
 
-export function renderProductPage(key, snapshot = null, { origin = 'https://hoshilu.app', buyUrl = '', lineWatch = false, drops = [] } = {}) {
+export function renderProductPage(key, snapshot = null, { origin = 'https://hoshilu.app', buyUrl = '', lineWatch = false, drops = [], amazonUrl = '' } = {}) {
   const canonical = productCanonical(key, origin);
   const indexable = Boolean(snapshot);
   const head = indexable
@@ -305,7 +336,7 @@ export function renderProductPage(key, snapshot = null, { origin = 'https://hosh
     : '<meta name="robots" content="noindex">';
   const title = indexable ? seoTitle(snapshot) : '今いくら？｜ホシル';
   const main = indexable
-    ? `<main class="product-detail" id="productDetail" data-key="${esc(key)}">${renderProductSeoBody(snapshot, buyUrl, { lineWatch })}<p class="product-detail-loading" id="productStatus" role="status" hidden></p></main>`
+    ? `<main class="product-detail" id="productDetail" data-key="${esc(key)}">${renderProductSeoBody(snapshot, buyUrl, { lineWatch, amazonUrl })}<p class="product-detail-loading" id="productStatus" role="status" hidden></p></main>`
     : `<main class="product-detail" id="productDetail" data-key="${esc(key)}">
   <p class="product-detail-loading" id="productStatus" role="status">価格を確認しています…</p>
 </main>`;
@@ -369,12 +400,13 @@ export async function handleProductDetailRoutes(request, env, ctx, deps = {}) {
     if (snapshot?.product_url && deps.sign) {
       try { buyUrl = await deps.sign({ d: snapshot.product_url, m: snapshot.marketplace, j: `${key}:${snapshot.marketplace}:seo` }); } catch { buyUrl = ''; }
     }
+    const amazonUrl = snapshot ? await signAmazonSearch(deps.sign, snapshot.name, key) : '';
     const lineWatch = snapshot ? await hasFreshObservation(env, key, deps.now || new Date()) : false;
     let drops = [];
     if (snapshot) {
       try { drops = (await loadSharedPriceDrops(env, deps.now || new Date(), deps.cache)) || []; } catch { drops = []; }
     }
-    return renderProductPage(key, snapshot, { origin: url.origin, buyUrl, lineWatch, drops });
+    return renderProductPage(key, snapshot, { origin: url.origin, buyUrl, lineWatch, drops, amazonUrl });
   }
   if (url.pathname === '/api/product') {
     const key = normalizeProductKey(url.searchParams.get('key'));

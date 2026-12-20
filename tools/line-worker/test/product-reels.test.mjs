@@ -198,7 +198,7 @@ test('商品紹介リール: 値下がりで選んだ後に指名が足された
 
 // 2026-12-17 受信箱 2026-12-17-cowork-product-reels-threads.md
 import { productKeyFromShortId, productShortId, productShortRedirect } from '../src/product-reels.mjs';
-import { productReelThreadsCaption, productReelThreadsInsertSql, productReelThreadsLink, THREADS_DISCLOSURE } from '../scripts/product-reel-lib.mjs';
+import { AMAZON_CAPTION_LINE, productReelThreadsCaption, productReelThreadsInsertSql, productReelThreadsLink, THREADS_DISCLOSURE } from '../scripts/product-reel-lib.mjs';
 
 test('Threads: 商品ページへ直行する ASCII だけの /p/<id>（日本語・% を入れない）。開くと /product?key=… へ 302', () => {
   const key = 'RAKUTEN:at-life:12337186';
@@ -730,7 +730,10 @@ test('仮想100人テストの直し: 値段がずっと同じ時はキャプシ
   assert.equal(flatPriceLine({ ...one, flat_days: 30, offers: [{ price: 1 }, { price: 2 }] }), '', '2 か所の時は言わない');
   const caption = productReelCaptionV2(one);
   assert.match(caption, /@hoshilu\.app のプロフィールのリンク → トップの「Instagram」の棚に、この加湿器があります。/);
-  assert.doesNotMatch(caption, /最安/);
+  assert.doesNotMatch(caption, /最安/);  // 12/20 大隆さん「Amazonも比較に入るように」: 値段は書かず、商品ページの入口を案内する
+  assert.ok(caption.split('\n').includes(AMAZON_CAPTION_LINE));
+  assert.doesNotMatch(AMAZON_CAPTION_LINE, /\d|円|最安/u);
+  assert.match(productReelThreadsCaption(one), /今の値段と価格の記録はこちら（Amazonでも探せます）/u);
 });
 
 test('仮想100人テストの直し: 写真の値段の札は OCR の文字で見つけ、どれにもある時は注記を出す', () => {

@@ -48,6 +48,11 @@ source: 大隆さん 12/20 管理画面のスクショ 9 枚（11:23〜11:24、�
   - 12/21 の 2 本は 5.2 秒で言い終わっていたのに、7.0 秒と測って speech_too_long で落とした（672 クレジットが無駄に）。言葉の終わりで測るように直した。
   - [ ] 次: 次の女優の日（12/23 水）に、合格して女優付きで出るかを確かめる。
 
+- [ ] **B6. Amazon も比べる（12/20 大隆さん「Amazonも比較に入るように」→「両方」）**
+  - [x] 12/20: 商品ページに「Amazonでも探す」（Amazon の検索結果へ・/go 経由・アソシエイトのタグは /go が付ける。値段は出さない）。リールの投稿文・Threads にも一言。商品ページのフッターにアソシエイトの表示。
+  - [ ] 次: Amazon の値段も並べる。本番の Worker に Creators API の鍵（AMAZON_CREATORS_CREDENTIAL_ID / _SECRET / _VERSION）が要る（12/20 時点で未設定。`/health` の amazon_creators_configured=false）。鍵は大隆さんが Cloudflare に入れる（チャットに貼らない）。入ったら、JAN で同じ商品を確かめられた時だけ表に並べる。
+  - 数字: 「Amazonでも探す」の押された数（marketplace_click・content=product_detail_amazon_search、/go の so=PRODUCT_DETAIL・m=AMAZON_JP）を週次 PDCA で見る。
+
 ## C. 表示の古さ
 - [ ] **C1. 管理画面の SNS 投稿運用のカードの説明が古い**
   - X のカードに「毎日20:15（22歳設定v2 AI女優リール…）」と出ているが、X は止めている。失敗 26 件の内訳も見えない。
