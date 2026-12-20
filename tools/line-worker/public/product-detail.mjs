@@ -231,6 +231,8 @@ function render(data) {
     for (const h of ['販売先', '商品価格', '送料', '合計', '在庫', '']) tr.append(el('th', '', h));
     thead.append(tr); table.append(thead);
     const tbody = el('tbody');
+    // 12/20 仮想100人テスト・大隆さん ok: 上の「◯◯で見る」と同じ販売ページへのボタンは、表にもう一度出さない（「見る」と「買う」の違いが分からない）
+    const shownAbove = new Set(quickBuyOffers(offers).map((item) => item.offer));
     for (const offer of offers) {
       const row = el('tr');
       const cellOf = (label, text) => { const td = el('td', '', text); td.dataset.label = label; return td; };
@@ -240,7 +242,7 @@ function render(data) {
       row.append(cellOf('合計', offer.total === null ? '—' : yen(offer.total)));
       row.append(cellOf('在庫', stockLabel(offer.stock_status)));
       const cell = el('td');
-      if (offer.tracking_url) {
+      if (offer.tracking_url && !shownAbove.has(offer)) {
         const a = el('a', 'product-buy', `${offer.marketplace_label}で買う`);
         a.href = offer.tracking_url; a.target = '_blank'; a.rel = 'noopener noreferrer sponsored';
         a.addEventListener('click', () => send('marketplace_click', { marketplace: offer.marketplace, content: 'product_detail' }));

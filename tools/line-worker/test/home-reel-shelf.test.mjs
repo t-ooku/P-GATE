@@ -130,7 +130,7 @@ test('product page events carry the visit source so shelf visits can be followed
   const client = read('public/product-detail.mjs');
   assert.match(client, /const attribution = window\.HoshiluGrowthAttribution \|\| \{\};/u);
   assert.match(client, /\.\.\.origin, \.\.\.extra/u, '置き場所（content）は今までどおり');
-  assert.match(read('src/product-detail.mjs'), /growth-analytics\.mjs\?v=\d+"><\/script><script type="module" src="\/product-detail\.mjs\?v=9"/u, 'growth-analytics が先に読まれて流入元が決まる');
+  assert.match(read('src/product-detail.mjs'), /growth-analytics\.mjs\?v=\d+"><\/script><script type="module" src="\/product-detail\.mjs\?v=10"/u, 'growth-analytics が先に読まれて流入元が決まる');
 });
 
 // 2026-12-19 大隆さん「ホシル内のここでもリール再生ボタン押したら再生できるようにして」
@@ -152,4 +152,18 @@ test('reel shelf: the reel video plays in place when the image is tapped; the te
   assert.match(analytics, /!event\.target\?\.closest\?\.\('\.reel-shelf-figure\[data-video\]'\)/u, '画像を押した時は click に数えない');
   const { normalizeGrowthEvent } = await import('../src/growth-events.mjs');
   assert.equal(normalizeGrowthEvent({ event_type: 'home_reel_shelf_play' }).event_type, 'home_reel_shelf_play');
+});
+
+// 2026-12-20 仮想100人テスト（シミュレーション）の直し: 送料は商品ページの表記とそろえる・プロフィールのリンクから来た人にも Instagram の見出し
+test('仮想100人テストの直し: 棚の一言に「送料別」と書かない・Instagram のアプリ内ブラウザ（UA）も Instagram から来た人として見る', () => {
+  assert.doesNotMatch(reelShelfNote([{ ai_generated: false }]), /送料別/u);
+  assert.match(reelShelfNote([{ ai_generated: false }]), /送料は商品ページで確認できます/u);
+  // public/reel-shelf.mjs は document を読むので、判定の関数だけ取り出して確かめる
+  const source = readFileSync(new URL('../public/reel-shelf.mjs', import.meta.url), 'utf8');
+  const body = source.slice(source.indexOf('export function cameFromInstagram'), source.indexOf('function image('));
+  const cameFromInstagram = new Function(`${body.replace('export ', '')}; return cameFromInstagram;`)();
+  assert.equal(cameFromInstagram('', '', '', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 312.0.0.32.112'), true);
+  assert.equal(cameFromInstagram('', '', '', 'Mozilla/5.0 (iPhone) Safari/604.1'), false);
+  assert.equal(cameFromInstagram('?utm_source=instagram', '', '', ''), true);
+  assert.match(source, /cameFromInstagram\(location\.search, document\.referrer, window\.HoshiluGrowthAttribution\?\.source, navigator\.userAgent\)/u);
 });

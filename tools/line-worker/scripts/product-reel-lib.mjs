@@ -1,7 +1,8 @@
 // 商品紹介リール（scripts/product-reel.mjs）の文字・枠・SQL を作る部分（テストできるように分けた）。
 // 受信箱 docs/handoff/claude-inbox/2026-12-17-cowork-auto-product-reels.md・統括の修正（12/17）に合わせる:
 // - 毎日 12:15 JST（03:15Z）。前後 30 分に既存の Instagram 行がある日は 12:45（03:45Z）
-// - キャプションの先頭は「PR｜」。「最安」「最安値」と断定しない・#最安値 は使わない。送料は比べない（「送料別」）
+// - キャプションの先頭は「PR｜」。「最安」「最安値」と断定しない・#最安値 は使わない。送料は比べない
+//   （12/20 仮想100人テスト・大隆さん ok: 送料込みと確かめた時だけ「送料込み」、それ以外は「送料は販売ページで確認」。商品ページの表記とそろえる）
 // - 楽天市場・Yahoo!ショッピングは文字の名前で出してよい（12/17〜。ロゴは使わない・公式に見せない）
 // - 体験・効能は言わない（価格と買える場所だけ）。数字は D1 の実測・公式 API の値だけ
 
@@ -30,6 +31,29 @@ export function shortProductName(name, max = 32) {
 }
 
 // 値下がりの言い方（記録した最高値と今の価格の差。記録が 2 日以上ある時だけ）
+// 送料の言い方。全部の販売先で送料込み（送料 0 円と確認）の時だけ「送料込み」。確かめていない時は言い切らない
+export function shippingNote(pick = {}) {
+  const offers = Array.isArray(pick.offers) && pick.offers.length ? pick.offers : [];
+  return offers.length && offers.every((offer) => offer?.shipping_included === true) ? '送料込み' : '送料は販売ページで確認';
+}
+
+// 12/20 仮想100人テスト・大隆さん ok: 販売店の写真に入った値段の札（「半額 SALE 5,580円」など）が、
+// HOSHILU の値段と食い違って見える。写真の文字（OCR）にこれが入っていたら、次の写真を使う
+export const PHOTO_PRICE_NOTE = '写真内の価格はお店の表示（クーポン・期間限定など）です';
+export function photoPriceText(text = '') {
+  const value = String(text || '').normalize('NFKC');
+  const match = value.match(/SALE|OFF|半額|割引|クーポン|ポイント|セール|\d[,.]\d{3}|\d+\s*円|\d+\s*%/iu);
+  return match ? match[0] : '';
+}
+
+// 12/20 仮想100人テスト・大隆さん ok: 値段がずっと同じ時は、キャプション 2 行目で事実を言う（7 日以上同じ時だけ）
+export function flatPriceLine(pick = {}) {
+  const days = Number(pick.flat_days) || 0;
+  const offers = Array.isArray(pick.offers) ? pick.offers : [];
+  if (days < 7 || offers.length !== 1) return '';
+  return `HOSHILUの記録では${days}日間 ${yen(offers[0].price || pick.price)}のまま。急いで買わなくて大丈夫`;
+}
+
 export function dropLine(pick) {
   const max = Number(pick?.max_price) || 0;
   const price = Number(pick?.price) || 0;
@@ -46,7 +70,7 @@ function hashtags(pick) {
 export function productReelCaption(pick) {
   const lines = [
     `PR｜${shortProductName(pick.product_name, 40)}`,
-    `${pick.marketplace_label}で ${yen(pick.price)}（${md(pick.checked_on || pick.date)} HOSHILU 確認・送料別）`,
+    `${pick.marketplace_label}で ${yen(pick.price)}（${md(pick.checked_on || pick.date)} HOSHILU 確認・${shippingNote(pick)}）`,
     dropLine(pick),
     '今の価格と価格の記録は @hoshilu.app のプロフィールのリンクから。',
     '価格は変わることがあります。購入前に販売ページで確かめてください。',
@@ -60,7 +84,7 @@ export function productReelCaption(pick) {
 export function productReelOverlays(pick) {
   const drop = dropLine(pick);
   return [
-    { kicker: 'PR｜いま売れている商品', title: shortProductName(pick.product_name, 30), sub: `${pick.marketplace_label}で ${yen(pick.price)}`, note: `${md(pick.checked_on || pick.date)} HOSHILU 確認・送料別` },
+    { kicker: 'PR｜いま売れている商品', title: shortProductName(pick.product_name, 30), sub: `${pick.marketplace_label}で ${yen(pick.price)}`, note: `${md(pick.checked_on || pick.date)} HOSHILU 確認・${shippingNote(pick)}` },
     { kicker: 'HOSHILUの価格の記録', title: drop ? `${yen(Number(pick.max_price) - Number(pick.price))} 下がっています` : '価格を毎日記録しています', sub: drop ? `2週間の最高値 ${yen(pick.max_price)} → 今 ${yen(pick.price)}` : '下がったら分かるように', note: drop ? `${Number(pick.days)}日分の記録` : '' },
     { kicker: '買える場所と今の価格', title: `${pick.marketplace_label}で買えます`, sub: '価格・送料・在庫を確認', note: '購入前に販売ページで確かめてください' }
   ];
@@ -206,7 +230,7 @@ export function productReelScenes(pick) {
   const strongGap = two && !weakPriceGap(pick);
   const label = String(pick.label || shortProductName(pick.product_name, 14));
   const drop = pick.type === 'price_drop' && Number(pick.max_price) > Number(pick.price) ? Number(pick.max_price) - Number(pick.price) : 0;
-  const checked = `${md(pick.checked_on || pick.date)} 確認・送料別`;
+  const checked = `${md(pick.checked_on || pick.date)} 確認・${shippingNote(pick)}`;
   // 特徴も、推奨・効能の言葉を含むものは出さない
   const features = (Array.isArray(pick.features) ? pick.features : []).filter((feature) => !new RegExp(SELLER_CLAIM_WORDS.source, 'u').test(String(feature))).slice(0, 2);
   const gap = two ? (pick.gap || (offers[offers.length - 1].price - offers[0].price)) : 0;
@@ -219,7 +243,8 @@ export function productReelScenes(pick) {
       // 値下がりは事実の言葉
       kicker: pick.seen_on ? 'SNSで見かける' : drop ? '値下がり中の' : '',
       title: label,
-      question: two ? ['楽天とYahoo!、', 'どっちが安い？'] : drop ? ['いくら下がった？'] : ['どこで、', 'いくらで買える？']
+      // 12/20 仮想100人テスト・大隆さん ok: 1 か所しか無い時に「どこで」と聞くと「楽天しか出ない」と引っかかる
+      question: two ? ['楽天とYahoo!、', 'どっちが安い？'] : drop ? ['いくら下がった？'] : [label.length <= 8 ? `この${label}、` : 'これ、', '今いくら？']
     },
     features: features.length ? features : [shortProductName(pick.product_name, 22)],
     featureNote: features.length ? '販売ページの記載より' : '',
@@ -231,8 +256,9 @@ export function productReelScenes(pick) {
     cta: ['今の値段は', 'プロフのリンクから'],
     // 統括 12/18: 保存・コメントを増やす（最後の画面の一言）
     save: REEL_SAVE_LINE,
-    // 統括レビュー 12/17: 最後まで「どの商品の話か」分かるように、写真と「楽天市場 796円〜」を残す
-    ctaPrice: `${cheapest.label} ${priceYen(cheapest.price)}〜`
+    // 統括レビュー 12/17: 最後まで「どの商品の話か」分かるように、写真と「楽天市場 796円」を残す
+    // 12/20 仮想100人テスト・大隆さん ok: 「〜」は意味が分からないのでやめる
+    ctaPrice: `${cheapest.label} ${priceYen(cheapest.price)}`
   };
 }
 
@@ -248,13 +274,14 @@ export function productReelCaptionV2(pick) {
     .filter((tag) => !/最安/u.test(tag)).slice(0, 6).join(' ');
   return [
     `PR｜${conclusion}`,
-    // 統括 12/18: 2 行目に答えやすい質問（コメントを増やす）
-    productReelQuestion(pick),
+    // 統括 12/18: 2 行目に答えやすい質問（コメントを増やす）。値段がずっと同じ時は事実の一言（12/20 仮想100人テスト）
+    flatPriceLine(pick) || productReelQuestion(pick),
     `${shortProductName(pick.product_name, 40)}`,
     ...scenes.prices.map((item) => `${item.label}：${priceYen(item.price)}`),
     `（${scenes.checked}）`,
     dropLine(pick),
-    '今の値段と価格の記録は @hoshilu.app のプロフィールのリンクから。',
+    // 12/20 仮想100人テスト・大隆さん ok: リンクの先のどこにあるかまで書く（トップの見出しは「Instagramで紹介中」か「Instagramで見た商品、ここにあります」）
+    `@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、この${scenes.hook.title}があります。`,
     `${REEL_SAVE_LINE}。`,
     '',
     tags
@@ -265,7 +292,7 @@ const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/gu, (c) => ({
 
 // 時刻 t（秒）を渡すと、その瞬間の画面になる 1 枚の HTML（window.seek(t)）。アニメーションは CSS ではなく seek で決める（毎回同じ絵になる）。
 // actress: true の時は、最初の 6.5 秒を「動く AI 女優の映像の上に重ねる字幕と商品の写真」（背景は透明）にする。
-export function productReelHtml({ pick, photo, proof, actress = false, chart = true, hook = ACTRESS_HOOK_SECONDS }) {
+export function productReelHtml({ pick, photo, proof, actress = false, chart = true, hook = ACTRESS_HOOK_SECONDS, photoNote = false }) {
   const s = productReelScenes(pick);
   const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA, actress, chart: Boolean(proof && chart), hook, cta: REEL_CTA_FROM }).replace(/</gu, '\\u003c');
   const aiBand = '<div class="note" style="margin-top:10px;display:inline-block;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 20px;text-shadow:0 2px 6px rgba(0,0,0,.9)">この動画はAI生成・AI加工映像です</div>';
@@ -289,6 +316,7 @@ export function productReelHtml({ pick, photo, proof, actress = false, chart = t
 .pill{display:inline-block;margin-top:40px;font-size:84px;font-weight:900;background:#fff;color:#4a2fd0;border-radius:999px;padding:24px 60px}
 </style></head><body>
 <div class="pr" data-safe>PR</div>
+${photoNote ? `<div class="txt" id="pn" style="top:1618px;z-index:9" data-safe><span class="note" style="font-size:34px;color:#fff;background:rgba(0,0,0,.6);border-radius:10px;padding:4px 16px">${htmlEscape(PHOTO_PRICE_NOTE)}</span></div>` : ''}
 ${actress ? `<section class="scene" id="sa" style="background:transparent">
  <div class="txt" style="top:300px" data-safe><div class="headline" style="font-size:100px;text-shadow:0 4px 16px rgba(0,0,0,.75)">${htmlEscape(s.hook.headline)}</div><div class="kicker" style="font-size:54px;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.8)">${htmlEscape(subline)}</div>${aiBand}</div>
  <div class="photo" id="pa" style="top:1110px;width:500px;height:500px;margin-left:-250px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.5);background-color:#fff;background-image:url('${photo}')"></div></section>
@@ -325,6 +353,8 @@ window.seek=(t)=>{
   for(const [id,a,b] of sc){const el=document.getElementById(id);if(el)el.style.opacity=b<0?0:fade(t,a-(a?0.25:1),b+.25);}
   // AI 女優の部分（最初と最後）は、女優の映像に重ねる字幕だけにする（他の場面の背景が残ると透明でなくなる）
   if(D.actress){const only=t<D.hook?'sa':t>=D.cta?'sc':'';if(only)for(const [id] of sc){const el=document.getElementById(id);if(el&&id!==only)el.style.opacity=0;}}
+  // 写真内の値段の注記は、写真が出ている間だけ（価格の記録のグラフの間は消す）
+  const pn=document.getElementById('pn');if(pn){const s4=document.getElementById('s4');pn.style.opacity=1-Number(s4?s4.style.opacity||0:0);}
   const z=1+0.06*ease(t/2), r=Math.sin(t*3)*0.8;
   const p1=document.getElementById('p1');if(p1)p1.style.transform='scale('+z+') rotate('+r+'deg)';
   const p2=document.getElementById('p2');if(p2)p2.style.transform='scale('+(1+0.04*ease((t-2)/2.5))+')';

@@ -16,7 +16,9 @@ function el(tag, className, text) {
   return node;
 }
 
-export function cameFromInstagram(search = '', referrer = '', stored = '') {
+// userAgent: Instagram のアプリ内ブラウザは参照元を送らないが、UA に「Instagram」が入る（12/20 仮想100人テスト: プロフィールのリンクから来た人にも同じ見出しを）
+export function cameFromInstagram(search = '', referrer = '', stored = '', userAgent = '') {
+  if (/\bInstagram\b/u.test(String(userAgent || ''))) return true;
   try {
     if (new URLSearchParams(search).get('utm_source')?.toLowerCase() === 'instagram') return true;
   } catch {}
@@ -125,7 +127,7 @@ async function main() {
     const data = await response.json();
     const items = Array.isArray(data?.items) ? data.items.filter((item) => /^https:\/\//u.test(String(item?.cover_url || item?.photo_url || ''))) : [];
     if (!data?.ok || !items.length) return;
-    const instagram = cameFromInstagram(location.search, document.referrer, window.HoshiluGrowthAttribution?.source);
+    const instagram = cameFromInstagram(location.search, document.referrer, window.HoshiluGrowthAttribution?.source, navigator.userAgent);
     if (instagram) {
       // 並べ方は同じ横スクロールのまま、見出しだけ変える。最新の 1 件（API は新しい順）を左端に
       if (title) title.textContent = 'Instagramで見た商品、ここにあります';

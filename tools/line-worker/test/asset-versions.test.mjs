@@ -38,7 +38,7 @@ const EXPECTED = Object.freeze({
   'top-drops.css': '5',
   'top-drops.mjs': '3',
   'reel-shelf.css': '2',
-  'reel-shelf.mjs': '2'
+  'reel-shelf.mjs': '3'
 });
 
 test('index.html のアセット版番号は pin したとおり', () => {
