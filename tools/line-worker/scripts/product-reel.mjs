@@ -17,7 +17,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, read
 import path from 'node:path';
 import process from 'node:process';
 import {
-  REEL_SECONDS, ACTRESS_HOOK_SECONDS, REEL_CTA_FROM, markPickPosted, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
+  REEL_SECONDS, ACTRESS_HOOK_SECONDS, REEL_CTA_FROM, markPickPosted, photoPriceText, picksSyncSql, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
   productReelSlotRevision, productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
 } from './product-reel-lib.mjs';
 import { actressHookSeconds, makeActressCut, nightSlotDay } from './product-reel-actress.mjs';
@@ -194,15 +194,43 @@ const out = path.join(WORK, `product-reel-${date.replaceAll('-', '')}.mp4`);
 const safety = [];
 try {
   // 商品の写真（統括レビュー: 大きいサイズ。小さい写真しか無い商品は出さない）
-  const photoResponse = await fetch(pick.photo_url || '', { headers: { 'user-agent': 'HOSHILU-product-reel' } }).catch(() => null);
-  if (!photoResponse?.ok) finish({ ok: false, reason: 'PHOTO_FETCH_FAILED', photo_url: pick.photo_url || '' });
-  const photoType = (photoResponse.headers.get('content-type') || 'image/jpeg').split(';')[0];
-  const photo = toDataUrl(await photoResponse.arrayBuffer(), photoType);
+  // 12/20 仮想100人テスト・大隆さん ok: 販売店の写真に値段の札（「半額 SALE 5,580円」）があると、HOSHILU の値段と食い違って見える。
+  // 写真の文字を OCR で読み、値段・セールの文字が無い写真を先に使う。全部にある時（か OCR が無い時）は、最初の写真に注記を付ける
+  const photoUrls = [...new Set([pick.photo_url, ...(Array.isArray(pick.photo_urls) ? pick.photo_urls : [])].filter((url) => /^https:\/\//u.test(String(url || ''))))].slice(0, 6);
   const probePage = await browser.newPage();
-  await probePage.setContent(`<img id="i" src="${photo}">`);
-  const photoSize = await probePage.evaluate(() => new Promise((resolve) => { const i = document.getElementById('i'); const done = () => resolve({ w: i.naturalWidth, h: i.naturalHeight }); if (i.complete) done(); else i.onload = done; }));
+  const ocrReady = spawnSync('tesseract', ['--version'], { encoding: 'utf8' }).status === 0;
+  const photoChecks = [];
+  let chosenPhoto = null;
+  for (const url of photoUrls) {
+    const response = await fetch(url, { headers: { 'user-agent': 'HOSHILU-product-reel' } }).catch(() => null);
+    if (!response?.ok) { photoChecks.push({ url, skip: 'fetch' }); continue; }
+    const type = (response.headers.get('content-type') || 'image/jpeg').split(';')[0];
+    const buffer = Buffer.from(await response.arrayBuffer());
+    const dataUrl = toDataUrl(buffer, type);
+    await probePage.setContent(`<img id="i" src="${dataUrl}">`);
+    const size = await probePage.evaluate(() => new Promise((resolve) => { const i = document.getElementById('i'); const done = () => resolve({ w: i.naturalWidth, h: i.naturalHeight }); if (i.complete) done(); else i.onload = done; }));
+    if (Math.min(size.w, size.h) < 400) { photoChecks.push({ url, skip: 'low_res', size }); continue; }
+    let priceText = ocrReady ? '' : 'ocr_unavailable';
+    if (ocrReady) {
+      // 小さい札も読めるように 3 倍にしてから、まばらな文字（psm 11）とまとまった文字（psm 6）の両方で読む
+      const raw = path.join(WORK, 'photo-ocr-src');
+      const big = path.join(WORK, 'photo-ocr.png');
+      writeFileSync(raw, buffer);
+      const scaled = spawnSync('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-vf', 'scale=iw*3:-1', big]);
+      const text = scaled.status === 0 ? ['11', '6'].map((psm) => String(spawnSync('tesseract', [big, 'stdout', '-l', 'jpn+eng', '--psm', psm], { encoding: 'utf8' }).stdout || '')).join(' ') : '';
+      priceText = scaled.status === 0 ? photoPriceText(text) : 'ocr_failed';
+    }
+    photoChecks.push({ url, size, price_text: priceText });
+    if (!chosenPhoto) chosenPhoto = { url, dataUrl, size, priceText };
+    if (!priceText) { chosenPhoto = { url, dataUrl, size, priceText }; break; }
+  }
   await probePage.close();
-  if (Math.min(photoSize.w, photoSize.h) < 400) finish({ ok: false, reason: 'LOW_RES_PHOTO', photoSize });
+  if (!chosenPhoto) finish({ ok: false, reason: photoChecks.some((item) => item.skip === 'low_res') ? 'LOW_RES_PHOTO' : 'PHOTO_FETCH_FAILED', photos: photoChecks });
+  const photo = chosenPhoto.dataUrl;
+  const photoSize = chosenPhoto.size;
+  const photoNote = Boolean(chosenPhoto.priceText);
+  pick.photo_used = chosenPhoto.url;
+  log('photo', { used: chosenPhoto.url, note: photoNote, checks: photoChecks });
 
   // 値段の証拠（HOSHILU の商品ページ。価格の記録のグラフ、無ければ「今いくら？」）。?qa=1 で人の訪問に数えない
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, locale: 'ja-JP', isMobile: true, hasTouch: true,
@@ -217,13 +245,17 @@ try {
   if (!(await page.locator('.product-now-price').count()) || await page.locator('.product-now-missing').count()) finish({ ok: false, reason: 'CURRENT_PRICE_NOT_SHOWN', record_key: pick.record_key });
   await page.addStyleTag({ content: '.tab-bar,.install-banner,.pwa-install,.toast,[role="dialog"],.cookie-banner,.sticky-cta{display:none!important}' });
   const hasChart = await page.locator('.product-history .product-chart').count();
+  // 12/20 仮想100人テスト: 値段がずっと同じ商品は、キャプションで「◯日間 ◯円のまま」と言う（商品ページの「価格の動き」の文から）
+  const moveText = await page.locator('body').innerText().catch(() => '');
+  const flat = /記録した\s*(\d+)\s*日間[^。]*?のまま変わっていません/u.exec(String(moveText));
+  if (flat) pick.flat_days = Number(flat[1]);
   const proofFile = path.join(WORK, 'proof.png');
   await page.locator(hasChart ? '.product-history' : '.product-now').first().screenshot({ path: proofFile });
   log('materials', { photo: photoSize, proof: hasChart ? 'history' : 'now' });
 
   const stage = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   // 統括 12/18: 価格の記録のグラフは 1 秒。グラフが無い商品（「今いくら？」だけ）は証拠の画面を省く
-  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png'), actress: Boolean(actressCut), chart: Boolean(hasChart), hook: HOOK }), { waitUntil: 'load' });
+  await stage.setContent(productReelHtml({ pick, photo, proof: toDataUrl(readFileSync(proofFile), 'image/png'), actress: Boolean(actressCut), chart: Boolean(hasChart), hook: HOOK, photoNote }), { waitUntil: 'load' });
   await stage.evaluate(() => document.fonts.ready);
   const framesDir = path.join(WORK, 'frames');
   mkdirSync(framesDir, { recursive: true });

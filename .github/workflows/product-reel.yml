@@ -85,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg python3-pil
+          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg python3-pil tesseract-ocr tesseract-ocr-jpn
           # AI 女優のカットのセリフの検査（既存の auto-runway-reel と同じ faster-whisper small）
           python3 -m pip install --quiet --user --break-system-packages faster-whisper
           npm ci

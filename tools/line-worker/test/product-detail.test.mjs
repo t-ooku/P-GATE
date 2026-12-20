@@ -71,7 +71,7 @@ test('/product は noindex の HTML、/api/product は不正キーを 400 にす
   assert.equal(page.headers.get('x-robots-tag'), 'noindex');
   const html = await page.text();
   assert.match(html, /data-key="RAKUTEN:shop-a:item-1"/u);
-  assert.match(html, /product-detail\.mjs\?v=9/u);
+  assert.match(html, /product-detail\.mjs\?v=10/u);
   const bad = await handleProductDetailRoutes(new Request('https://hoshilu.app/api/product?key=AMAZON:B000'), rakutenEnv, {}, {});
   assert.equal(bad.status, 400);
   assert.equal((await handleProductDetailRoutes(new Request('https://hoshilu.app/product'), rakutenEnv, {}, {})).status, 404);
@@ -158,7 +158,7 @@ test('記録 14 日以上の商品ページは index・本文つき（D1 だけ�
   assert.match(html, /<section class="product-head"><img src="https:\/\/thumbnail\.image\.rakuten\.co\.jp\/@0_mall\/shop-a\/cabinet\/1\.jpg\?_ex=600x600" alt=""/u, '画面にも同じ写真');
   assert.doesNotMatch(html, /今が底値|買い時|必ず/u);
   for (const marker of ['product-head', 'product-now', 'product-history', 'product-offers']) assert.ok(html.includes(`class="${marker}"`), marker);
-  assert.match(html, /product-detail\.mjs\?v=9/u, '開いたあとは最新の価格に差し替える');
+  assert.match(html, /product-detail\.mjs\?v=10/u, '開いたあとは最新の価格に差し替える');
   // 2026-11-22 大隆さん「ok」: 記録が直近にある商品は、グラフのすぐ下に LINE の値下がり見張り（入口 from=product）
   assert.match(html, /<svg class="product-chart"[\s\S]*?<\/svg><p class="product-line-watch-row"><a class="product-line-watch" href="\/line\/watch\?key=RAKUTEN%3Ashop-a%3Aitem-1&amp;from=product" rel="nofollow">この値段より下がったらLINEで知らせる<\/a><\/p><\/section>/u);
   // 記録が古い（最後の記録が 3 日より前）商品には出さない
@@ -310,4 +310,16 @@ test('最初の画面に販売先のボタンを横並び（1 販売先 1 つ・
   assert.ok(ui.indexOf('now.append(quick)') < ui.indexOf("el('section', 'product-history')"));
   assert.match(ui, /content: 'product_detail_top'/u);
   for (const banned of ['最安で買う', '底値', '今が買い時']) assert.ok(!source.includes(banned), banned);
+});
+
+// 2026-12-20 仮想100人テスト（シミュレーション）の直し・大隆さん「全部改善実行してよい」
+import { productDisplayName } from '../src/product-detail.mjs';
+test('仮想100人テストの直し: 商品ページの見出しから販売店の宣伝文を外す（途中で切らない）', () => {
+  assert.equal(productDisplayName('【クーポンで最安5580円】「楽天1位」加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式'), '加湿器 ハイブリッド加湿器 大容量 5L 超音波式 加熱式');
+  assert.equal(productDisplayName('≪ 1000円ポッキリ SALE ≫ カーディガン 洗える レディース'), 'カーディガン 洗える レディース');
+  assert.equal(productDisplayName('『超PayPay祭 55％OFF』 ファンデーション 詰め替え用'), 'ファンデーション 詰め替え用');
+  assert.equal(productDisplayName('映画「ハリー」 公式 マグカップ'), '映画「ハリー」 公式 マグカップ', '宣伝でないかっこは残す');
+  assert.equal(productDisplayName('【公式】'), '【公式】', '全部消えるなら元のまま');
+  const client = readFileSync(new URL('../public/product-detail.mjs', import.meta.url), 'utf8');
+  assert.match(client, /offer\.tracking_url && !shownAbove\.has\(offer\)/u, '上の「◯◯で見る」と同じ販売ページのボタンを表に重ねない');
 });

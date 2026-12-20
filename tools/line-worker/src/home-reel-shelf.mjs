@@ -111,7 +111,8 @@ export async function loadHomeReelShelf(env, { limit = HOME_REEL_SHELF_LIMIT } =
 export function reelShelfNote(items = []) {
   return ['InstagramのリールでHOSHILUが紹介した商品です。',
     items.some((item) => item.ai_generated) ? '紹介動画はAI生成・AI加工映像です。' : '',
-    '価格は変わります（送料別）。'].join('');
+    // 12/20 仮想100人テスト: 送料は商品ページの表記（送料込み／未確認）とそろえる
+    '価格は変わります。送料は商品ページで確認できます。'].join('');
 }
 
 export async function handleHomeReelShelfRoute(request, env) {

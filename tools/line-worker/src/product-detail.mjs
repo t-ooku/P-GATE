@@ -19,6 +19,19 @@ import { renderProductMore } from './product-related.mjs';
 const MALL_LABEL = { RAKUTEN_JP: '楽天市場', YAHOO_JP: 'Yahoo!ショッピング' };
 const KEY_PATTERN = /^(?:RAKUTEN:[A-Za-z0-9][A-Za-z0-9_.:-]{0,145}|YAHOO:[A-Za-z0-9][A-Za-z0-9_.:-]{0,120}|JAN:\d{8}(?:\d{5})?)$/u;
 
+// 12/20 仮想100人テスト・大隆さん ok: 見出しに販売店の宣伝文（【クーポンで最安5580円】「楽天1位」など）がそのまま出ると、
+// HOSHILU が「最安」と言っているように見え、今の値段とも食い違う。かっこで囲んだ宣伝文と「最安」系の言葉を外す（途中で切らない）
+const PROMO_IN_QUOTES = /OFF|％|%|円|SALE|セール|ポッキリ|クーポン|ポイント|位|最安|限定|送料無料|激安|半額/iu;
+export function productDisplayName(name = '') {
+  const raw = String(name || '').replace(/\s+/gu, ' ').trim();
+  const text = raw
+    .replace(/【[^】]*】|［[^］]*］|\[[^\]]*\]|≪[^≫]*≫|《[^》]*》|★[^★]*★|☆[^☆]*☆|◆[^◆]*◆|＼[^／]*／/gu, ' ')
+    .replace(/「[^」]*」|『[^』]*』/gu, (quoted) => (PROMO_IN_QUOTES.test(quoted) ? ' ' : quoted))
+    .replace(/最安値?(?:挑戦|保証)?|楽天\d+位/gu, ' ')
+    .replace(/\s+/gu, ' ').trim();
+  return text.length >= 4 ? text : raw;
+}
+
 export function normalizeProductKey(value) {
   const key = String(value || '').trim();
   if (!KEY_PATTERN.test(key) || /^(?:RAKUTEN|YAHOO):https?:/iu.test(key)) return '';
@@ -103,7 +116,7 @@ export async function buildProductDetail(env, key, { fetcher = fetch, now = new 
     ok: true,
     key,
     product: candidate ? {
-      name: String(candidate.display_name || candidate.product_name || ''),
+      name: productDisplayName(candidate.display_name || candidate.product_name || ''),
       image_url: /^https:\/\//iu.test(String(candidate.image_url || '')) ? String(candidate.image_url) : '',
       marketplace: current.provider,
       marketplace_label: MALL_LABEL[current.provider] || current.provider
@@ -125,7 +138,7 @@ export const productLineWatchHref = (key) => `/line/watch?key=${encodeURICompone
 
 const PAGE_HEAD_START = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`;
 const PAGE_HEAD_END = `<meta name="referrer" content="no-referrer"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/product-detail.css?v=7"><link rel="icon" href="/icons/icon.svg">`;
-const PAGE_SCRIPTS = `<script type="module" src="/growth-analytics.mjs?v=22"></script><script type="module" src="/product-detail.mjs?v=9"></script>`;
+const PAGE_SCRIPTS = `<script type="module" src="/growth-analytics.mjs?v=22"></script><script type="module" src="/product-detail.mjs?v=10"></script>`;
 const PAGE_FOOTER = `<footer><span>© HOSHILU</span><span class="associate-disclosure">楽天アフィリエイト、およびバリューコマース（Yahoo!ショッピング等）のリンクから収入を得る場合があります。価格・送料・在庫は取得時点の確認値で、購入前に販売先でご確認ください。</span></footer>`;
 const PAGE_HEADER = `<header class="topbar"><a class="brand" href="/"><img src="/icons/icon.svg" width="40" height="40" alt=""><span>HOSHILU</span></a></header>`;
 export const SEO_MIN_DAYS = 14;
@@ -158,7 +171,7 @@ export async function productSeoSnapshot(env, key, { now = new Date() } = {}) {
     image,
     offers,
     key,
-    name: String(latest.product_name).trim().slice(0, 200),
+    name: productDisplayName(latest.product_name).slice(0, 200),
     product_url: /^https:\/\//iu.test(String(latest.product_url || '')) ? String(latest.product_url) : '',
     marketplace: String(latest.marketplace || ''),
     marketplace_label: MALL_LABEL[latest.marketplace] || String(latest.marketplace || ''),
@@ -281,7 +294,7 @@ export function renderProductSeoBody(snapshot, buyUrl = '', { lineWatch = false 
   return `<section class="product-head">${photo}<div class="product-head-text"><h1 class="product-name">${esc(snapshot.name)}</h1><p class="product-mall">${esc(snapshot.marketplace_label)} で確認した商品</p></div></section>
 <section class="product-now"><h2>今いくら？</h2><p class="product-now-price">${esc(yen(snapshot.latest_price))}</p><p class="product-now-note">${snapshot.shipping_included ? '送料込み' : '送料未確認・商品価格のみ'} ／ ${esc(snapshot.marketplace_label)} ／ ${esc(slashDate(snapshot.latest_date))} の記録（開くと最新の価格を確認します）</p>${buy}</section>
 <section class="product-history"><h2>過去の価格と比べる</h2><ul class="product-history-list">${lines}</ul><p class="product-history-since">HOSHILUでの価格記録開始：${esc(slashDate(h.recording_since))}（記録は1日1回。無い日は空白のままにしています）</p>${priceChartSvg(h.series)}${lineWatch ? `<p class="product-line-watch-row"><a class="product-line-watch" href="${esc(productLineWatchHref(snapshot.key))}" rel="nofollow">${LINE_WATCH_LABEL}</a></p>` : ''}</section>
-<section class="product-offers"><h2>買う場所を選ぶ</h2>${buy || '<p>販売先のリンクは、開いたあとに最新の価格と一緒に表示します。</p>'}</section>`;
+<section class="product-offers"><h2>買う場所を選ぶ</h2>${buy ? `<p class="product-offer-note">上の「${esc(snapshot.marketplace_label)}で買う」から販売ページへ進めます。価格・送料・在庫は販売先でご確認ください。</p>` : '<p>販売先のリンクは、開いたあとに最新の価格と一緒に表示します。</p>'}</section>`;
 }
 
 export function renderProductPage(key, snapshot = null, { origin = 'https://hoshilu.app', buyUrl = '', lineWatch = false, drops = [] } = {}) {

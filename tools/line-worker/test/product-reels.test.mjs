@@ -74,12 +74,12 @@ test('商品紹介リール: 指名が無い・見つからない日は値下が
   assert.equal(none.source, 'none');
 });
 
-test('商品紹介リール: キャプションは PR｜で始まり、最安と断定しない・送料別・体験や効能を言わない', () => {
+test('商品紹介リール: キャプションは PR｜で始まり、最安と断定しない・送料は確かめた時だけ「送料込み」・体験や効能を言わない', () => {
   const pick = { date: '2026-12-18', source: 'price_drop', product_name: '【最安値挑戦】【送料無料】加湿器 スチーム式 大容量 4L 上から給水', price: 8800, max_price: 11000, days: 5, marketplace: 'RAKUTEN_JP', marketplace_label: '楽天市場', product_path: '/product?key=RAKUTEN%3As%3A1', query: '加湿器 最安', record_key: 'RAKUTEN:s:1' };
   const caption = productReelCaption(pick);
   assert.match(caption, /^PR｜加湿器 スチーム式/);
   assert.doesNotMatch(caption, /最安/);
-  assert.match(caption, /楽天市場で 8,800円（12\/18 HOSHILU 確認・送料別）/);
+  assert.match(caption, /楽天市場で 8,800円（12\/18 HOSHILU 確認・送料は販売ページで確認）/);
   assert.match(caption, /この2週間のHOSHILUの記録の最高値 11,000円 より 2,200円 下がっています（5日分の記録）/);
   assert.match(caption, /@hoshilu\.app のプロフィールのリンクから/);
   assert.match(caption, /#価格比較 #値下がり #楽天市場/);
@@ -88,7 +88,9 @@ test('商品紹介リール: キャプションは PR｜で始まり、最安と
   assert.match(overlays[0].sub, /8,800円/);
   assert.equal(shortProductName('【公式】★限定★ 生え際 ペン ブラウン'), '生え際 ペン ブラウン');
   // 前の晩に翌日の分を作った時は、価格を確かめた日を出す
-  assert.match(productReelCaption({ ...pick, checked_on: '2026-12-17' }), /（12\/17 HOSHILU 確認・送料別）/);
+  assert.match(productReelCaption({ ...pick, checked_on: '2026-12-17' }), /（12\/17 HOSHILU 確認・送料は販売ページで確認）/);
+  // 12/20 仮想100人テスト: 送料 0 円と確かめた時だけ「送料込み」（商品ページの表記とそろえる）
+  assert.match(productReelCaption({ ...pick, offers: [{ label: '楽天市場', price: 8800, shipping_included: true }] }), /（12\/18 HOSHILU 確認・送料込み）/);
   // 記録が 1 日しか無い指名は、値下がりを言わない
   assert.doesNotMatch(productReelCaption({ ...pick, source: 'owner_pick', max_price: 0, days: 0 }), /下がっています/);
 });
@@ -156,11 +158,11 @@ test('商品紹介リール（中身）: 12 秒の場面・1 行目に結論の 
   const scenes = productReelScenes({ ...pick, seen_on: 'instagram' });
   assert.equal(scenes.hook.kicker, 'SNSで見かける');
   assert.equal(scenes.hook.headline, '同じ商品で 300円差', '最初の 1 秒に値段の差（統括レビュー）');
-  assert.equal(scenes.ctaPrice, 'Yahoo!ショッピング 2,180円〜');
+  assert.equal(scenes.ctaPrice, 'Yahoo!ショッピング 2,180円');
   assert.equal(productReelScenes(pick).hook.kicker, '', '根拠（seen_on）が無い指名は「SNSで見かける」と言わない');
   assert.deepEqual(scenes.hook.question, ['楽天とYahoo!、', 'どっちが安い？']);
   assert.equal(scenes.verdict, '300円の差');
-  assert.equal(scenes.checked, '12/17 確認・送料別');
+  assert.equal(scenes.checked, '12/17 確認・送料は販売ページで確認');
   const caption = productReelCaptionV2(pick);
   assert.match(caption.split('\n')[0], /^PR｜楽天とYahoo!で300円の差｜生え際ペン$/);
   assert.doesNotMatch(caption, /最安/);
@@ -217,11 +219,11 @@ test('Threads: 商品ページへ直行する ASCII だけの /p/<id>（日本�
   assert.match(readFileSync(new URL('../src/index.mjs', import.meta.url), 'utf8'), /url\.pathname\.startsWith\('\/p\/'\)\) return productShortRedirect\(request\.url\)/);
 });
 
-test('Threads: 同じ動画を 15 分後に。1 行目に結論、PR、確認日・送料別、文末にアフィリエイトの一文。リンクは ASCII だけ', () => {
+test('Threads: 同じ動画を 15 分後に。1 行目に結論、PR、確認日・送料、文末にアフィリエイトの一文。リンクは ASCII だけ', () => {
   const pick = { date: '2026-12-18', checked_on: '2026-12-17', source: 'owner_pick', type: 'price_gap', query: '生え際 ペン', label: '生え際ペン', product_name: 'x', offers: [{ label: '楽天市場', price: 796 }, { label: 'Yahoo!ショッピング', price: 1050 }], gap: 254, price: 796, record_key: 'RAKUTEN:at-life:12337186', product_path: '/product?key=RAKUTEN%3Aat-life%3A12337186' };
   const caption = productReelThreadsCaption(pick);
   assert.equal(caption.split('\n')[0], '楽天市場とYahoo!ショッピングで254円差｜生え際ペン');
-  assert.match(caption, /PR｜楽天市場 796円／Yahoo!ショッピング 1,050円（12\/17 確認・送料別）/);
+  assert.match(caption, /PR｜楽天市場 796円／Yahoo!ショッピング 1,050円（12\/17 確認・送料は販売ページで確認）/);
   assert.ok(caption.endsWith(THREADS_DISCLOSURE));
   assert.doesNotMatch(caption, /最安/);
   const link = productReelThreadsLink(pick);
@@ -683,11 +685,87 @@ test('product name leaves no empty brackets, and the label keeps the case of the
 // 12/19 大隆さん「次の女優ありのときも、まずは加湿器を出したら？」: again_on の日だけ、出した指名をもう一度選ぶ
 test('a pick with again_on is chosen again on that day only', () => {
   const worker = readFileSync(new URL('../src/product-reels.mjs', import.meta.url), 'utf8');
-  assert.match(worker, /const again = \/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/u\.test\(String\(pick\.again_on \|\| ''\)\) && String\(pick\.again_on\) === date;/u);
+  assert.match(worker, /const againToday = \(pick\) => \/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/u\.test\(String\(pick\?\.again_on \|\| ''\)\) && String\(pick\.again_on\) === date;/u);
+  assert.match(worker, /const again = againToday\(pick\);/u);
   assert.match(worker, /if \(!ref \|\| \(\(pick\.posted_at \|\| used\.refs\.has\(ref\)\) && !again\)\) continue;/u);
   const picks = JSON.parse(readFileSync(new URL('../ops/social/product-picks.json', import.meta.url), 'utf8'));
   const humidifier = picks.find((pick) => pick.query === 'ハイブリッド加湿器 5L');
   assert.equal(humidifier.again_on, '2026-12-21', '12/21（月・AI 女優の日）');
   const settings = JSON.parse(readFileSync(new URL('../ops/social/product-reel-settings.json', import.meta.url), 'utf8'));
   assert.ok(settings.ai_actress.weekdays.includes('mon'));
+});
+
+// ---------- 2026-12-20 仮想100人テスト（シミュレーション）の直し・大隆さん「全部改善実行してよい」 ----------
+import { photoCandidates } from '../src/product-reels.mjs';
+import { flatPriceLine, photoPriceText, PHOTO_PRICE_NOTE, productReelQuestion, shippingNote } from '../scripts/product-reel-lib.mjs';
+test('仮想100人テストの直し: 1 か所だけの時は「どこで」と聞かない・「〜」をやめる・送料は確かめた時だけ「送料込み」', () => {
+  const one = { date: '2026-12-21', checked_on: '2026-12-20', source: 'owner_pick', type: 'where_to_buy', query: '加湿器', label: '加湿器', product_name: '【クーポンで最安5580円】加湿器 5L', offers: [{ label: '楽天市場', price: 6780, shipping_included: true }], price: 6780, marketplace_label: '楽天市場' };
+  const scenes = productReelScenes(one);
+  assert.deepEqual(scenes.hook.question, ['この加湿器、', '今いくら？']);
+  assert.ok(!scenes.hook.question.join('').includes('どこで'));
+  assert.deepEqual(productReelScenes({ ...one, label: 'ハイブリッド加湿器5L' }).hook.question, ['これ、', '今いくら？'], '長い名前は「これ、」');
+  assert.equal(scenes.ctaPrice, '楽天市場 6,780円');
+  assert.equal(scenes.checked, '12/20 確認・送料込み');
+  assert.equal(shippingNote({ offers: [{ shipping_included: true }, { shipping_included: false }] }), '送料は販売ページで確認', '1 か所でも未確認なら言い切らない');
+  assert.equal(shippingNote({}), '送料は販売ページで確認', '前に選んだ商品（送料の情報なし）');
+});
+
+test('仮想100人テストの直し: 値段がずっと同じ時はキャプション 2 行目で事実を言う・リンクの先のどこにあるかを書く', () => {
+  const one = { date: '2026-12-21', checked_on: '2026-12-20', source: 'owner_pick', type: 'where_to_buy', query: '加湿器', label: '加湿器', product_name: '加湿器 5L', offers: [{ label: '楽天市場', price: 6780 }], price: 6780, marketplace_label: '楽天市場' };
+  const flat = productReelCaptionV2({ ...one, flat_days: 23 }).split('\n');
+  assert.equal(flat[1], 'HOSHILUの記録では23日間 6,780円のまま。急いで買わなくて大丈夫');
+  assert.equal(productReelCaptionV2({ ...one, flat_days: 5 }).split('\n')[1], productReelQuestion(one), '7 日より短い時はいつもの質問');
+  assert.equal(flatPriceLine({ ...one, flat_days: 30, offers: [{ price: 1 }, { price: 2 }] }), '', '2 か所の時は言わない');
+  const caption = productReelCaptionV2(one);
+  assert.match(caption, /@hoshilu\.app のプロフィールのリンク → トップの「Instagram」の棚に、この加湿器があります。/);
+  assert.doesNotMatch(caption, /最安/);
+});
+
+test('仮想100人テストの直し: 写真の値段の札は OCR の文字で見つけ、どれにもある時は注記を出す', () => {
+  // 12/19 の加湿器の写真を tesseract（3 倍・psm 11）で読んだ文字
+  assert.ok(photoPriceText('=F BF  SALE  ill  fi  0,080  i  UVライト 42H 連続加湿'));
+  assert.ok(photoPriceText('半額 5,580円'));
+  assert.ok(photoPriceText('最大 50%'));
+  assert.equal(photoPriceText('KOIZUMI セラフラミック ヒーター 人感センサー お任せモード'), '');
+  assert.equal(photoPriceText('眉も生え際もこれ1本! 2本セット'), '');
+  const base = { pick: { date: '2026-12-21', label: '加湿器', product_name: '加湿器', offers: [{ label: '楽天市場', price: 6780 }], price: 6780, marketplace_label: '楽天市場' }, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==' };
+  assert.ok(productReelHtml({ ...base, photoNote: true }).includes(PHOTO_PRICE_NOTE));
+  assert.ok(!productReelHtml(base).includes(PHOTO_PRICE_NOTE));
+  const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(script, /photoPriceText\(text\)/, '写真ごとに OCR の文字を確かめる');
+  assert.match(script, /photoNote \}\)/, '注記の有無を動画に渡す');
+  assert.match(readFileSync(new URL('../../../.github/workflows/product-reel.yml', import.meta.url), 'utf8'), /tesseract-ocr tesseract-ocr-jpn/);
+  assert.deepEqual(photoCandidates({ image_url: 'https://thumbnail.image.rakuten.co.jp/a.jpg?_ex=128x128', image_urls: ['https://thumbnail.image.rakuten.co.jp/a.jpg?_ex=128x128', 'https://thumbnail.image.rakuten.co.jp/b.jpg'] }, null),
+    ['https://thumbnail.image.rakuten.co.jp/a.jpg?_ex=600x600', 'https://thumbnail.image.rakuten.co.jp/b.jpg?_ex=600x600']);
+});
+
+test('仮想100人テストの直し: 指名は楽天と Yahoo! の両方で値段がある物を先に選ぶ（again_on の日の指名はそのまま）', async () => {
+  const jan = '4573606170119';
+  const fetcher = async (raw) => {
+    const url = new URL(String(raw));
+    const query = url.searchParams.get('query') || url.searchParams.get('keyword') || '';
+    if (/yahoo/u.test(url.hostname)) {
+      return Response.json({ hits: /生え際/u.test(query) ? [{ name: '生え際 ペン ウォータープルーフ', price: 2180, url: 'https://store.shopping.yahoo.co.jp/s/p.html', janCode: jan, inStock: true, code: 's_p', image: { medium: 'https://item-shopping.c.yimg.jp/i/p.jpg' } }] : [] });
+    }
+    if (query === jan || /生え際/u.test(query)) return Response.json({ Items: [{ itemName: `生え際 ペン JAN:${jan}`, itemCaption: `JANコード：${jan}`, itemCode: 'shop:pen1', itemPrice: 2480, itemUrl: 'https://item.rakuten.co.jp/shop/pen1/', mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/p.jpg'], availability: 1, postageFlag: 0 }] });
+    return Response.json({ Items: [{ itemName: '加湿器 5L ハイブリッド', itemCode: 'shop:kashitsu', itemPrice: 6780, itemUrl: 'https://item.rakuten.co.jp/shop/kashitsu/', mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/k1.jpg', 'https://thumbnail.image.rakuten.co.jp/k2.jpg'], availability: 1, postageFlag: 0 }] });
+  };
+  const envOf = (picks) => {
+    const db = fakeDb();
+    db.rows.set('HOSHILU|product_picks|PICKS', { payload_json: JSON.stringify(picks), expires_at: '2099-12-31T00:00:00Z' });
+    return { PRODUCT_DB: db, RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k', YAHOO_SHOPPING_CLIENT_ID: 'y'.repeat(30) };
+  };
+  const now = new Date('2026-12-17T10:00:00Z');
+  const opts = { now, forDate: '2026-12-18', fetcher, record: async () => {}, drops: async () => [] };
+  const both = await resolveProductReelPick(envOf([{ query: '加湿器 5L', by: 'owner' }, { query: '生え際 ペン', by: 'owner' }]), opts);
+  assert.equal(both.query, '生え際 ペン', '2 番目でも両方に値段がある指名を選ぶ');
+  assert.equal(both.offers.length, 2);
+  const only = await resolveProductReelPick(envOf([{ query: '加湿器 5L', by: 'owner' }]), opts);
+  assert.equal(only.query, '加湿器 5L', '両方にある指名が無ければ先頭の物');
+  assert.equal(only.offers[0].shipping_included, true, '送料込み（postageFlag 0）を持つ');
+  assert.deepEqual(only.photo_urls, ['https://thumbnail.image.rakuten.co.jp/k1.jpg?_ex=600x600', 'https://thumbnail.image.rakuten.co.jp/k2.jpg?_ex=600x600']);
+  const again = await resolveProductReelPick(envOf([{ query: '加湿器 5L', by: 'owner', again_on: '2026-12-18', posted_at: '2026-12-11' }, { query: '生え際 ペン', by: 'owner' }]), opts);
+  assert.equal(again.query, '加湿器 5L', 'again_on の日の指名はそのまま');
+  const againLater = await resolveProductReelPick(envOf([{ query: '生え際 ペン', by: 'owner' }, { query: '加湿器 5L', by: 'owner', again_on: '2026-12-18', posted_at: '2026-12-11' }]), opts);
+  assert.equal(againLater.query, '加湿器 5L', 'again_on の日の指名は、並びが後ろでも両方に値段がある指名より先');
 });

@@ -177,10 +177,18 @@ export function largePhotoUrl(url) {
   return value;
 }
 
+// shipping_included: 送料 0 円と公式 API で確かめた時だけ true（12/20 仮想100人テスト: リールの送料の表記を商品ページとそろえる）
 const offerOf = (candidate) => {
   const offer = candidate?.offers?.[0] || {};
-  return { marketplace: String(offer.marketplace || ''), label: MALL_LABEL[offer.marketplace] || String(offer.marketplace || ''), price: Math.round(Number(offer.price) || 0) };
+  const shippingIncluded = (offer.shipping_fee_confirmed === true || Number(offer.shipping_fee_confirmed) === 1) && Number(offer.shipping_fee) === 0;
+  return { marketplace: String(offer.marketplace || ''), label: MALL_LABEL[offer.marketplace] || String(offer.marketplace || ''), price: Math.round(Number(offer.price) || 0), shipping_included: shippingIncluded };
 };
+
+// 12/20 仮想100人テスト: 販売店の写真に値段の札がある時に次の写真を使えるよう、候補を渡す（最大 6 枚・大きいサイズ）
+export function photoCandidates(...candidates) {
+  const urls = candidates.flatMap((candidate) => [candidate?.image_url, ...(Array.isArray(candidate?.image_urls) ? candidate.image_urls : [])]);
+  return [...new Set(urls.map(largePhotoUrl).filter(Boolean))].slice(0, 6);
+}
 
 // その日の商品を選ぶ（同じ日は D1 の結果を返すだけ）。
 // forDate: その日（JST）の分として選ぶ。今日か明日だけ（前の晩に翌日の分を作れるように）。それ以外は今日。
@@ -197,6 +205,29 @@ export function productReelLabel(query = '') {
   const tokens = String(query || '').normalize('NFKC').split(/[\s　]+/u).filter(Boolean);
   const joined = tokens.join('');
   return joined.length <= 12 ? joined : String(tokens[0] || joined).slice(0, 12);
+}
+
+// 指名の商品から、その日の選びを作る
+async function ownerPickResult(env, { date, pick, ref, found, now, record }) {
+  const chosen = found.rakuten;
+  const offer = chosen.offers[0];
+  await record(env, [chosen, found.yahoo].filter(Boolean), { source: PRODUCT_REEL.source, now }).catch(() => {});
+  const offers = [offerOf(chosen), ...(found.yahoo ? [offerOf(found.yahoo)] : [])].filter((item) => item.price > 0).sort((a, b) => a.price - b.price);
+  return {
+    date, source: 'owner_pick', type: offers.length > 1 ? 'price_gap' : 'where_to_buy', pick_ref: ref, query: String(pick.query || ''), record_key: String(chosen.record_key),
+    yahoo_record_key: found.yahoo ? String(found.yahoo.record_key) : '',
+    product_name: nameOf(chosen).slice(0, 120), price: Math.round(Number(offer.price)), marketplace: String(offer.marketplace || 'RAKUTEN_JP'),
+    image_url: String(chosen.image_url || ''), product_path: productPath(chosen.record_key),
+    label: productReelLabel(pick.query),
+    features: productFeatures(nameOf(chosen), chosen.description, found.yahoo ? nameOf(found.yahoo) : '', found.yahoo?.description),
+    offers, gap: offers.length > 1 ? offers[offers.length - 1].price - offers[0].price : 0,
+    // 「SNSで話題の」と言える根拠（大隆さんが SNS で見た、など）。指名の行の seen_on をそのまま持つ
+    seen_on: String(pick.seen_on || '').slice(0, 40),
+    photo_url: largePhotoUrl(chosen.image_url) || largePhotoUrl(found.yahoo?.image_url),
+    photo_urls: photoCandidates(chosen, found.yahoo),
+    // 投稿直前の価格の再確認に使う（同じ販売ページか）
+    rakuten_url: String(chosen.offers?.[0]?.product_url || ''), yahoo_url: String(found.yahoo?.offers?.[0]?.product_url || '')
+  };
 }
 
 export async function resolveProductReelPick(env, { now = new Date(), forDate = '', fetcher = fetch, record = recordPriceObservations, drops = loadSharedPriceDrops, current = fetchCurrentProduct } = {}) {
@@ -217,35 +248,33 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   if (cached?.[0]?.pick_ref) used.refs.delete(String(cached[0].pick_ref));
   let result = null;
   const tried = [];
-  for (const pick of Array.isArray(picks) ? picks : []) {
+  let fallback = null;
+  let looked = 0;
+  // again_on がその日の指名を最初に見る（大隆さんが日を決めて出し直す商品。両方に値段がある指名より先）
+  const againToday = (pick) => /^\d{4}-\d{2}-\d{2}$/u.test(String(pick?.again_on || '')) && String(pick.again_on) === date;
+  const ordered = Array.isArray(picks) ? [...picks.filter(againToday), ...picks.filter((pick) => !againToday(pick))] : [];
+  for (const pick of ordered) {
     const ref = pickRef(pick);
     // 2026-12-19 大隆さん「今回女優なしなら、次の女優ありのときも、まずは加湿器を出したら？」:
     // 指名の again_on の日だけは、出した後・2 週間以内でも同じ指名をもう一度選ぶ（0 円版で出した商品を AI 女優版で出し直す）
-    const again = /^\d{4}-\d{2}-\d{2}$/u.test(String(pick.again_on || '')) && String(pick.again_on) === date;
+    const again = againToday(pick);
     if (!ref || ((pick.posted_at || used.refs.has(ref)) && !again)) continue;
     const usedFor = again ? { ...used, keys: new Set([...used.keys].filter((key) => key !== String(pick.record_key || ''))) } : used;
     const found = await resolveOwnerPick(env, pick, usedFor, fetcher);
     if (!found) { tried.push(ref); continue; }
-    const chosen = found.rakuten;
-    const offer = chosen.offers[0];
-    await record(env, [chosen, found.yahoo].filter(Boolean), { source: PRODUCT_REEL.source, now }).catch(() => {});
-    const offers = [offerOf(chosen), ...(found.yahoo ? [offerOf(found.yahoo)] : [])].filter((item) => item.price > 0).sort((a, b) => a.price - b.price);
-    result = {
-      date, source: 'owner_pick', type: offers.length > 1 ? 'price_gap' : 'where_to_buy', pick_ref: ref, query: String(pick.query || ''), record_key: String(chosen.record_key),
-      yahoo_record_key: found.yahoo ? String(found.yahoo.record_key) : '',
-      product_name: nameOf(chosen).slice(0, 120), price: Math.round(Number(offer.price)), marketplace: String(offer.marketplace || 'RAKUTEN_JP'),
-      image_url: String(chosen.image_url || ''), product_path: productPath(chosen.record_key),
-      label: productReelLabel(pick.query),
-      features: productFeatures(nameOf(chosen), chosen.description, found.yahoo ? nameOf(found.yahoo) : '', found.yahoo?.description),
-      offers, gap: offers.length > 1 ? offers[offers.length - 1].price - offers[0].price : 0,
-      // 「SNSで話題の」と言える根拠（大隆さんが SNS で見た、など）。指名の行の seen_on をそのまま持つ
-      seen_on: String(pick.seen_on || '').slice(0, 40),
-      photo_url: largePhotoUrl(chosen.image_url) || largePhotoUrl(found.yahoo?.image_url),
-      // 投稿直前の価格の再確認に使う（同じ販売ページか）
-      rakuten_url: String(chosen.offers?.[0]?.product_url || ''), yahoo_url: String(found.yahoo?.offers?.[0]?.product_url || '')
-    };
+    // 12/20 仮想100人テスト・大隆さん ok:「楽天しか出ない」がいちばん多い引っかかり。again_on の日の指名はそのまま選ぶ。
+    // それ以外は先頭から 3 件まで確かめて、楽天と Yahoo! の両方で値段がある指名を先に選ぶ（無ければ最初に見つかった物）
+    looked += 1;
+    if (!again && !found.yahoo) {
+      if (!fallback) fallback = { pick, ref, found };
+      if (looked < 3) continue;
+      result = await ownerPickResult(env, { date, ...fallback, now, record });
+      break;
+    }
+    result = await ownerPickResult(env, { date, pick, ref, found, now, record });
     break;
   }
+  if (!result && fallback) result = await ownerPickResult(env, { date, ...fallback, now, record });
   if (!result) {
     // 値下がり（買い物ノートと同じ記録・同じ並び）。若い人が見ない物（作業着など）は選ばない
     // 商品ページで「今の価格」を公式 API から取り直せる商品だけ（楽天の商品コード・JAN）。Yahoo! の店舗内コードは取り直せないので使わない。
@@ -263,7 +292,7 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
         date, source: 'price_drop', type: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
         label: String(row.product_name || '').normalize('NFKC').replace(/【[^】]*】|\[[^\]]*\]/gu, ' ').trim().split(/\s+/u).slice(0, 2).join(' ').slice(0, 14),
         features: productFeatures(row.product_name, live.candidates?.[0]?.description),
-        offers: [liveOffer], gap: 0, seen_on: '', photo_url: largePhotoUrl(row.image_url), rakuten_url: String(offer.product_url || ''), yahoo_url: '',
+        offers: [liveOffer], gap: 0, seen_on: '', photo_url: largePhotoUrl(row.image_url), photo_urls: photoCandidates({ image_url: row.image_url }, live.candidates?.[0]), rakuten_url: String(offer.product_url || ''), yahoo_url: '',
         product_name: String(row.product_name || '').replace(/\s+/gu, ' ').trim().slice(0, 120), price: Math.round(Number(offer.price)),
         marketplace: String(offer.marketplace || row.marketplace || 'RAKUTEN_JP'),
         image_url: String(row.image_url || ''), product_path: productPath(row.record_key),
