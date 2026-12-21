@@ -152,3 +152,18 @@ kpi: reel_reach → landing_view → purchase_clicks
   - 購入先クリック: 12/21 09:20 JST 以降 11 件（商品ページ→楽天）。うち SEO ボタン（session 空）6 件、ほかの 5 件は 5 セッション。人か機械かは判定していない。12/21 リールの公開（12:22:55）以降は 2 件・2 セッションで、リール経由（`:c=`）は全期間で 0 件。
   - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、増えていない。有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行）。
 - **完了の区別**: 実装＝新しい作業なし。キュー反映＝12/21 の 3 行が PUBLISHED（上の post_id）。本番確認＝D1 の公開記録と Instagram の公開 URL の記録のみ（このタスクから Instagram・hoshilu.app は開けない。画面は未確認）。
+
+### 2026-12-21 20:13 巡回（Claude・20:1x JST）
+- 状態: **IN_PROGRESS** のまま（決定 2 の QA 端末での通し確認と決定 4 は Cowork／統括）。受信箱に新しい指示は無かった。
+- **12/22 の夜枠の予約（D1 `social_post_queue` を読んだだけ。行は変えていない）**: **入った**。12/21 19:25:01 JST に作成、3 行とも APPROVED・last_error なし・ai_generated 0。
+  - Instagram リール `hoshilu-product-reel-instagram-20261222`: 予定 2026-12-22T12:45:00Z（**21:45 JST**。決定どおり）
+  - Threads `hoshilu-product-reel-threads-20261222`: 22:00 JST。ストーリーズ `hoshilu-product-reel-story-20261222`: 22:15 JST。
+  - 商品はシャープ 加湿空気清浄機 KC-T50-W（楽天 23,800円／Yahoo! 24,980円、12/21 確認。動画仕様のファイルの自動記録 e8d68be による。価格の正しさはこの巡回では確かめていない）。
+- **AI 女優の試し（ai-actress のファイル分もここに書く）**: 3 日連続公開は 12/20・12/21 で 2/3 日、3 日目が上の 12/22 分。`runway_generation_jobs` は 12/17 以降 7 本のまま（上限 9、最新の作成 12/20 18:15 JST）。この巡回では Runway を使っていない。
+- **参考（threads-inbound のファイル分）**: 今夜の Threads の Amazon 紹介 3 行（20:30・21:30・22:30）は 20:1x 時点で APPROVED・last_error なし。12/20 夜の「Invalid link attachment」が再び出るかは 12/22 09:13 巡回で見る。
+- **着地（決定 2）**: content=20261220・20261221・20261222 の growth_events は、QA を含めても **0 件**のまま（12/20 14:00 JST 以降）。#943 が本番の行で効くかは **未確認**。
+- **成果の数字（D1 の実測、20:1x JST）**
+  - 購入先クリック: 12/21 14:14 JST 以降 16 件・9 セッション（楽天 11・Yahoo! 5、最後は 20:03 JST）。人か機械かは判定していない。リール経由（`:c=`）は全期間で **0 件**。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
+  - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝新しい作業なし（#943・#949 のまま）。キュー反映＝12/22 分 3 行 APPROVED（上の post_id）。本番確認＝D1 の読み取りのみ（公開は 12/22 21:45 JST 以降、12/23 09:13 巡回で確かめる）。
