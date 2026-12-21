@@ -377,13 +377,18 @@ test('ダッシュボードは検索品質と SHOP・Seller の集計を返し�
   assert.ok(!JSON.stringify(summary.shop_seller).match(/revenue|sales|conversion/i));
   const search = summary.search_quality.periods['7d'];
   assert.equal(search.search_started, 2);
+  // 2026-12-21 週次 PDCA（A1）: 成功率は訪問の単位（setup: 訪問 s1 は開始→成功、s2 は開始→行き止まり）
+  assert.equal(search.search_sessions, 2);
+  assert.equal(search.completed_search_sessions, 1);
+  assert.equal(search.completion_rate, 50);
+  assert.equal(search.completed_without_start_sessions, 0);
   assert.equal(search.result_rejected, 1);
   assert.equal(search.rejected_rate, 50);
   const html = readFileSync(new URL('../src/admin-sp-api-page.mjs', import.meta.url), 'utf8');
   // 2026-10-02 指示書「今ほしい人が買うためのサービス」§12: 5 つ目のタブ「購入導線」
   for (const tab of ['business', 'search', 'shop', 'acquisition', 'buy']) assert.ok(html.includes(`data-kpi-tab="${tab}"`) && html.includes(`data-kpi-panel="${tab}"`), tab);
   for (const label of ['経営KPI', '検索品質', 'SHOP・Seller', '流入・販促', '購入導線']) assert.ok(html.includes(`>${label}</button>`), label);
-  assert.match(html, /admin-promotion\.js\?v=8/);
+  assert.match(html, /admin-promotion\.js\?v=9/);
   const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
   assert.match(client, /前段階との同一セッション併有率/);
   assert.doesNotMatch(client, /前段階から/);
@@ -468,4 +473,27 @@ test('SHOP・Sellerタブは相談・30日無料開始・有料契約を3プラ�
   });
   const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
   for (const label of ['Seller 相談受付', '30日無料を開始', '有料契約確認済み']) assert.ok(client.includes(label), label);
+});
+
+// 2026-12-21 週次 PDCA（A1）: 管理画面の検索成功率が 107.1%（開始 14・成功 15）。開始の記録が無い成功があっても 100% を超えない
+test('検索成功率は検索を始めた訪問のうち成功した訪問で出し、開始の記録が無い成功は別に数える', async () => {
+  const db = setup();
+  const event = db.prepare(`INSERT INTO growth_events
+    (event_id,event_type,locale,source,medium,campaign,content,marketplace,occurred_at,traffic_class,visitor_id,session_id)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+  // 開始の記録が無い成功（SNS からの自動検索など）を 2 訪問ぶん足す。回数では 成功 3 ＞ 開始 2
+  for (const [id, session] of [['auto1', 'a1'], ['auto2', 'a2']]) event.run(id, 'search_completed', 'JA', 'instagram', 'social', '', '', '', '2026-08-09T15:00:00Z', 'ATTRIBUTED', 'v-auto', session);
+  const summary = await promotionDashboardSummary({ PRODUCT_DB: d1(db) }, new Date('2026-08-10T00:00:00Z'));
+  const search = summary.search_quality.periods['7d'];
+  assert.equal(search.search_completed, 3, '回数はそのまま見せる');
+  assert.equal(search.search_started, 2);
+  assert.equal(search.completion_rate, 50, '訪問の単位: 2 訪問のうち 1');
+  assert.equal(search.completed_without_start_sessions, 2);
+  assert.ok(search.completion_rate <= 100);
+  assert.equal(summary.buy_funnel.periods['7d'].search_completion_rate, 50);
+  const { searchCompletionRates } = await import('../src/promotion-dashboard.mjs');
+  assert.equal(searchCompletionRates({ started: 14, completed: 15 }).completion_rate, 100, '訪問の数が取れない時も 100% を超えない');
+  const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
+  assert.match(client, /検索を始めた訪問/);
+  assert.match(client, /開始の記録が無い成功/);
 });
