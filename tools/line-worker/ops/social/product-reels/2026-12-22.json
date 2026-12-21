@@ -1,0 +1,89 @@
+{
+  "pick": {
+    "date": "2026-12-22",
+    "source": "owner_pick",
+    "type": "price_gap",
+    "pick_ref": "シャープ 加湿空気清浄機 KC-T50",
+    "query": "シャープ 加湿空気清浄機 KC-T50",
+    "record_key": "RAKUTEN:kaden-sakura:10166553",
+    "yahoo_record_key": "JAN:4550556135856",
+    "product_name": "シャープ【SHARP】加湿空気清浄機 ホワイト 空清〜23畳 加湿空清〜15畳 エントリーモデル KC-T50-W【プラズマクラスター7000搭載】",
+    "price": 23800,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/kaden-sakura/cabinet/gazou56/kc-t50-w.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Akaden-sakura%3A10166553",
+    "label": "シャープ",
+    "features": [
+      "500ml"
+    ],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 23800,
+        "shipping_included": false
+      },
+      {
+        "marketplace": "YAHOO_JP",
+        "label": "Yahoo!ショッピング",
+        "price": 24980,
+        "shipping_included": true
+      }
+    ],
+    "gap": 1180,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/kaden-sakura/cabinet/gazou56/kc-t50-w.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/kaden-sakura/cabinet/gazou56/kc-t50-w.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/kaden-sakura/cabinet/gazou56/kc-t50-w_1.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/kaden-sakura/cabinet/gazou56/kc-t50-w_2.jpg?_ex=600x600",
+      "https://item-shopping.c.yimg.jp/i/l/homeshop_0899-sha-0051"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00q4jmn.wlsl5db9.g00q4jmn.wlsl6e25/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fkaden-sakura%2F4550556135856%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fkaden-sakura%2Fi%2F10166553%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "https://store.shopping.yahoo.co.jp/homeshop/0899-sha-0051.html",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-21",
+    "tried": [],
+    "resolved_at": "2026-12-21T10:24:15.420Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/kaden-sakura/cabinet/gazou56/kc-t50-w.jpg?_ex=600x600"
+  },
+  "caption": "PR｜楽天とYahoo!で1,180円の差｜シャープ\nあなたは楽天派？Yahoo!派？\nシャープ 加湿空気清浄機 ホワイト 空清〜23畳 加湿空清〜15畳…\n楽天市場：23,800円\nYahoo!ショッピング：24,980円\n（12/21 確認・送料は販売ページで確認）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このシャープがあります。\n保存して、あとで値段を比べてね。\n\n#シャープ #加湿空気清浄機 #価格比較 #楽天市場 #Yahooショッピング #HOSHILU",
+  "media_url": "https://hoshilu.app/social/reels/product/20261222.mp4",
+  "stills": [
+    "2026-12-22-product-reel-00s.jpg",
+    "2026-12-22-product-reel-07s.jpg",
+    "2026-12-22-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-21T10:24:57.280Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "2026-12-22T12:45:00Z",
+  "post_date": "",
+  "queued_at": "2026-12-21T10:25:06.256Z",
+  "slot_date": "2026-12-22",
+  "scheduled_at": "2026-12-22T12:45:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261222"
+}
