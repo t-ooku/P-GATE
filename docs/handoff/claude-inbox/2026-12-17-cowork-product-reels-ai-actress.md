@@ -95,3 +95,10 @@ kpi: purchase_clicks
 - **完了の区別**: 実装＝新しい作業なし（#934 のまま）。素材完成＝なし。キュー反映＝12/19 r2 の 3 行が PUBLISHED（上の ID）。本番確認＝D1 の読み取りのみ（09:2x JST。hoshilu.app・Instagram はこのタスクから開けない）。
 - **成果（D1 実測、12/20 09:2x JST）**: 購入先クリック（outbound_commerce_events）12/20（JST）0:00 以降 1 件（SEO ボタン、人数に入れない）、リール（`:c=`）経由と分かるもの 0。Seller 問い合わせ（seller_business_inquiries）累計 4・直近 7 日 0（最新 9/28）。有料契約 0（seller_billing_accounts 3 件、stripe_subscription_id のある行 0）。
 - **状態: IN_PROGRESS**（試しの途中、判定は 12/31 以降・統括。親ファイルの `:c=` 実記録・12/20 からの 3 日連続公開も確認を続ける）
+
+### 2026-12-21 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま（試しの途中。判定は 12/31 以降・統括）。
+- **費用（D1 `runway_generation_jobs`）**: 12/17 以降の job は **7 本**（12/20 09:2x の 5 本から 2 本増えた。最新の作成は 12/20 18:15 JST）。試しの上限 max_jobs 9 のうち 7 本。この巡回では Runway を使っていない。
+- **12/21 分の扱い**: 増えた 2 本に当たる行 `hoshilu-runway-auto-product-reel-20261221-a1`・`-a2` は CANCELLED・last_error `USED_AS_PRODUCT_REEL_CUT`（リールの一部に使った印とみられる）。一方、動画仕様のファイルの 12/21 の記録は「AI 女優: なし（0 円版）」。12/21 のリールに AI 女優が入っているかは **未確認**（動画を見られない）。12/21 の Instagram リールは 12:15 JST の予定で APPROVED。
+- **`:c=` の実記録**: 全期間で 0 件のまま。
+- **成果（D1 実測、09:2x JST）**: 購入先クリック 12/20 20:20 JST 以降 125 件・75 セッション（人か機械か未判定のため成果に数えない）、リール経由 0。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
