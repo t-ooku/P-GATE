@@ -139,3 +139,16 @@ kpi: reel_reach → landing_view → purchase_clicks
 - **まだのこと**
   - 12/21 リールの公開確認（14:13 巡回）、12/22 の夜枠の予約の確認（20:13 巡回）。
   - 決定 2 の QA 端末での通し確認（Cowork／Codex）。決定 4 で 2 行目をどうするか（統括の判断）。
+
+### 2026-12-21 14:13 巡回（Claude・14:2x JST）
+- 状態: **IN_PROGRESS** のまま（12/22 の夜枠の予約確認は 20:13 巡回、決定 2 の QA 端末での通し確認と決定 4 は Cowork／統括）。
+- **12/21 リールの公開（D1 `social_post_queue`・`social_post_performance` を読んだだけ。行は変えていない）**
+  - Instagram リール `hoshilu-product-reel-instagram-20261221`: **PUBLISHED 12:22:55 JST**、external_post_id 18028945019945479、URL https://www.instagram.com/reel/DhMfouYqSzb/ 、last_error なし（予定 12:15 から約 8 分後）。
+  - Threads `hoshilu-product-reel-threads-20261221`: PUBLISHED 12:32:55 JST（18407298331165919）。ストーリーズ `hoshilu-product-reel-story-20261221`: PUBLISHED 12:47:55 JST（18153256744568416）。どちらも last_error なし。
+  - リーチ: 12/21 分は 12:27 の最初の記録で 0（公開 5 分後）。12/20 分は 12/21 12:22 の記録で reach 19・impressions 27・保存 0・シェア 0。
+- **12/22 の夜枠**: 商品紹介リールの 12/22 分の行は 14:1x 時点でまだ無い（12/22 の行は 19:00 のストーリーズ `hoshilu-instagram-story-20261222` だけ）。20:13 巡回で確かめる。
+- **着地（決定 2）**: content=20261220・20261221 の growth_events は、QA を含めても **0 件**（12/20 14:00 JST 以降）。#943 が本番の行で効くかは **未確認**のまま。
+- **成果の数字（D1 の実測、14:1x JST）**
+  - 購入先クリック: 12/21 09:20 JST 以降 11 件（商品ページ→楽天）。うち SEO ボタン（session 空）6 件、ほかの 5 件は 5 セッション。人か機械かは判定していない。12/21 リールの公開（12:22:55）以降は 2 件・2 セッションで、リール経由（`:c=`）は全期間で 0 件。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、増えていない。有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行）。
+- **完了の区別**: 実装＝新しい作業なし。キュー反映＝12/21 の 3 行が PUBLISHED（上の post_id）。本番確認＝D1 の公開記録と Instagram の公開 URL の記録のみ（このタスクから Instagram・hoshilu.app は開けない。画面は未確認）。
