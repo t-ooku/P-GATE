@@ -62,7 +62,7 @@
 - 検索 SLI: FAIL。現在の失敗コードは `QUERY_STRUCTURER_PRIMARY:AI_PROVIDER_TIMEOUT` と schedule heartbeat stale。heartbeat自己参照は既知だが、AI timeoutは異常として残す。
 - Seller週次: [2026-W52 記録](https://github.com/t-ooku/P-GATE/blob/feature/ui-search-v2/docs/handoff/2026-12-21-seller-promo-weekly.md) は job 1件DONE、納品物3版、QA_FAILED 0、要確認1、公開0。
 - Claude受信箱: 46件。DONE 28、BLOCKED 4、DONE（本番実機確認待ち）1、IN_PROGRESS 12、status欠落1。12/20以降の新規ファイルはなく前日から変化なし。即時起動接続はないが巡回受信箱は存在する。指示書保存を受領・実装扱いにしていない。
-- PDCA実験 ENTRY-20261106-01: 実装修復成功、成果因果は未判定を維持。
+- PDCA実験 ENTRY-20261106-01: 実装修復成功、成果因果は未判定を維持。KPI成果物がなお `improvement_priority.status=HOLD` / `SAMPLE_GATHERING` を出しており、11/6決定の「再現不具合修正の全面HOLD解除」と表示が不一致。効果判定の保留だけに限定する修正が未完了。
 - 既存 monitor の health/OAuth/SNS在庫/検索SLIを再利用し、二重取得していない。
 - SNS公開、営業送信、新記事制作、D1書込、料金・規約変更は実施していない。
 
