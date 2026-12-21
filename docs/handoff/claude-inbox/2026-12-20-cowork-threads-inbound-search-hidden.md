@@ -76,3 +76,20 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
 **成果の数字（D1 の実測）**
 - 購入先クリック: 今日（12/20 JST）1 件。直近 7 日の生の行は 1,027 件・432 セッション（機械と QA を含む。人の推定は KPI 画面の正本で、ここでは未計測）。
 - Seller 問い合わせ: 累計 4 件、直近 7 日 0 件。有料契約: seller_billing_ledger 0 行（課金の記録なし）。
+
+### 2026-12-21 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま（本番スクショは未確認。直すコードは出していない）。
+- **新しく分かったこと（D1 を読んだだけ。行は変えていない）**
+  - 12/20 夜の Threads の Amazon 紹介 2 本は **公開されていない**。
+    - `hoshilu-threads-amazon-boost-v1-2026-12-20-pm`（20:30）と `hoshilu-threads-amazon-picks-2026-12-20`（21:30）が FAILED。
+    - エラーはどちらも `THREADS_PUBLISH_400`「Invalid link attachment」（error_subcode 4279047、is_transient=false）。Threads がリンク（`https://hoshilu.app/?utm_…`、`https://hoshilu.app/s/shoulder-bag?utm_…`）を添付として受け付けなかった。
+    - 同じ日の 14:17 の商品リールの Threads（`/p/<id>` のリンク）は公開できている。認証の切れではないとみている（推定）。
+    - 12/7 以降の Threads の FAILED は 5 行（12/8・12/14・12/17・12/20×2）。
+  - そのため、12/20 夜の `amazon_picks_threads` の着地は **0 件**。今回の調べ（自動検索が走るか）の確かめにも使えなかった。
+  - Threads がリンクを断った理由（hoshilu.app 側でリンクの下見を断ったのか、Threads 側の問題か）は **未確認**。このタスクからは hoshilu.app も Threads も開けない。
+  - FAILED の行の再送や書き換えはしていない（予約済みの行は変えない決まり）。
+- 12/21 の 20:30・21:30・22:30 の Threads 3 行は APPROVED。21:3x の着地の形（2 つずつ数秒だけ来る形か）は、12/22 09:13 の巡回で見る。
+- **成果の数字（D1 の実測、09:2x JST）**
+  - 購入先クリック: 12/20 20:20 JST 以降 125 件・75 セッション（商品ページから、うち Amazon 35 件）。人か機械かは判定していない。
+  - Seller 問い合わせ: 累計 4 件、直近 7 日 0 件。有料契約: 0 件。
+- **まだのこと**: 本番のスマホ幅のスクショ（Cowork／Codex）。「Invalid link attachment」の原因の確認（Codex か Cowork。SNS 監視の担当）。完了の条件 2 つ目は Cowork が 12/22〜12/23 の D1 で確認。
