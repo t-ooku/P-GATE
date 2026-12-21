@@ -608,3 +608,12 @@ Total output lines: 599
 - 固定QAは12/20 07:22:59〜07:24:39 JSTに25/25自動PASS、本命大分類25一致。冷凍対応・色・新品中古等の厳密属性は未確認。写真campaign、一般利用者24h watch reason、price_observations総数/前日差、モール別shown分母は未計測。比較auto0は候補なし/描画/記録を区別しない。
 - monitorはhealth/SNS/KPI PASS、SLIは料金レビュー安全停止だけ。前日のcheckout障害・heartbeat staleは実測上解消したが、未実行を全FAILへ置換しないコード修正の証拠はなく記録不具合は未修正。SNS将来在庫2/2、Threads FAILED32最終12/17で新規失敗なし、公開三要素未確認。Instagram12/19 22:17はID/時刻ありURLなし、`:c=`送客0。
 - inbox43=DONE28/DONE実機待ち1/IN_PROGRESS10/BLOCKED3/front matter欠落1/OPEN0。動画仕様がIN_PROGRESSへ進展。即時Claude起動不可、巡回連携は将来保証なし。長期Issue64不変。10/8停止、X停止、#616保留を維持。日曜SEO/月初Amazon対象外。D1書込/履歴変更削除・SNS営業送信/新記事/料金規約・新課金権限契約・追加スケジュールなし。大隆さんがやること：ない。
+
+
+## 2026-12-22 07:55 JST 日次点検・実行管理
+
+- **観測（本番確認済み）**: 既存 production monitor [50914693537](https://github.com/t-ooku/P-GATE/actions/runs/50914693537) を再利用。health は release 1.22.1 / missing 0 / weak 0、固定QAは25/25 PASSで本命商品のカテゴリ意味一致も25/25。一方、検索SLIは `QUERY_STRUCTURER_PRIMARY:AI_PROVIDER_TIMEOUT` でFAIL。health/OAuth/SNS在庫/検索SLIの二重取得なし。
+- **成果（2026-12-21暦日）**: LP 2回/2セッション、検索開始2/2、完了2/2、購入先クリック0/0、一般希望価格保存0、Seller LP/CTA/入力/送信0、新規外部Seller問い合わせ0。有料新規契約は初回有料化日時未接続で未計測。7日はLP43→検索13→完了13、送客1セッション、商品発見1。保持累計は匿名訪問者1,257、購入先クリック681回/285セッション。
+- **最大ボトルネック/次の修正**: B「検索しない」。LP43→検索13の差30が、完了13→送客1の差12より大きい。同じ朝の改善担当へ `site_watch_journey_7d`（検索例クリック4→検索3）と入口別未開始を再現条件として渡し、再現できた入口1件だけ検索入力/CTA到達を修正する。並行してAI構造化timeoutを既存monitorの失敗コードから切り分ける。新規の転換実験・Claude重複依頼は作らない。
+- **実行管理**: [2026-12-22 selfcheck](https://github.com/t-ooku/P-GATE/blob/feature/ui-search-v2/docs/handoff/2026-12-22-codex-selfcheck.md) を保存し、欠けていた [2026-12-21 selfcheck](https://github.com/t-ooku/P-GATE/blob/feature/ui-search-v2/docs/handoff/2026-12-21-codex-selfcheck.md) を当日証拠だけで後補記。Seller週次は10:10 JSTに成功し、QA店job 1件DONE・公開0・QA_FAILED 0・要確認1。Claude受信箱は46件（DONE28 / BLOCKED4 / 本番実機待ち1 / IN_PROGRESS12 / status欠落1）で前日比変化なし。即時起動接続なし、巡回受信箱あり、保存を受領・実装扱いにしない。
+- **停止・禁止の確認**: 2026-10-08の旧日次公開/教師データ制作停止、X停止、#616再生成・公開なしを維持。承認済みProduct reelは別運用として区別。SNS公開、営業送信、新記事制作、D1書込、料金・規約変更なし。
