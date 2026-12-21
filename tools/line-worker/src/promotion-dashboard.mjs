@@ -750,6 +750,47 @@ const TAB_EVENT_SQL = `SELECT event_type,campaign,content,COUNT(*) AS total FROM
   AND event_type IN (${TAB_EVENT_TYPES.map(value => `'${value}'`).join(',')})
   GROUP BY event_type,campaign,content`;
 
+// 2026-12-21 週次 PDCA（A1）: 検索成功率が 100% を超えていた（開始 14・成功 15）。回数どうしで割っていたため、
+// 開始の記録が無い成功（SNS から来た時の自動検索・再試行など）があると超える。率は「検索を始めた訪問のうち成功した訪問」で出し、
+// 開始の記録が無い成功は別に数えて見えるようにする（同じ訪問の中の発生順は見ない）。
+const SEARCH_SESSION_SQL = `WITH s AS (SELECT session_id,
+    MAX(CASE WHEN event_type='search_started' THEN 1 ELSE 0 END) AS started,
+    MAX(CASE WHEN event_type='search_completed' THEN 1 ELSE 0 END) AS completed,
+    MAX(CASE WHEN event_type IN ('search_failed','search_dead_end') THEN 1 ELSE 0 END) AS failed
+  FROM growth_events WHERE occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' AND session_id<>''
+    AND event_type IN ('search_started','search_completed','search_failed','search_dead_end')
+  GROUP BY session_id)
+SELECT COALESCE(SUM(started),0) AS started_sessions,
+  COALESCE(SUM(CASE WHEN started=1 AND completed=1 THEN 1 ELSE 0 END),0) AS completed_sessions,
+  COALESCE(SUM(CASE WHEN started=1 AND failed=1 THEN 1 ELSE 0 END),0) AS failed_sessions,
+  COALESCE(SUM(CASE WHEN started=0 AND completed=1 THEN 1 ELSE 0 END),0) AS completed_without_start_sessions
+FROM s`;
+async function searchSessions(env, start, end) {
+  try {
+    const row = await env.PRODUCT_DB.prepare(SEARCH_SESSION_SQL).bind(iso(start), iso(end)).first();
+    return { started: safeCount(row?.started_sessions), completed: safeCount(row?.completed_sessions), failed: safeCount(row?.failed_sessions), completed_without_start: safeCount(row?.completed_without_start_sessions) };
+  } catch {
+    return null;
+  }
+}
+// 率は訪問の単位。訪問の数が取れない時だけ回数で出し、それでも 100% を超えないようにする
+export function searchCompletionRates(counts = {}, sessions = null) {
+  if (sessions) {
+    return {
+      completion_rate: percentage(sessions.completed, sessions.started),
+      failure_rate: percentage(sessions.failed, sessions.started),
+      search_sessions: sessions.started, completed_search_sessions: sessions.completed,
+      completed_without_start_sessions: sessions.completed_without_start
+    };
+  }
+  const started = counts.started || 0;
+  return {
+    completion_rate: percentage(Math.min(counts.completed || 0, started), started),
+    failure_rate: percentage(Math.min(counts.failed || 0, started), started),
+    search_sessions: null, completed_search_sessions: null, completed_without_start_sessions: null
+  };
+}
+
 function tabCounts(rows = []) {
   const byType = {};
   const byCampaign = {};
@@ -766,7 +807,7 @@ function tabCounts(rows = []) {
   return { byType, byCampaign, byContent };
 }
 
-function searchQualityPeriod(counts) {
+function searchQualityPeriod(counts, sessions = null) {
   const c = counts.byType;
   const started = c.search_started || 0;
   const completed = c.search_completed || 0;
@@ -775,7 +816,7 @@ function searchQualityPeriod(counts) {
   const rejected = c.result_rejected || 0;
   return {
     search_started: started, search_completed: completed, search_failed: failed, search_degraded: c.search_degraded || 0,
-    completion_rate: percentage(completed, started), failure_rate: percentage(failed, started),
+    ...searchCompletionRates({ started, completed, failed }, sessions),
     result_confirmed: confirmed, result_rejected: rejected, rejected_rate: percentage(rejected, confirmed + rejected),
     wish_saved: c.wish_saved || 0, continuous_search_saved: c.continuous_search_saved || 0,
     target_price_watch_set: c.target_price_watch_set || 0, notification_opened: c.notification_opened || 0
@@ -820,7 +861,7 @@ function shopSellerPeriod(counts) {
 // 訪問 → 検索 → 商品詳細 → 購入先クリック。回数と、計測できる率だけ。購入成果は推定しない。
 // 商品詳細の入口（content）: search＝検索結果カード / buzz＝BUZZ カード / 空＝直接・不明。
 // 購入先クリックは 2 系統: ブラウザのイベント（marketplace_click, content=product_detail）と、/go を実際に通った件数（outbound_commerce_events, source_marketplace=PRODUCT_DETAIL）。
-function buyFunnelPeriod(counts, outbound = {}) {
+function buyFunnelPeriod(counts, outbound = {}, sessions = null) {
   const c = counts.byType;
   const detailBy = counts.byContent.product_detail_view || {};
   const clickBy = counts.byContent.marketplace_click || {};
@@ -832,7 +873,7 @@ function buyFunnelPeriod(counts, outbound = {}) {
     landing_view: c.landing_view || 0,
     search_started: c.search_started || 0,
     search_completed: c.search_completed || 0,
-    search_completion_rate: percentage(c.search_completed || 0, c.search_started || 0),
+    search_completion_rate: searchCompletionRates({ started: c.search_started || 0, completed: c.search_completed || 0 }, sessions).completion_rate,
     price_comparison_opened: c.price_comparison_opened || 0,
     product_detail_view: detailViews,
     product_detail_from_search: detailFromSearch,
@@ -875,7 +916,7 @@ async function tabPeriods(env, now) {
     const end = new Date(now);
     const start = shiftDays(end, -days);
     const result = await env.PRODUCT_DB.prepare(TAB_EVENT_SQL).bind(iso(start), iso(end)).all();
-    out[`${days}d`] = { days, start_at: iso(start), end_at: iso(end), counts: tabCounts(result?.results || []), outbound: await outboundByPeriod(env, start, end) };
+    out[`${days}d`] = { days, start_at: iso(start), end_at: iso(end), counts: tabCounts(result?.results || []), outbound: await outboundByPeriod(env, start, end), sessions: await searchSessions(env, start, end) };
   }
   return out;
 }
@@ -930,9 +971,9 @@ async function tabSummaries(env, now) {
     const shopSeller = { status: 'READY', periods: {}, stock: {} };
     const buyFunnel = { status: 'READY', periods: {}, price_recording: await priceRecordingStock(env) };
     for (const [key, period] of Object.entries(periods)) {
-      searchQuality.periods[key] = { days: period.days, start_at: period.start_at, end_at: period.end_at, ...searchQualityPeriod(period.counts) };
+      searchQuality.periods[key] = { days: period.days, start_at: period.start_at, end_at: period.end_at, ...searchQualityPeriod(period.counts, period.sessions) };
       shopSeller.periods[key] = { days: period.days, start_at: period.start_at, end_at: period.end_at, ...shopSellerPeriod(period.counts) };
-      buyFunnel.periods[key] = { days: period.days, start_at: period.start_at, end_at: period.end_at, ...buyFunnelPeriod(period.counts, period.outbound) };
+      buyFunnel.periods[key] = { days: period.days, start_at: period.start_at, end_at: period.end_at, ...buyFunnelPeriod(period.counts, period.outbound, period.sessions) };
     }
     // 在庫的な数字（今この瞬間）。テーブルが無い環境では null（未計測）
     shopSeller.stock = {

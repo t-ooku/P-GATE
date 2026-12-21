@@ -314,7 +314,9 @@ function renderSearchQuality() {
   if (!period) { searchQualityGrid.replaceChildren(element('p', '検索品質データを取得できません。', 'empty-row')); return; }
   searchQualityGrid.replaceChildren(
     metric('検索開始', formatNumber(period.search_started), '', `${period.days}日`),
-    metric('検索成功', formatNumber(period.search_completed), '', `成功率 ${rate(period.completion_rate)}`),
+    // 2026-12-21: 成功率は「検索を始めた訪問のうち成功した訪問」。開始の記録が無い成功は別に出す（100% を超えないように）
+    metric('検索成功', formatNumber(period.search_completed), '', `成功率 ${rate(period.completion_rate)}（検索を始めた訪問 ${formatNumber(period.search_sessions)} のうち）`),
+    ...(period.completed_without_start_sessions ? [metric('開始の記録が無い成功', formatNumber(period.completed_without_start_sessions), '', '訪問の数。SNS からの自動検索など')] : []),
     metric('検索失敗・行き止まり', formatNumber(period.search_failed), period.search_failed ? 'danger' : '', `失敗率 ${rate(period.failure_rate)}`),
     metric('品質低下（degraded）', formatNumber(period.search_degraded), period.search_degraded ? 'danger' : ''),
     metric('「これです」', formatNumber(period.result_confirmed)),
