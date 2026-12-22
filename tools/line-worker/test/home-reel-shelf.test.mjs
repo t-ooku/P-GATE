@@ -177,3 +177,15 @@ test('12/20 再テストの直し: Instagram から来た人には棚を検索�
   const panel = html.slice(html.indexOf('<section id="hoshiluSearch"'), html.indexOf('<section id="resultsSection"'));
   assert.ok(panel.includes('<form id="knowledgeForm">') && panel.includes('<section id="reelShelf"'));
 });
+
+// 2026-12-22 大隆さん「小さすぎるから、1画面に映るのは2個にして」: スマホでは棚のカードを 1 画面に 2 枚（今日の値下がりは 3 枚のまま）
+test('Instagram の棚: スマホでは 1 画面に 2 枚・字を大きく（今日の値下がりの棚は変えない）', () => {
+  const css = readFileSync(new URL('../public/reel-shelf.css', import.meta.url), 'utf8');
+  const mobile = css.slice(css.indexOf('@media(max-width:760px)'));
+  assert.match(mobile, /\.reel-shelf \.top-drop\{flex:0 0 calc\(50% - 22px\)\}/u);
+  assert.match(mobile, /\.reel-shelf \.top-drop-prices b\{font-size:19px\}/u);
+  assert.match(mobile, /\.reel-shelf \.top-drop-name\{font-size:14px/u);
+  assert.doesNotMatch(css, /(^|\})\s*\.top-drop\{/u, '今日の値下がりのカード（.top-drop）そのものには当てない');
+  assert.match(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'), /reel-shelf\.css\?v=4/u);
+});
+
