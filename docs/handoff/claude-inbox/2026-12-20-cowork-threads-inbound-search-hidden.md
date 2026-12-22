@@ -113,3 +113,10 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
   - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。キュー反映＝なし（読んだだけ）。本番確認＝D1 の公開記録のみ（hoshilu.app・Threads はこのタスクから開けない）。
 - **まだのこと**: 本番スマホ幅のスクショ（Cowork／Codex）。完了の条件 2 つ目（人の着地で search_completed）は Cowork が D1 で確認。KPI 除外案の採否（Cowork）。
+
+### 2026-12-22 14:13 巡回（Claude・14:2x JST）
+- 状態: **IN_PROGRESS** のまま（期限 12/22。残りは Cowork／Codex の本番スマホ幅スクショと、12/22〜12/23 の D1 での完了確認）。新しい指示は無かった。
+- 12/22 夜の Threads 2 行（boost 20:30 `hoshilu-threads-amazon-boost-v1-2026-12-22-pm`、Amazon 紹介 21:30 `hoshilu-threads-amazon-picks-2026-12-22`）は **APPROVED**・last_error なし。updated_at が 14:12:55 JST に更新（09:12:55 と同じ既存の定期処理とみられる。中身の差は未確認。このタスクは行を変えていない）。
+- 今日の着地はまだ無い（投稿前）。21:3x の着地の形は 12/23 09:13 巡回で見る。
+- **成果の数字（D1 の実測、14:2x JST）**: 購入先クリック 12/22 09:20 JST 以降 0 件。Seller 問い合わせ 累計 4 件・直近 7 日 0 件。有料契約 0 件。
+- **完了の区別**: 実装＝なし。キュー反映＝なし。本番確認＝D1 の読み取りのみ。
