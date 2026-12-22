@@ -1,0 +1,5 @@
+# HOSHILU｜日次改善とClaude引き継ぎ（2026-12-23 08:00 JST枠）
+
+- 本日分の自己点検ファイルは照合時に未確認。既存の[04:08 JST取得の集計](https://github.com/t-ooku/P-GATE/actions/runs/51144735219)を再利用。前日12/22（JST）はLP訪問9・検索完了1セッション、購入先クリック0回/0セッション。直近7日はLP45・検索完了11・購入先クリック1セッション（回数未取得）。保持データ累計681クリック/285セッション。購入件数ではない。
+- 同集計の公開healthは正常。後続の[06:05 JST開始の監視](https://github.com/t-ooku/P-GATE/actions/runs/51169728584)は `QUERY_STRUCTURER:CANARY_PRICING_REVIEW_REQUIRED` で失敗し、KPI出力なし。昨日確認したタイムアウトとはエラー種別が異なるが、全検索障害や復旧は断定しない。次の一手は既存担当が該当の固定テストで同一商品・容量・色の比較が出たかを再現確認し、価格照合待ちと表示・記録の問題を切り分けること。7日集計では購入先表示と検索完了の併有11、クリックも併有1。価格比較の自動表示イベントは記録に行がなく、候補なしと表示・計測不良は未判別。
+- [リールの既存依頼](claude-inbox/2026-12-20-cowork-product-reels-improve.md)はClaude受領済み・IN_PROGRESS。最新の書き戻しは12/22 14:13枠。配備済みの[#943](https://github.com/t-ooku/P-GATE/issues/943#issuecomment-7881339481)・文書のみの[#949](https://github.com/t-ooku/P-GATE/issues/949#issuecomment-7885690961)に追加実装の報告なし。夜枠については既存集計にInstagram 12/22 21:47:55 JSTの[公開URL](https://www.instagram.com/reel/DhQFqaovNT-/)あり。媒体の画面、同枠のThreads・ストーリーズ、リール着地からクリックまでのタグ計測の通し確認は未確認。重複依頼・投稿・配備・費用追加なし。
