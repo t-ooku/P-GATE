@@ -618,3 +618,13 @@ Total output lines: 599
 - **実行管理**: [2026-12-22 selfcheck](https://github.com/t-ooku/P-GATE/blob/feature/ui-search-v2/docs/handoff/2026-12-22-codex-selfcheck.md) を保存し、欠けていた [2026-12-21 selfcheck](https://github.com/t-ooku/P-GATE/blob/feature/ui-search-v2/docs/handoff/2026-12-21-codex-selfcheck.md) を当日証拠だけで後補記。Seller週次は10:10 JSTに成功し、QA店job 1件DONE・公開0・QA_FAILED 0・要確認1。Claude受信箱は46件（DONE28 / BLOCKED4 / 本番実機待ち1 / IN_PROGRESS12 / status欠落1）で前日比変化なし。即時起動接続なし、巡回受信箱あり、保存を受領・実装扱いにしない。
 - **PDCA表示差分**: KPI成果物が `improvement_priority.status=HOLD` / `SAMPLE_GATHERING` を残しており、11/6決定の「再現不具合修正の全面HOLD解除」と不一致。因果効果だけ未判定とし、再現不具合の修正を止めない表示へ直す作業は未完了。既存改善担当へ渡し、新規Claude依頼は作らない。
 - **停止・禁止の確認**: 2026-10-08の旧日次公開/教師データ制作停止、X停止、#616再生成・公開なしを維持。承認済みProduct reelは別運用として区別。SNS公開、営業送信、新記事制作、D1書込、料金・規約変更なし。
+
+
+## 2026-12-23 07:59 JST 日次点検・実行管理
+
+- **観測（本番確認済み）**: KPIは既存monitor [51144735219](https://github.com/t-ooku/P-GATE/actions/runs/51144735219) のartifact、最新状態は [51169728584](https://github.com/t-ooku/P-GATE/actions/runs/51169728584) を再利用。healthはrelease 1.22.1 / missing0 / weak0、固定QA25/25 PASS・カテゴリ意味一致25/25。検索SLIは前回のAI timeoutから `QUERY_STRUCTURER:CANARY_PRICING_REVIEW_REQUIRED` に変わったがFAIL継続。二重取得なし。
+- **成果（2026-12-22暦日）**: LP9回/9セッション、検索開始5回/1、完了1/1、購入先クリック0/0、一般希望価格保存0、Seller LP/CTA/入力/送信0、新規外部Seller問い合わせ0。有料新規契約は初回有料化日時未接続で未計測。7日はLP45→検索11→完了11、送客1セッション。保持累計は匿名訪問者1,263、購入先クリック681回/285セッション。
+- **変化**: Threads FAILEDは34→35、最終2026-12-22 21:32:55 JST、診断コードOTHER_REDACTED。再認証失敗/401とは断定せず本番復旧未確認。長期Issueは#881が14日閾値に入り64→65。Claude受信箱は46件・status構成不変だが既存IN_PROGRESS 3件に巡回証拠追記、受領/継続中で完了ではない。
+- **最大ボトルネック/次の修正**: B「検索しない」。LP45→検索11の差34が完了11→送客1の差10より大きい。既存 `site_watch_journey_7d` の検索例5→検索3と入口別未開始を再現条件として同じ朝の改善担当へ渡す。価格レビュー停止、Threads新規FAILEDのredacted前コード、HOLD表示差分も渡し、再現できた1箇所だけを既存CI/配備で修正する。新規Claude依頼・重複実験なし。
+- **実行管理**: [2026-12-23 selfcheck](https://github.com/t-ooku/P-GATE/blob/feature/ui-search-v2/docs/handoff/2026-12-23-codex-selfcheck.md)を保存。KPIの `HOLD/SAMPLE_GATHERING` は11/6決定と不一致で未完了。Product reelは実装済み部分と公開記録がある一方、12/20〜22の着地0・リール経由クリック0、本番スマホ幅未確認でIN_PROGRESS。即時Claude起動接続なし、巡回受信箱あり、保存だけを実行証拠にしない。
+- **停止・禁止**: 2026-10-08の旧日次公開/教師データ制作停止、X停止、#616再生成・公開なしを維持。後続承認済みProduct reel/Auto Runwayは別運用。SNS公開、営業送信、新記事制作、D1書込、料金・規約変更なし。大隆さんがやること: ない。
