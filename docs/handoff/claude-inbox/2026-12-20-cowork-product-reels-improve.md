@@ -167,3 +167,15 @@ kpi: reel_reach → landing_view → purchase_clicks
   - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
   - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝新しい作業なし（#943・#949 のまま）。キュー反映＝12/22 分 3 行 APPROVED（上の post_id）。本番確認＝D1 の読み取りのみ（公開は 12/22 21:45 JST 以降、12/23 09:13 巡回で確かめる）。
+
+### 2026-12-22 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま（決定 2 の QA 端末での通し確認と決定 4 は Cowork／統括）。新しい指示は無かった。
+- **12/22 の夜枠（D1 `social_post_queue` を読んだだけ。行は変えていない）**: 3 行とも **APPROVED**・last_error なし、予定は前回の記録のまま（Instagram リール 21:45・Threads 22:00・ストーリーズ 22:15 JST）。公開は 12/23 09:13 巡回で確かめる。
+- **AI 女優の試し（ai-actress のファイル分もここに書く）**: 3 日連続公開は 12/20・12/21 の 2/3 日のまま、3 日目は今夜の 12/22 分。この巡回では Runway を使っていない。
+- **リーチ（social_post_performance、12/22 06:12 JST の記録）**: 12/20 分 reach 23・impressions 32、12/21 分（昼 12:22 公開）reach 11・impressions 13。保存・シェア・コメントは 0。
+- **着地（決定 2）**: content=20261220・20261221・20261222 の growth_events は、QA を含めても **0 件**のまま。#943 が本番の行で効くかは **未確認**。
+- **成果の数字（D1 の実測、09:2x JST）**
+  - 購入先クリック: 12/21 20:15 JST 以降 8 件・2 セッション（楽天 4・Yahoo! 4、最後は 12/22 05:46 JST）。人か機械かは判定していない。リール経由（`:c=`）は全期間で **0 件**。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
+  - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝新しい作業なし（#943・#949 のまま）。キュー反映＝12/22 分 3 行 APPROVED。本番確認＝D1 の読み取りのみ。
