@@ -37,7 +37,7 @@ const EXPECTED = Object.freeze({
   'instagram-look.css': '11',
   'top-drops.css': '5',
   'top-drops.mjs': '3',
-  'reel-shelf.css': '3',
+  'reel-shelf.css': '4',
   'reel-shelf.mjs': '4'
 });
 

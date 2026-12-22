@@ -19,6 +19,20 @@
   .reel-shelf-badge{font-size:10px}
   .reel-shelf .top-drop-prices b{font-size:13px}
 }
+/* 2026-12-22 大隆さん「小さすぎるから、1画面に映るのは2個にして」: スマホでは 1 画面に 2 枚（次のカードの端が少し見えて、横に流せると分かる）。
+   字も大きく。「今日の値下がり」の棚（3 枚）は変えない */
+@media(max-width:760px){
+  .reel-shelf .top-drops-list{gap:10px}
+  .reel-shelf .top-drop{flex:0 0 calc(50% - 22px)}
+  .reel-shelf .top-drop-body{padding:9px 10px 11px}
+  .reel-shelf .top-drop-genre{font-size:11px}
+  .reel-shelf .top-drop-name{font-size:14px;line-height:1.35}
+  .reel-shelf .top-drop-prices{font-size:12px}
+  .reel-shelf .top-drop-prices b{font-size:19px}
+  .reel-shelf .top-drop-mall,.reel-shelf .reel-shelf-checked{font-size:11px}
+  .reel-shelf-badge{font-size:12px}
+  .reel-shelf-play{width:52px;height:52px;margin:-26px 0 0 -26px;font-size:21px}
+}
 
 /* 2026-12-19 大隆さん「ここでもリール再生ボタン押したら再生できるようにして」: 画像の真ん中に再生の印、押すとその場で再生 */
 .reel-shelf-figure[data-video]{cursor:pointer}
