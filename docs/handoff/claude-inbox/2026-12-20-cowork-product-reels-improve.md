@@ -179,3 +179,15 @@ kpi: reel_reach → landing_view → purchase_clicks
   - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
   - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝新しい作業なし（#943・#949 のまま）。キュー反映＝12/22 分 3 行 APPROVED。本番確認＝D1 の読み取りのみ。
+
+### 2026-12-22 14:13 巡回（Claude・14:2x JST）
+- 状態: **IN_PROGRESS** のまま。受信箱に新しい指示は無かった（09:13 以降の受信箱の変更なし）。
+- **12/22 の夜枠（D1 `social_post_queue` を読んだだけ。行は変えていない）**: Instagram リール 21:45・Threads 22:00・ストーリーズ 22:15 JST の 3 行とも **APPROVED**・last_error なし・ai_generated 0。updated_at は 12/21 19:25 JST のまま（変化なし）。公開は 12/23 09:13 巡回で確かめる。
+- **AI 女優の試し**: 3 日連続公開は 2/3 日のまま（3 日目は今夜）。`runway_generation_jobs` は 12/17 以降 7 本のまま（最新の作成 12/20 18:15 JST）。この巡回では Runway を使っていない。
+- **着地（決定 2）**: content=20261220・20261221・20261222 の growth_events は QA を含めても **0 件**のまま。#943 が本番の行で効くかは **未確認**。
+- **成果の数字（D1 の実測、14:2x JST）**
+  - 購入先クリック: 12/22 09:20 JST 以降 **0 件**（最後は 12/22 05:46 JST）。リール経由（`:c=`）は全期間で 0 件。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
+  - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝新しい作業なし（#943・#949 のまま）。キュー反映＝12/22 分 3 行 APPROVED（変化なし）。本番確認＝D1 の読み取りのみ。
+- 参考: 13:11 JST に #953（トップの「Instagramで紹介中」の棚をスマホで 1 画面 2 枚に）が本番ブランチに入った。このタスクの変更ではない。決定 4 の「棚が今日の商品を先頭に出すか」の本番画面は **未確認**のまま。
