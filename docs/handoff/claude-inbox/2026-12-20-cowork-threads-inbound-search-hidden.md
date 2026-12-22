@@ -93,3 +93,23 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
   - 購入先クリック: 12/20 20:20 JST 以降 125 件・75 セッション（商品ページから、うち Amazon 35 件）。人か機械かは判定していない。
   - Seller 問い合わせ: 累計 4 件、直近 7 日 0 件。有料契約: 0 件。
 - **まだのこと**: 本番のスマホ幅のスクショ（Cowork／Codex）。「Invalid link attachment」の原因の確認（Codex か Cowork。SNS 監視の担当）。完了の条件 2 つ目は Cowork が 12/22〜12/23 の D1 で確認。
+
+### 2026-12-22 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま（本番スマホ幅のスクショは未確認。完了の条件 2 つ目は Cowork が 12/22〜12/23 の D1 で確認）。新しい指示は無かった。
+- **12/21 夜の Threads（D1 `social_post_queue` を読んだだけ。行は変えていない）**: 3 行とも **PUBLISHED**、last_error なし。
+  - boost 20:30 `hoshilu-threads-amazon-boost-v1-2026-12-21-pm`（20:37:55 JST、18042364526851958、リンク `https://hoshilu.app/?utm_…buy-first-d_20261221`）
+  - Amazon 紹介 21:30 `hoshilu-threads-amazon-picks-2026-12-21`（21:32:55 JST、18110723612365231、リンク `/s/hot-eye-mask?utm_…`）
+  - boost 22:30 `hoshilu-threads-amazon-boost-v1-2026-12-21-night`（22:32:55 JST、18125846189060473、リンク `/for-sellers?utm_…`）
+  - → 12/20 夜の「Invalid link attachment」は 12/21 は出なかった（同じ `/s/<id>` の形のリンクで公開できた）。12/20 に断られた理由は **未確認**のまま。
+- **12/21 の `amazon_picks_threads` の着地（growth_events、21:34 JST）**: 3 セッション（3 台）が 21:34:04〜21:34:25 の 21 秒にかたまって来た。
+  - 3 セッションとも `home_reel_shelf_view` だけ。うち 1 セッションは 24 秒後に `search_inbound_pending_hidden`（content=hot-eye-mask_20261221）。
+  - **landing_view・search_started・search_completed・クリックは 0**（3 セッションとも）。
+  - pending_hidden は「画面が見えていない、または自動操作のブラウザ」の時だけ送る作り（12/20 の記録の 1）なので、公開 1〜2 分後に数秒だけ開く下見（機械）の形とまた合う（推定）。UA は保存していないので **未確認**。
+  - boost 2 本（buy-first-d_20261221・seller-register-judge）の着地は 0。
+- **人の端末で検索が走らない証拠**: 今回も見つからない。直すコードは出していない。`socialPreviewPair` の案（12/20 の記録の 4）は Cowork の判断待ちで入れていない。
+- 12/22 夜の Threads（boost 20:30 `buy-first-e_20261222`、Amazon 紹介 21:30 `/s/new-year-wallet`）は APPROVED・last_error なし。2 行とも updated_at が 12/22 09:12:55 JST（このタスクの変更ではない。投稿の自動処理とみられる。中身の差は未確認）。
+- **成果の数字（D1 の実測、09:2x JST）**
+  - 購入先クリック: 12/21 20:15 JST 以降 8 件・2 セッション（楽天 4・Yahoo! 4、最後は 12/22 05:46 JST）。人か機械かは判定していない。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。キュー反映＝なし（読んだだけ）。本番確認＝D1 の公開記録のみ（hoshilu.app・Threads はこのタスクから開けない）。
+- **まだのこと**: 本番スマホ幅のスクショ（Cowork／Codex）。完了の条件 2 つ目（人の着地で search_completed）は Cowork が D1 で確認。KPI 除外案の採否（Cowork）。
