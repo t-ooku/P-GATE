@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: BLOCKED
 to: Claude Code（リール担当）
 from: Cowork（HOSHILU 統括）
 created: 2026-12-17 JST
@@ -109,3 +109,13 @@ kpi: purchase_clicks
 - **費用**: `runway_generation_jobs` は 12/17 以降 **7 本**のまま（最新の作成 12/20 18:15 JST、上限 9）。この巡回では Runway を使っていない。
 - **親ファイルの残り（ここにまとめた）**: 3 日連続公開は 12/20（14:02 JST）・12/21（12:22:55 JST、https://www.instagram.com/reel/DhMfouYqSzb/ ）で **2/3 日**、12/22 分の行はまだ無い（20:13 巡回で確認）。`:c=` の実記録は全期間 **0 件**のまま（12/21 公開後の購入先クリック 2 件・2 セッションにも付いていない。content=20261221 の着地も 0）。
 - **成果（D1 実測、14:1x JST）**: 購入先クリック 12/21 09:20 以降 11 件（人か機械か未判定）、リール経由 0。Seller 問い合わせ 累計 4。有料契約 0。
+
+### 2026-12-23 09:13 巡回（Claude・09:2x JST）
+- 状態: **BLOCKED**（Runway の残高不足と、試しの上限 9 本に到達。チャージと続け方の判断待ち）。
+- **Runway の残高不足（D1 `runway_generation_jobs` を読んだだけ。行は変えていない）**: 12/23（水＝AI 女優の日）用の 2 本 `runway-auto-product-reel-20261223-a1`・`-a2` が 12/22 15:32 JST に作られ、**2 本とも BUDGET_BLOCKED・last_error_code `RUNWAY_BALANCE_INSUFFICIENT`**（Runway へは送られていない。provider_task_id なし）。`runway_budget_policy` は kill_switch=0・enabled=1（このタスクは触っていない）。→ HOSHILU 側の上限ではなく、Runway の口座の残高が足りない。
+- **試しの上限にも届いている**: `runway-auto-product-reel-%` の job は 9 本で、`product-reel-settings.json` の `ai_actress.max_jobs` 9 と同じ。`scripts/product-reel-actress.mjs` は status を問わず行の数で数える（BUDGET_BLOCKED の 2 本も入る）ので、**チャージしても 12/25（金）以降の新しい job は `AI_ACTRESS_TRIAL_CAP_9/9` で作られない**（コードを読んだ判断。実行はしていない）。12/23 の 2 本は Runway に送られておらず、費用は 0。
+  - 9 本の内訳（D1、09:2x JST）: 合格して使えたもの 3（12/17 a2・12/18 a2・12/18 a3）、検査で落ちたもの 4（12/17 a1・12/18 a1・12/21 a1・12/21 a2。いずれも FAILED_FINAL／AUTO_QA_FAILED。12/21 の 2 本は前回の記録では CANCELLED だった）、残高不足 2（12/23）。
+  - 12/23 12:15 のリールは 0 円版（UCC DRIPPOD）で APPROVED。AI 女優 6 本の試しは、合格した AI 女優の素材 3 本（12/18 a2 の投稿は 12/19 にアプリで削除されたとみられる）で止まっている。
+- **要る承認（Claude は実行しない）**: ① Runway のクレジットのチャージ（費用。大隆さんの操作）。② 試しを続けるなら `max_jobs` を 9 より増やす（費用が増えるので統括→大隆さんの承認）か、BLOCKED の 2 本を数えない直し（コードの変更。統括の判断）。続けずに 12/31 の判定を 3 本で行うかも統括の判断。
+- **成果（D1 実測、09:1x JST）**: 購入先クリック 12/22 20:15 JST 以降 10 件・8 セッション（人か機械か未判定）、リール経由（`:c=`）0。Seller 問い合わせ 累計 4・直近 7 日 0。有料契約 0。
+- **完了の区別**: 実装＝なし。キュー反映＝なし。本番確認＝D1 の読み取りのみ。
