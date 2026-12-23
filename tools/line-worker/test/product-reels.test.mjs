@@ -845,3 +845,11 @@ test('12/20 再テストの直し: 写真の値段の注記は大きく（46px�
   assert.match(html, /id="p1" style="top:560px;width:820px;height:820px;/u);
   assert.match(productReelHtml(base), /id="p1" style="top:560px;width:900px;height:900px;/u, '注記が無い時は今までどおり');
 });
+
+// 12/24: 残高不足で止まった回（費用 0）が試しの 9 本の枠を埋め、チャージしても女優が作れなくなっていた
+test('AI 女優: 残高不足で Runway に出す前に止まった回は、試しの本数に数えない', () => {
+  const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
+  assert.match(actress, /FROM runway_generation_jobs WHERE job_id LIKE 'runway-auto-product-reel-%' AND status<>'BUDGET_BLOCKED'/u);
+  assert.match(actress, /if \(trialJobs \+ created >= maxJobs\) return \{ ok: false, reason: `AI_ACTRESS_TRIAL_CAP_/u, '枠そのものは残す');
+});
+

@@ -266,7 +266,9 @@ export async function makeActressCut({ pick, date, settings, themes, d1, d1File,
   const month = now.toISOString().slice(0, 7);
   const used = Number(d1(`SELECT COALESCE(SUM(credits),0) AS credits FROM runway_cost_reservations WHERE scope='MONTH' AND period_key='${month}' AND status IN ('SETTLED','HELD');`)[0]?.credits || 0);
   const cap = Number(d1('SELECT monthly_cap_credits FROM runway_budget_policy WHERE policy_id=1;')[0]?.monthly_cap_credits || 0);
-  const trialJobs = Number(d1("SELECT COUNT(*) AS n FROM runway_generation_jobs WHERE job_id LIKE 'runway-auto-product-reel-%'")[0]?.n || 0);
+  // 12/24: 残高不足で Runway に出す前に止まった回（BUDGET_BLOCKED・費用 0）は、試しの本数に数えない。
+  // 12/23 の a1・a2 が数えられ、9 本の枠が埋まって、チャージしても女優が作れなくなっていた
+  const trialJobs = Number(d1("SELECT COUNT(*) AS n FROM runway_generation_jobs WHERE job_id LIKE 'runway-auto-product-reel-%' AND status<>'BUDGET_BLOCKED'")[0]?.n || 0);
   const maxJobs = Number(settings?.ai_actress?.max_jobs || 0);
   const theme = actressTheme(pick, { date, recent });
   // 作るのは 1 日 2 回まで（1 回目が検査に通れば 1 回だけ）。作り直し（--actress_from=3）は a3・a4
