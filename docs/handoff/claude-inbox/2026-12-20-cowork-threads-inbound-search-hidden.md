@@ -128,3 +128,17 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
 - **参考（2026-12-20-cowork-product-reels-improve.md 分。この巡回はここにまとめた）**: 12/22 夜枠（リール 21:45・Threads 22:00・ストーリーズ 22:15 JST）3 行とも APPROVED・last_error なし・ai_generated 0。12/23 分（340a52b、リール **12:15**・Threads 12:30・ストーリーズ 12:45 JST）も 3 行 APPROVED で、決定 3 の 1 日おき（12/22 夜 → 12/23 昼）と合う。content=20261220〜22 の着地は QA を含めても 0 件、`:c=` 付きの購入先クリックは全期間 0 件のまま。
 - **成果の数字（D1 の実測、20:1x JST）**: 購入先クリック 12/22 14:20 JST 以降 7 件・2 セッション（楽天 6・Yahoo! 1、15:04〜17:55 JST。人か機械か未判定）。Seller 問い合わせ 累計 4 件・直近 7 日 0 件。有料契約 0 件。
 - **完了の区別**: 実装＝なし。キュー反映＝なし。本番確認＝D1 の読み取りのみ。
+
+### 2026-12-23 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま（完了の条件 2 の確認は Cowork、本番スマホ幅のスクショは Cowork／Codex）。新しい指示は無かった（12/22 20:13 以降、受信箱の変更なし）。
+- **12/22 夜の Threads 2 行（D1 `social_post_queue` を読んだだけ。行は変えていない）**
+  - boost 20:30 `hoshilu-threads-amazon-boost-v1-2026-12-22-pm`: **PUBLISHED**（20:32:55 JST）。直後 20:34 JST に `hoshilu-buy-first-v1`／`buy-first-e_20261222` の着地 1 セッション（棚の表示 → landing_view の 2 行だけ、検索・クリックなし）。
+  - Amazon 紹介 21:30 `hoshilu-threads-amazon-picks-2026-12-22`（`/s/new-year-wallet`）: **FAILED**（21:32:55 JST）。last_error は `THREADS_PUBLISH_400` の OAuthException・error_subcode 4279047「Invalid link attachment」で、**12/20（`/s/shoulder-bag`）と同じ**。12/21（`/s/hot-eye-mask`）は公開できている。→ 12/10〜12/22 の Amazon 紹介 13 本のうち FAILED は 12/20・12/22 の 2 本。原因は **未確認**（Threads 側がリンクの下見に失敗した可能性。本番に届かないので /s/ の応答は見られない）。Codex の 12/23 朝の点検にも「Threads FAILED 34→35、最終 12/22 21:32:55」とある。予約済みの行（12/23〜12/31）は変えていない。
+- **今日の `amazon_picks_threads` の着地**: 投稿が失敗したので **0**。完了の条件 2（人の着地で search_completed）は、昨夜は確かめられる着地が無かった。今夜 21:30（`/s/touch-gloves`）の分を 12/24 09:13 巡回で見る。
+- **参考（2026-12-20-cowork-product-reels-improve.md 分。この巡回はここにまとめた。そのファイルの status は IN_PROGRESS のまま）**
+  - **12/22 夜枠（D1 を読んだだけ。行は変えていない）**: Instagram リール 21:47:55・Threads 22:02:55・ストーリーズ 22:17:55 JST で **3 行とも PUBLISHED**（決定 3 の 0 円版の夜、1 日目）。リールは https://www.instagram.com/reel/DhQFqaovNT-/ 。
+  - **リーチ（social_post_performance の最新）**: 12/22 夜のリール reach 8・impressions 8（06:12 JST、公開から約 8.5 時間）、Threads reach 3（09:12 JST）。参考: 12/20 分 reach 23、12/21 昼 reach 12。保存・シェア・コメントは 0。1 本ずつなので夜と昼の差は判断しない（1/5 に統括）。
+  - **着地（決定 2）**: content=20261222 の着地が **初めて 1 セッション**入った（22:03:37 JST、Threads のリール投稿の 42 秒後）。`product_detail_view` は campaign=hoshilu-product-reel・content 空、`landing_view`（22:04:00）は **campaign=hoshilu-product-reel・content=20261222 の両方入り**。QA 端末ではない。→ #943 の「landing_view に campaign と content」は本番の行で入ることを確認（D1、09:1x JST）。`product_detail_view` の content が空なのは仕様どおりかどうか **未確認**。このセッションは 23 秒でクリックなし（投稿直後なので Threads の下見の機械の可能性もある。人か機械か未判定）。content=20261220・20261221 は 0 件のまま。
+  - **12/23 分**: Instagram リール 12:15・Threads 12:30・ストーリーズ 12:45 JST の 3 行 **APPROVED**・last_error なし（1 日おきの昼の日）。中身は UCC DRIPPOD の楽天と Yahoo! の差。AI 女優版は Runway の残高不足で作られていない（2026-12-17-cowork-product-reels-ai-actress.md に記録）。
+- **成果の数字（D1 の実測、09:1x JST）**: 購入先クリック 12/22 20:15 JST 以降 10 件・8 セッション（12/22 21:12〜12/23 07:23 JST。人か機械か未判定）。Seller 問い合わせ 累計 4 件・直近 7 日 0 件（最新 9/28）。有料契約 0 件（seller_billing_ledger 0 行・stripe_subscription_id のある seller_billing_accounts 0 行）。
+- **完了の区別**: 実装＝なし。キュー反映＝なし。本番確認＝D1 の読み取りのみ（リールの 12/22 夜 3 行 PUBLISHED、content=20261222 の着地 1 件で campaign・content 入り）。
