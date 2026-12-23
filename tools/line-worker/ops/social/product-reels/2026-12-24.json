@@ -1,0 +1,89 @@
+{
+  "pick": {
+    "date": "2026-12-24",
+    "source": "owner_pick",
+    "type": "price_gap",
+    "pick_ref": "リファ ストレートアイロン プロ",
+    "query": "リファ ストレートアイロン プロ",
+    "record_key": "RAKUTEN:bearmarche:10001461",
+    "yahoo_record_key": "JAN:4974011801917",
+    "product_name": "【保証付】【国内正規品】Refa リファ ストレートアイロン プロ ホワイト RE-AT-02A【年中無休 全国送料無料 最強翌日配送】【500円クーポン発行中】",
+    "price": 22900,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/bearmarche/cabinet/imgrc0092659445.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Abearmarche%3A10001461",
+    "label": "リファ",
+    "features": [
+      "男女兼用"
+    ],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 22900,
+        "shipping_included": true
+      },
+      {
+        "marketplace": "YAHOO_JP",
+        "label": "Yahoo!ショッピング",
+        "price": 23000,
+        "shipping_included": true
+      }
+    ],
+    "gap": 100,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/bearmarche/cabinet/imgrc0092659445.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/bearmarche/cabinet/imgrc0092659445.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/bearmarche/cabinet/imgrc0092659446.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/bearmarche/cabinet/imgrc0092659447.jpg?_ex=600x600",
+      "https://item-shopping.c.yimg.jp/i/l/mtgec_3891620108"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00tw97n.wlsl5989.g00tw97n.wlsl6b60/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fbearmarche%2F4974011801917%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fbearmarche%2Fi%2F10001461%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "https://store.shopping.yahoo.co.jp/mtgec/3891620108.html",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-23",
+    "tried": [],
+    "resolved_at": "2026-12-23T09:49:39.430Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/bearmarche/cabinet/imgrc0092659447.jpg?_ex=600x600"
+  },
+  "caption": "PR｜リファ、楽天市場で22,900円\nあなたは楽天派？Yahoo!派？\nRefa リファ ストレートアイロン プロ ホワイト RE-AT-02A\n楽天市場：22,900円\nYahoo!ショッピング：23,000円\n（12/23 確認・送料込み）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このリファがあります。\n保存して、あとで値段を比べてね。\n\n#リファ #ストレートアイロン #プロ #価格比較 #楽天市場 #Yahooショッピング",
+  "media_url": "https://hoshilu.app/social/reels/product/20261224.mp4",
+  "stills": [
+    "2026-12-24-product-reel-00s.jpg",
+    "2026-12-24-product-reel-07s.jpg",
+    "2026-12-24-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-23T09:50:21.478Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "2026-12-24T12:45:00Z",
+  "post_date": "",
+  "queued_at": "2026-12-23T09:50:30.701Z",
+  "slot_date": "2026-12-24",
+  "scheduled_at": "2026-12-24T12:45:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261224"
+}
