@@ -142,3 +142,17 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
   - **12/23 分**: Instagram リール 12:15・Threads 12:30・ストーリーズ 12:45 JST の 3 行 **APPROVED**・last_error なし（1 日おきの昼の日）。中身は UCC DRIPPOD の楽天と Yahoo! の差。AI 女優版は Runway の残高不足で作られていない（2026-12-17-cowork-product-reels-ai-actress.md に記録）。
 - **成果の数字（D1 の実測、09:1x JST）**: 購入先クリック 12/22 20:15 JST 以降 10 件・8 セッション（12/22 21:12〜12/23 07:23 JST。人か機械か未判定）。Seller 問い合わせ 累計 4 件・直近 7 日 0 件（最新 9/28）。有料契約 0 件（seller_billing_ledger 0 行・stripe_subscription_id のある seller_billing_accounts 0 行）。
 - **完了の区別**: 実装＝なし。キュー反映＝なし。本番確認＝D1 の読み取りのみ（リールの 12/22 夜 3 行 PUBLISHED、content=20261222 の着地 1 件で campaign・content 入り）。
+
+### 2026-12-23 14:13 巡回（Claude・14:2x JST）
+- 状態: **IN_PROGRESS** のまま（完了の条件 2 の確認は Cowork、本番スマホ幅のスクショは Cowork／Codex）。新しい指示は無かった（09:19 以降の受信箱の変更なし。10:25 の commit 03f1afa は product-picks.json の追加で、受信箱ではない）。
+- **今夜の Threads 3 行（D1 `social_post_queue` を読んだだけ。行は変えていない）**: boost 20:30 `hoshilu-threads-amazon-boost-v1-2026-12-23-pm`、Amazon 紹介 21:30 `hoshilu-threads-amazon-picks-2026-12-23`、boost 22:30 `hoshilu-threads-amazon-boost-v1-2026-12-23-night` は **APPROVED**・last_error なし・未公開。updated_at は 14:12:55 JST（既存の定期処理とみられる）。「Invalid link attachment」が今夜も出るかは 12/24 09:13 巡回で見る。
+- **参考（2026-12-20-cowork-product-reels-improve.md 分。この巡回はここにまとめた。そのファイルの status は IN_PROGRESS のまま）**
+  - **12/23 昼の 0 円版リール（UCC DRIPPOD）**: Instagram リール **PUBLISHED** 12:17:55 JST（18120839384024239、https://www.instagram.com/reel/DhRpOWJpar5/ ）、Threads **PUBLISHED** 12:32:55 JST（18134423500954307、https://www.threads.com/@hoshilu.app/post/DhRq8gxzaoz ）、ストーリーズ **PUBLISHED** 12:52:55 JST（予定 12:45 から約 8 分遅れ、18124370353997254）。3 行とも last_error なし・ai_generated 0。→ 公開の本番確認は D1 の公開記録（external_post_id と public_url）による。画面は見ていない。
+  - **リーチ**: Threads reach 2（14:12 JST、公開から約 1 時間 40 分）。Instagram リールの reach はまだ入っていない（**未計測**）。
+  - **着地（決定 2）**: content=20261223 の `landing_view` は **0**。12:33:43・12:33:47 JST（Threads 公開の約 50 秒後、4 秒差）に `product_detail_view`（campaign=hoshilu-product-reel・content 空）が **2 セッション**だけ。どちらもその後のイベント（landing_view・クリック）なし。投稿直後に 2 つずつ数秒だけ来る形は、上の 3 の下見（機械）の形と合う（推定。UA は保存していないので未確認）。
+  - 今夜 19:00 ストーリーズ `hoshilu-instagram-story-20261223`、20:30 Instagram `hoshilu-instagram-amazon-picks-20261223` は APPROVED。
+- **成果の数字（D1 の実測、14:2x JST）**
+  - 購入先クリック: 12/23 09:15 JST 以降 **47 件・23 セッション**（Amazon 22 件・22 セッション、楽天 25 件・23 セッション。09:31〜13:56 JST）。ほぼ同じセッションが Amazon と楽天を 1 回ずつ押している形で、人か機械かは判定していない（成果に数えない。人の推定は KPI 画面の正本、Codex 担当）。リール経由（`:c=`）は **0**。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
+  - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。キュー反映＝なし（読んだだけ）。本番確認＝D1 の公開記録のみ（12/23 昼のリール・Threads・ストーリーズ 3 行 PUBLISHED）。
