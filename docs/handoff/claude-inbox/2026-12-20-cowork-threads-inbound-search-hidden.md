@@ -156,3 +156,22 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
   - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
   - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。キュー反映＝なし（読んだだけ）。本番確認＝D1 の公開記録のみ（12/23 昼のリール・Threads・ストーリーズ 3 行 PUBLISHED）。
+
+### 2026-12-23 20:13 巡回（Claude・20:1x JST）
+- 状態: **IN_PROGRESS** のまま（完了の条件 2 の確認は Cowork、本番スマホ幅のスクショは Cowork／Codex）。新しい指示は無かった（14:16 以降の受信箱の変更は、自動の商品リール記録 5991355 だけ）。
+- **今夜の Threads 3 行（D1 `social_post_queue` を読んだだけ。行は変えていない）**: boost 20:30・Amazon 紹介 21:30（`/s/touch-gloves`）・boost 22:30 は 20:1x 時点で **APPROVED**・last_error なし・未公開。updated_at は 20:12:55 JST（既存の定期処理とみられる）。「Invalid link attachment」が出るか・21:3x の着地の形は 12/24 09:13 巡回で見る。
+- **19:00 ストーリーズ** `hoshilu-instagram-story-20261223`: **PUBLISHED** 19:07:55 JST（18103462193558642、last_error なし）。20:30 Instagram `hoshilu-instagram-amazon-picks-20261223`・21:00 値下がり Instagram は APPROVED（公開は巡回後）。
+- **参考（2026-12-20-cowork-product-reels-improve.md 分。そのファイルの status は IN_PROGRESS のまま）**
+  - 12/23 昼のリールのリーチ（social_post_performance の最新）: Instagram リール reach 11・impressions 12（18:32 JST）、Threads reach 3（20:12 JST）。保存・シェア 0。
+  - content=20261223 の着地: 14:20 以降の QA でない growth_events に **0 件**（14:13 巡回の product_detail_view 2 件のまま）。
+  - 12/24 分（5991355、リファ ストレートアイロン）: Instagram リール 21:45・Threads 22:00・ストーリーズ 22:15 JST の 3 行 **APPROVED**・ai_generated 0（1 日おきの夜の日）。
+- **気づいたこと（購入先クリックの形。直していない）**
+  - 14:20 以降の購入先クリック（outbound_commerce_events）**68 件・35 セッション**（Amazon 34・楽天 33・Yahoo! 1、14:31〜19:15 JST）。かたまりは 15 時台 16 件／8・17 時台 15 件／8・**19:13:58〜19:15:10 の 72 秒に 35 件／18 セッション**。
+  - 19 時台の 18 セッションはどれも、source=PRODUCT_DETAIL・hoshilu_product_id 空で、**楽天と Amazon を数秒〜40 秒の間に 1 回ずつ**押している。同じ時間帯の QA でない growth_events には product_detail_view・landing_view・marketplace_click が **1 行も無い**（line_watch_* と search_tokenless_allowed だけ）。ページを見た記録が無いまま /go だけ増える形で、**機械の疑いが強い（推定）**。
+  - セッションが毎回別なので、同じ IP 20 回／10 分の outbound-rate-guard（12/17）には掛からない作り（IP は保存していないので同じ接続元かは **未確認**）。12/18 以降の日別は 385・223・47・124・14・**121（12/23）**件で、Amazon 行は 12/21 35・12/23 56 と増えている。
+  - 人の推定から外すのは Codex（KPI 正本）、止め方を足すかは Cowork の判断。このタスクは rate-guard の数字もコードも変えていない（この依頼の「やってはいけないこと」）。Amazon／楽天の規約上、機械の押下が積もるのは避けたい（大隆さんの 12/17 の判断「楽天のアカウントを守るのを優先」と同じ観点）。
+- **成果の数字（D1 の実測、20:1x JST）**
+  - 購入先クリック: 上の 68 件・35 セッション（機械の疑いが強く、成果に数えない。人の推定は KPI 画面の正本、Codex 担当）。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
+  - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。キュー反映＝なし（読んだだけ）。本番確認＝D1 の公開記録のみ（19:00 ストーリーズ PUBLISHED）。
