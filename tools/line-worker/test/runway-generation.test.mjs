@@ -618,3 +618,52 @@ test('使用量の取得は開始日を 89 日前までに抑え、11 月でも 
   assert.equal(bodies[0].startDate, '2026-08-23');
   assert.equal(bodies[0].beforeDate, '2026-11-21');
 });
+
+// 2026-12-24 大隆さん「実際の使用量で数える」「OQ2もホシルのクレジットで作ってるよ」:
+// 月の上限は、Runway の記録（組織全体・OQ2 を含む）と HOSHILU の記録の多い方＋作成中の分で数える（足さない）
+test('月の上限: HOSHILU の記録と Runway の記録を二重に数えず、多い方で数える（OQ2 の分は Runway の記録に入る）', async () => {
+  const database = new DatabaseSync(':memory:');
+  database.exec(queueMigration);
+  database.exec(runwayMigration);
+  insertApprovedJob(database, { job_id: 'month-job', post_id: 'month-post', request_fingerprint: 'month-fp' });
+  database.prepare('UPDATE runway_budget_policy SET initial_test_completed=1, monthly_cap_credits=6000 WHERE policy_id=1').run();
+  const env = { ...testEnvironment(database, []), RUNWAY_MONTHLY_CREDIT_LIMIT: '6000' };
+  // HOSHILU の記録 3,024（9 本・済んだ生成）。過去の回の行だけを置くので外部キーは外す
+  database.exec('PRAGMA foreign_keys=OFF');
+  const settle = database.prepare(`INSERT INTO runway_cost_reservations (reservation_id,attempt_id,job_id,scope,period_key,credits,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)`);
+  for (let i = 0; i < 9; i += 1) settle.run(`r${i}`, `a${i}`, `old-job-${i}`, 'MONTH', '2026-12', 336, 'SETTLED', '2026-12-10T00:00:00Z', '2026-12-10T00:00:00Z');
+  database.exec('PRAGMA foreign_keys=ON');
+  let creates = 0;
+  const providerFetch = (month) => async (url) => {
+    if (url.endsWith('/v1/organization')) return Response.json({ creditBalance: 1073, tier: {}, usage: {} });
+    if (url.endsWith('/v1/organization/usage')) {
+      return Response.json({ models: ['product_ugc'], results: [{ date: '2026-12-20', usedCredits: [{ model: 'product_ugc', amount: month }] }] });
+    }
+    if (url.endsWith('/v1/recipes/product_ugc')) { creates += 1; return Response.json({ id: 'month-task' }); }
+    return Response.json({ id: 'month-task', status: 'RUNNING' });
+  };
+  // Runway の記録 3,799（HOSHILU 3,024＋OQ2 775）: 3,799＋336 ≤ 6,000 なので作る（以前は 3,024＋3,799＋336 で止めていた）
+  const ok = await runRunwayGenerationCycle(env, new Date('2026-12-24T09:30:00.000Z'), providerFetch(3799));
+  assert.equal(ok.result.action, 'submitted');
+  assert.equal(creates, 1);
+});
+
+test('月の上限: Runway の記録（OQ2 を含む）が上限に近ければ止める', async () => {
+  const database = new DatabaseSync(':memory:');
+  database.exec(queueMigration);
+  database.exec(runwayMigration);
+  insertApprovedJob(database, { job_id: 'cap-job', post_id: 'cap-post', request_fingerprint: 'cap-fp' });
+  database.prepare('UPDATE runway_budget_policy SET initial_test_completed=1, monthly_cap_credits=6000 WHERE policy_id=1').run();
+  const env = { ...testEnvironment(database, []), RUNWAY_MONTHLY_CREDIT_LIMIT: '6000' };
+  let creates = 0;
+  const providerFetch = async (url) => {
+    if (url.endsWith('/v1/organization')) return Response.json({ creditBalance: 5000, tier: {}, usage: {} });
+    if (url.endsWith('/v1/organization/usage')) return Response.json({ models: ['product_ugc'], results: [{ date: '2026-12-20', usedCredits: [{ model: 'product_ugc', amount: 5800 }] }] });
+    creates += 1;
+    return Response.json({ id: 'must-not-create' });
+  };
+  const result = await runRunwayGenerationCycle(env, new Date('2026-12-24T09:30:00.000Z'), providerFetch);
+  assert.equal(result.result.action, 'blocked');
+  assert.equal(result.result.error, 'RUNWAY_MONTHLY_LIMIT');
+  assert.equal(creates, 0);
+});

@@ -95,7 +95,8 @@ function noStoreJson(value, init = {}) {
 }
 
 const safeCount = value => Math.max(0, Math.round(Number(value || 0)));
-const safeNumber = value => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : null;
+// 2026-12-24: 該当なし（SQL の AVG が NULL）を 0 秒と出していた（Number(null) は 0）。該当なしは null のまま（画面は「—」）
+const safeNumber = value => value === null || value === undefined || value === '' ? null : Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : null;
 const percentage = (numerator, denominator) => denominator > 0
   ? Math.round((numerator / denominator) * 1000) / 10 : null;
 const iso = value => new Date(value).toISOString();
