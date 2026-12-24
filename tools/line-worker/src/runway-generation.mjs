@@ -267,10 +267,11 @@ function budgetDecision(policy, provider, local, expectedCredits, env = {}) {
     integer(policy.monthly_cap_credits, 3000),
     integer(env.RUNWAY_MONTHLY_CREDIT_LIMIT, 3000)
   );
-  // Provider usage may include manual jobs while a just-finished local task may
-  // not yet appear in that usage snapshot. Adding both can conservatively double
-  // count, but never undercounts or lets mixed external/local usage cross a cap.
-  const monthlyUsed = local.MONTH.settled + provider.month + local.MONTH.held;
+  // 2026-12-24 大隆さん「実際の使用量で数える」: 以前は HOSHILU の記録と Runway の記録を足していた（同じ生成を 2 回数える）。
+  // 12 月は実際 3,799（HOSHILU 3,024＋OQ2 など同じ組織の他の使用）なのに 6,823 と数えて、上限 6,000 で女優が止まった。
+  // Runway の記録は組織全体（OQ2 も同じクレジットで作る）なので、Runway の記録と HOSHILU の記録の多い方＋作成中の分で数える。
+  // Runway の記録に出る前の HOSHILU の生成は HOSHILU の記録で拾う（作成中の分は held で必ず足す）。
+  const monthlyUsed = Math.max(local.MONTH.settled, provider.month) + local.MONTH.held;
   const initialUsed = local.TEST.settled + provider.initial + local.TEST.held;
   if (provider.balance < expectedCredits) return { ok: false, code: 'RUNWAY_BALANCE_INSUFFICIENT' };
   if (monthlyUsed + expectedCredits > monthlyLimit) return { ok: false, code: 'RUNWAY_MONTHLY_LIMIT' };

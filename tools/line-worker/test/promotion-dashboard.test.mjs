@@ -499,3 +499,12 @@ test('検索成功率は検索を始めた訪問のうち成功した訪問で�
   assert.match(client, /検索を始めた訪問/);
   assert.match(client, /開始の記録が無い成功/);
 });
+
+// 2026-12-24: 該当する訪問が無い時の平均時間を「0秒」と出していた（Number(null) は 0）。該当なしは null（画面は「—」）
+test('平均時間は該当なしなら null（0 秒と出さない）', async () => {
+  const db = setup();
+  const summary = await promotionDashboardSummary({ PRODUCT_DB: d1(db) }, new Date('2027-03-01T00:00:00Z'));
+  const period = summary.business_kpis.periods['7d'];
+  assert.equal(period.current.avg_value_seconds, null);
+  assert.equal(period.current.avg_search_seconds, null);
+});
