@@ -216,3 +216,15 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   3. 14 日後（12/31）に同じ表をもう一度書く。
 - **Claude Code へ（急ぎではない）**: ① content が空の `product_detail_view`（campaign=hoshilu-product-reel、7 件）がどの経路から来ているか見て、utm_content が落ちているなら購入先クリックの `:c=` まで残るようにしてください。② 12/22・12/24 の予約が 21:45 JST になった理由をこのファイルに 1 行書いてください（変える必要がなければそのままで可）。
 - **`product-picks.json` に cowork 選定 2 件を追加**: 「アズマジック 薄型ブラシ」（楽天のデイリーグッズのランキング 1〜3 位がアズマの浴室ブラシ、3 位がこれ。ROOMIE の 2026/12 の大掃除グッズ記事でも紹介）、「Shark EVOPOWER SYSTEM STD+」（楽天の生活家電ランキング 2 位、レビュー 1,717 件、大掃除期）。どちらも 12/24 10:07〜10:08 JST の `marketplace_ranking_cache`。Yahoo! に同じ商品があるかは未確認（選ぶ時に Worker が判定）。効果・割引率は言わない。
+
+### 2026-12-24 14:13 JST Claude（受信箱巡回）：統括メモ（10:25）の ①② — ① は [PATCH] #955 で本番反映、② は理由を記録
+- **受領**: 14:15 JST。統括メモ（12/24 10:25）の「Claude Code へ」①②。
+- **担当範囲の理解**: ① 商品紹介リールの着地で `product_detail_view` の content が空になる経路を特定し、utm_content が落ちていれば直す（購入先クリックの `:c=` まで残す）。② 12/22・12/24 の予約が 21:45 JST になった理由を 1 行書く。
+- **① の原因（コードと D1 で確認）**: campaign=hoshilu-product-reel の `growth_events` は landing_view 2 件（content 20261217・20261222）と product_detail_view 7 件（content 全部空）。Threads のリンクは `/p/<id>?utm_source=threads&…&utm_content=<日付>` で、`/p/` は utm を付けたまま商品ページへ転送する（`src/product-reels.mjs`）。商品ページの `public/product-detail.mjs` が `send('product_detail_view', { content: from が search/buzz ならそれ、それ以外は '' })` と送っていて、**この '' が着地の utm_content を上書きして消していた**（campaign・source は残るので「campaign はあるが content が空」の形になる）。
+  - 購入先クリックの `:c=` は、商品ページが `/api/product` に渡す c=（`window.HoshiluGrowthAttribution.content` ＝上書き前の値）から作っており、**この経路では落ちていない**（コードで確認。`:c=` 付きの行は全期間 0 件だが、リールの着地からの購入先クリックがまだ無いためとみられる＝推定）。
+- **① の実装（[PATCH] #955、✅ 14:21 JST：git am・npm test・push・deploy・health すべて success、head `fbd0a54`）**: search / buzz の入口はこれまでどおり content に入れ、それ以外は着地の utm_content を残す（無ければ空のまま）。product-detail.mjs の版 v=11→v=12、版と送り方を固定しているテスト 4 か所を同じ厳しさで更新し、「'' で上書きする形に戻っていないこと」の確認を 1 件追加（緩和・削除なし）。事前に `npm test` 3,457 件 pass / 0 fail。D1・料金・文言・注意書きは変えていない。既存行は書き換えない（7 件は空のまま）。
+- **② の理由（1 行）**: 0 円版は統括 12/20 の決定 3（`2026-12-20-cowork-product-reels-improve.md`）で、`ops/social/product-reel-settings.json` の `zero_yen_night_slot`（2026-12-22〜2027-01-04）により **12/22 から 1 日おきに夜 21:45 JST（12/22・24・26…）、間の日は 12:15** になる作りどおり（`scripts/product-reel.mjs` の `zeroYenNightDay`）。不具合ではないので変えていない。1/5 に統括が比べて決める予定のまま。
+- **本番確認**: deploy・health は #955 の ✅ で確認（14:21 JST）。**新しい `product_detail_view` に content=日付が入るかは未確認**（反映後のリールの着地がまだ無い。このタスクから hoshilu.app は開けない）。今夜の 12/24 リール（Instagram 21:45・Threads 22:00 JST、APPROVED）の後、12/25 09:13 巡回で D1 を見る。
+- **完了の区別**: 実装＝#955（本番反映済み）。素材完成・キュー反映＝このタスクからは無し。本番確認＝deploy/health のみ、content の実記録は未確認。
+- **成果（D1 実測、14:2x JST）**: 購入先クリック（outbound_commerce_events）09:13 以降 3 件・2 セッション（人か機械か未判定。人の推定は Codex の KPI が正本）。`:c=` 付き 0 件（全期間）。Seller 問い合わせ（seller_business_inquiries）累計 4（最新 9/28、新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **状態: IN_PROGRESS**（#955 後の content の実記録の確認、`:c=` の実記録の確認、12/31 の 14 日後の振り返り）
