@@ -228,3 +228,17 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
 - **完了の区別**: 実装＝#955（本番反映済み）。素材完成・キュー反映＝このタスクからは無し。本番確認＝deploy/health のみ、content の実記録は未確認。
 - **成果（D1 実測、14:2x JST）**: 購入先クリック（outbound_commerce_events）09:13 以降 3 件・2 セッション（人か機械か未判定。人の推定は Codex の KPI が正本）。`:c=` 付き 0 件（全期間）。Seller 問い合わせ（seller_business_inquiries）累計 4（最新 9/28、新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **状態: IN_PROGRESS**（#955 後の content の実記録の確認、`:c=` の実記録の確認、12/31 の 14 日後の振り返り）
+
+### 2026-12-24 20:13 巡回（Claude・20:1x JST）
+- 状態: **IN_PROGRESS** のまま。14:27 JST 以降、受信箱への新しい指示は無い（本番ブランチの変更は bot のカルーセル再生成 2 件と 12/25 リールの作成記録 a930bc8 だけ）。
+- **今日の行（D1 `social_post_queue`、20:14 JST 読み取り。行は変えていない）**
+  - 19:00 ストーリーズ `hoshilu-instagram-story-20261224` PUBLISHED（19:02:55 JST、18024273989971206）。
+  - 20:00 media-notes Threads PUBLISHED（20:07:55、18196739542412523）・Instagram REEL PUBLISHED（20:12:55、18664791706003263）。
+  - 20:30 boost・IG Amazon、21:30 Threads Amazon、21:45 リファのリール（IG）・22:00 Threads・22:15 ストーリーズは APPROVED・last_error なし（時刻前）。公開は 12/25 09:13 巡回で見る。
+- **#955 後の content の実記録**: **未確認のまま**。campaign=hoshilu-product-reel の `growth_events` の最新は 12/23 12:33 JST の product_detail_view（#955 より前）で、反映（14:21）後の着地は 0 件。今夜 21:45 のリールの後に見る。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果の数字（D1 の実測、20:1x JST）**
+  - 購入先クリック（outbound_commerce_events）14:20 以降 **1 件・1 セッション**（15:21 JST、商品ページ→楽天、`RAKUTEN:morevalue:10000243`、`:c=` なし）。人か機械かは未判定（人の推定は Codex の KPI が正本）。リール経由 0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し。12/25 分は自動作成（a930bc8）で `hoshilu-product-reel-instagram-20261225`（12:15 JST）・threads（12:30）・story（12:45）の 3 行が APPROVED・last_error なしを D1 で確認（公開は時刻前）。本番確認＝D1 の公開記録のみ（19:00・20:00 の 3 行 PUBLISHED）。
