@@ -175,3 +175,26 @@ related: 2026-12-05-cowork-amazon-picks-instagram.md（Threads は /s/<id> → /
   - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件、直近 7 日 0 件（最新 9/28）。
   - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。キュー反映＝なし（読んだだけ）。本番確認＝D1 の公開記録のみ（19:00 ストーリーズ PUBLISHED）。
+
+### 2026-12-24 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま（完了の条件 2 の判定は Cowork、本番スマホ幅のスクショは Cowork／Codex）。新しい指示は無かった（12/23 20:16 以降の受信箱の変更なし。本番ブランチの変更は Codex の点検記録 3 件と #954〔AI 女優の試しの数え方。別のセッション〕だけ）。
+- **12/23 夜の Threads 3 行（D1 `social_post_queue` を読んだだけ。行は変えていない）**: 3 行とも **PUBLISHED**・last_error なし。
+  - boost 20:30 `…-2026-12-23-pm`（20:37:55 JST、18096755567212066）
+  - Amazon 紹介 21:30 `hoshilu-threads-amazon-picks-2026-12-23`（`/s/touch-gloves`、21:32:55 JST、17986670091138782、https://www.threads.com/@hoshilu.app/post/DhSouz3FP7E ）→ 12/20・12/22 の「Invalid link attachment」は昨夜は出なかった。原因は **未確認**のまま。
+  - boost 22:30 `…-2026-12-23-night`（22:32:55 JST、18235742998327123）
+- **完了の条件 2 に関わる着地（growth_events、QA 除く）**: `amazon_picks_threads`／`touch-gloves_20261223` で **2 セッションが 21:33:41・21:33:46 JST（公開の約 50 秒後、5 秒差）**に着地。
+  - 2 セッションとも `landing_view → search_input_text → search_started → search_completed`（21:33:48・21:33:53）まで記録あり。`search_result_direct_offer_rendered` 2、`marketplace_shown` 26。→ **`?q=` の自動検索が本番で走り、結果が描かれたことは D1 で確認**（画面は見ていない）。
+  - ただし、その後のクリック・購入先クリックは 0。1 セッションは 21:34:27 に `search_inbound_pending_hidden`。同じ時刻に `search_tokenless_allowed` 2、`search_provider_degraded`（AI_PROVIDER_TIMEOUT）1。
+  - Threads の reach は 2（09:12 JST の最新）。reach 2 に対して、公開直後に 2 台が 5 秒差で来た形は、これまでの下見（機械）の形と同じ（推定。UA は保存していないので **未確認**）。→ 「人の着地で search_completed」と言えるかは判定できない。判定は Cowork。
+- **参考（2026-12-20-cowork-product-reels-improve.md 分。そのファイルの status は IN_PROGRESS のまま）**
+  - 12/23 昼のリール（UCC DRIPPOD）の最新: Instagram reach 13・impressions 15（06:12 JST）。保存・シェア 0。content=20261223 の着地は 12/23 20:15 以降も **0 件**。
+  - 12/23 夜の Instagram: Amazon 紹介 `hoshilu-instagram-amazon-picks-20261223` PUBLISHED 20:32:55 JST（reach 2）、値下がり `hoshilu-price-drops-instagram-2026-12-23` REEL PUBLISHED 21:02:55 JST（reach 0）。
+  - 今日 12/24 の行は全部 APPROVED・last_error なし（19:00 ストーリーズ、20:00 media-notes IG/Threads、20:30 boost・IG Amazon、21:30 Threads Amazon、21:45 リファのリール・22:00 Threads・22:15 ストーリーズ）。公開は 12/25 09:13 巡回で見る。
+- **気づいたこと（購入先クリックの形。直していない）**: 12/23 20:15 JST 以降の購入先クリック（outbound_commerce_events）は **12 件**。
+  - 6 件は session 空（SEO 商品ページのボタン。20:xx・23:xx×3・02:40・06:36 JST）。
+  - 6 件は **21:22:39〜21:22:49 JST の 10 秒に 3 セッションが Amazon と楽天／Yahoo! を 1 回ずつ**。同じ分の QA でない growth_events は 0 行。12/23 昼〜夕方と同じ「ページを見た記録が無いまま /go だけ」の形（機械の疑い、推定）。昨日の 19 時台（35 件）より小さい。止め方・KPI の扱いは前回の記録どおり Cowork／Codex の判断。このタスクは何も変えていない。
+- **成果の数字（D1 の実測、09:2x JST）**
+  - 購入先クリック: 上の 12 件（人と言える行は見当たらず、成果に数えない。人の推定は KPI 画面の正本、Codex 担当）。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4 件（新規 0）。
+  - 有料契約: 0 件（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。キュー反映＝なし（読んだだけ）。本番確認＝D1 の公開記録と growth_events のみ（12/23 夜の Threads 3 行・IG 2 行 PUBLISHED、touch-gloves の着地で search_completed 2 件）。
