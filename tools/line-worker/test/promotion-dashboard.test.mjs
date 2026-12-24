@@ -445,10 +445,12 @@ test('ダッシュボードは購入導線を返す: 商品詳細の入口別・
   const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
   assert.match(client, /function renderBuyFunnel\(\)/);
   assert.match(client, /payload\.buy_funnel/);
-  // 入口の印: 検索結果カードは from=search、BUZZ カードは from=buzz。商品詳細はそれだけを content に送る
+  // 入口の印: 検索結果カードは from=search、BUZZ カードは from=buzz。商品詳細はそれを content に送り、
+  // それ以外は着地の utm_content（商品紹介リールの日付など）を残す（2026-12-24。'' で上書きして消さない）
   assert.match(readFileSync(new URL('../public/unified-results-ui.mjs', import.meta.url), 'utf8'), /&from=search`/);
   assert.match(readFileSync(new URL('../public/buzz-home.mjs', import.meta.url), 'utf8'), /&from=buzz`/);
-  assert.match(readFileSync(new URL('../public/product-detail.mjs', import.meta.url), 'utf8'), /send\('product_detail_view', \{ content: \['search', 'buzz'\]\.includes\(from\) \? from : '' \}\)/);
+  assert.match(readFileSync(new URL('../public/product-detail.mjs', import.meta.url), 'utf8'), /send\('product_detail_view', \{ content: \['search', 'buzz'\]\.includes\(from\) \? from : String\(window\.HoshiluGrowthAttribution\?\.content \|\| ''\) \}\)/);
+  assert.doesNotMatch(readFileSync(new URL('../public/product-detail.mjs', import.meta.url), 'utf8'), /send\('product_detail_view', \{ content: \['search', 'buzz'\]\.includes\(from\) \? from : '' \}\)/, '着地の utm_content を空で上書きしない');
 });
 
 

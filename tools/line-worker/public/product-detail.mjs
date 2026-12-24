@@ -297,9 +297,12 @@ function render(data) {
 
 async function main() {
   if (!root || !key) return;
-  // 入口（search / buzz）だけを content に入れて数える（§12）。それ以外は空。
+  // 入口（search / buzz）を content に入れて数える（§12）。
+  // 2026-12-24 統括メモ（受信箱 2026-12-17-cowork-auto-product-reels.md ①）: それ以外で '' を渡すと、着地の utm_content
+  // （商品紹介リールの 20261222 など）を上書きして消していた（campaign=hoshilu-product-reel の product_detail_view 7 件が content 空）。
+  // search / buzz 以外は着地の utm_content（無ければ空）を残す。検索文・個人情報は送らない。
   const from = new URLSearchParams(location.search).get('from');
-  send('product_detail_view', { content: ['search', 'buzz'].includes(from) ? from : '' });
+  send('product_detail_view', { content: ['search', 'buzz'].includes(from) ? from : String(window.HoshiluGrowthAttribution?.content || '') });
   try {
     // 2026-12-19 統括メモ（計測の穴）: 購入先クリック（/go → outbound_commerce_events）に、着地の utm_content（例 20261219）を残す。
     // 商品のキーは既に event_id に入っている（j = <seed>:<key>:<モール>）。検索文・個人情報は送らない。
