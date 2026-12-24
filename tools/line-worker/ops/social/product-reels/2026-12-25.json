@@ -1,0 +1,90 @@
+{
+  "pick": {
+    "date": "2026-12-25",
+    "source": "owner_pick",
+    "type": "price_gap",
+    "pick_ref": "毛玉取り器 充電式 6枚刃",
+    "query": "毛玉取り器 充電式 6枚刃",
+    "record_key": "RAKUTEN:tescom-japan:10000529",
+    "yahoo_record_key": "JAN:4975302543011",
+    "product_name": "毛玉取り 電動 充電式 【 毛玉クリーナー 毛だまトレタ スピードタイプ TEC-KD4000 】 コードレス 51mm大型カッター 6枚刃 3段階調整 風合いガード 衣類 ニット セーター ソファ クッション 静音 コンパクト 軽量 衣替",
+    "price": 2779,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/tescom-japan/cabinet/thum/remove/tec-kd4000_sp_0.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Atescom-japan%3A10000529",
+    "label": "毛玉取り器充電式6枚刃",
+    "features": [
+      "コードレス",
+      "3段階で調整"
+    ],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 2779,
+        "shipping_included": false
+      },
+      {
+        "marketplace": "YAHOO_JP",
+        "label": "Yahoo!ショッピング",
+        "price": 2780,
+        "shipping_included": true
+      }
+    ],
+    "gap": 1,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/tescom-japan/cabinet/thum/remove/tec-kd4000_sp_0.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/tescom-japan/cabinet/thum/remove/tec-kd4000_sp_0.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/tescom-japan/cabinet/kedama/tec-kd4000/tec-kd4000-c_m01.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/tescom-japan/cabinet/kedama/tec-kd4000/tec-kd4000-c_m02.jpg?_ex=600x600",
+      "https://item-shopping.c.yimg.jp/i/l/tescom-shop_tec-kd4000"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00tc8cn.wlsl5ad9.g00tc8cn.wlsl68a5/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Ftescom-japan%2Ftec-kd4000%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Ftescom-japan%2Fi%2F10000529%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "https://store.shopping.yahoo.co.jp/tescom-shop/tec-kd4000.html",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-24",
+    "tried": [],
+    "resolved_at": "2026-12-24T10:07:46.858Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/tescom-japan/cabinet/thum/remove/tec-kd4000_sp_0.jpg?_ex=600x600"
+  },
+  "caption": "PR｜毛玉取り器充電式6枚刃、楽天市場で2,779円\nあなたは楽天派？Yahoo!派？\n毛玉取り 電動 充電式 コードレス 51mm大型カッター 6枚刃 3段階調整…\n楽天市場：2,779円\nYahoo!ショッピング：2,780円\n（12/24 確認・送料は販売ページで確認）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、この毛玉取り器充電式6枚刃があります。\n保存して、あとで値段を比べてね。\n\n#毛玉取り器 #充電式 #6枚刃 #価格比較 #楽天市場 #Yahooショッピング",
+  "media_url": "https://hoshilu.app/social/reels/product/20261225.mp4",
+  "stills": [
+    "2026-12-25-product-reel-00s.jpg",
+    "2026-12-25-product-reel-07s.jpg",
+    "2026-12-25-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-24T10:31:46.646Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2026-12-24T10:31:55.127Z",
+  "slot_date": "2026-12-25",
+  "scheduled_at": "2026-12-25T03:15:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261225"
+}

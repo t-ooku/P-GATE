@@ -251,3 +251,13 @@ kpi: purchase_clicks
 - 予定: 2026-12-24T12:45:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
 - 動画: https://hoshilu.app/social/reels/product/20261224.mp4
 - スクショ（0・7・11 秒）: ![2026-12-24-product-reel-00s.jpg](assets/2026-12-24-product-reel-00s.jpg) ![2026-12-24-product-reel-07s.jpg](assets/2026-12-24-product-reel-07s.jpg) ![2026-12-24-product-reel-11s.jpg](assets/2026-12-24-product-reel-11s.jpg)
+
+### 2026-12-24 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-25 を作成
+- 商品: 毛玉取り 電動 充電式 【 毛玉クリーナー 毛だまトレタ スピードタイプ TEC-KD4000 】 コードレス 51mm大型カッター 6枚刃 3段階調整 風合いガード 衣類 ニット セーター ソファ クッション 静音 コンパクト 軽量 衣替（RAKUTEN:tescom-japan:10000529 / JAN:4975302543011）・選び方 owner_pick／price_gap
+- 価格: 楽天市場 2,779円、Yahoo!ショッピング 2,780円（12/24 確認・送料は販売ページで確認）
+- 1 行目: PR｜毛玉取り器充電式6枚刃、楽天市場で2,779円
+- 音: 0〜5.5 秒（BGM）平均 -15.2 dB（-12.8 LUFS）、6〜8.5 秒（BGM だけ）平均 -14.8 dB（-12.4 LUFS）。-14 LUFS にそろえた後の BGM の音量 0.32 → 1
+- AI 女優: なし（0 円版）
+- 予定: 12:15 JST・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261225.mp4
+- スクショ（0・7・11 秒）: ![2026-12-25-product-reel-00s.jpg](assets/2026-12-25-product-reel-00s.jpg) ![2026-12-25-product-reel-07s.jpg](assets/2026-12-25-product-reel-07s.jpg) ![2026-12-25-product-reel-11s.jpg](assets/2026-12-25-product-reel-11s.jpg)
