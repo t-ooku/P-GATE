@@ -807,7 +807,8 @@ test('improve: 指名の posted_at は Instagram リールが PUBLISHED にな�
   assert.doesNotMatch(script, /markPickPosted\(/u, '予約した時に posted_at を書かない');
   assert.match(script, /status='PUBLISHED' AND post_id IN/u);
   const json = JSON.parse(readFileSync(new URL('../ops/social/product-picks.json', import.meta.url), 'utf8'));
-  assert.equal(json.find((entry) => entry.query === 'リファ ストレートアイロン プロ')?.posted_at, undefined, '12/19 公開なしのリファはまた選べる');
+  // 12/19 は公開なし（その日の posted_at は書かない）。12/24 に実際に公開されたので、今の記録は 12/24（2026-12-25 にテストを直した）
+  assert.notEqual(json.find((entry) => entry.query === 'リファ ストレートアイロン プロ')?.posted_at, '2026-12-19', '12/19 公開なしのリファに 12/19 の posted_at を書かない');
 });
 
 test('improve: 0 円版も 12/22〜1/4 は 1 日おきに夜 21:45 JST、AI 女優版の夜枠と重なれば昼', async () => {

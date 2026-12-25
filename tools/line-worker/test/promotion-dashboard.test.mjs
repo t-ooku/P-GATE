@@ -388,7 +388,7 @@ test('ダッシュボードは検索品質と SHOP・Seller の集計を返し�
   // 2026-10-02 指示書「今ほしい人が買うためのサービス」§12: 5 つ目のタブ「購入導線」
   for (const tab of ['business', 'search', 'shop', 'acquisition', 'buy']) assert.ok(html.includes(`data-kpi-tab="${tab}"`) && html.includes(`data-kpi-panel="${tab}"`), tab);
   for (const label of ['経営KPI', '検索品質', 'SHOP・Seller', '流入・販促', '購入導線']) assert.ok(html.includes(`>${label}</button>`), label);
-  assert.match(html, /admin-promotion\.js\?v=9/);
+  assert.match(html, /admin-promotion\.js\?v=10/);
   const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
   assert.match(client, /前段階との同一セッション併有率/);
   assert.doesNotMatch(client, /前段階から/);
@@ -507,4 +507,30 @@ test('平均時間は該当なしなら null（0 秒と出さない）', async (
   const period = summary.business_kpis.periods['7d'];
   assert.equal(period.current.avg_value_seconds, null);
   assert.equal(period.current.avg_search_seconds, null);
+});
+
+// 2026-12-24 大隆さん「商品ページからも数える」: 直近 7 日の購入先クリック 4 回はすべて商品ページから（検索なし）で、商品発見・モール送客が 0 だった
+test('商品発見・モール送客は「検索成功 か 商品ページ」の訪問で数え、検索からの数は内訳に残す', async () => {
+  const db = setup();
+  const event = db.prepare(`INSERT INTO growth_events
+    (event_id,event_type,locale,source,medium,campaign,content,marketplace,occurred_at,traffic_class,visitor_id,session_id)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+  // リール → 商品ページ → 楽天（検索なし）
+  for (const [id, type, marketplace] of [['pl', 'landing_view', ''], ['pp', 'product_detail_view', ''], ['pm', 'marketplace_click', 'RAKUTEN_JP']]) {
+    event.run(id, type, 'JA', 'instagram', 'social', '', type === 'marketplace_click' ? 'product_detail' : '', marketplace, '2026-08-09T16:00:00Z', 'ATTRIBUTED', 'v-reel', 's-reel');
+  }
+  // 商品ページを開いただけ（購入先へは進まない）
+  event.run('po', 'product_detail_view', 'JA', 'instagram', 'social', '', '', '', '2026-08-09T16:30:00Z', 'ATTRIBUTED', 'v-only', 's-only');
+  const summary = await promotionDashboardSummary({ PRODUCT_DB: d1(db) }, new Date('2026-08-10T00:00:00Z'));
+  const current = summary.business_kpis.periods['7d'].current;
+  assert.equal(current.search_value_sessions, 1, 'setup: 検索 → 成功 → モールの訪問 s1');
+  assert.equal(current.value_sessions, 2, '検索からの 1 ＋ 商品ページからの 1');
+  assert.equal(current.search_outbound_sessions, 1);
+  assert.equal(current.outbound_sessions, 2);
+  assert.equal(current.product_sessions, 2);
+  assert.equal(current.found_sessions, 3, '検索成功 s1 ＋ 商品ページ 2 訪問');
+  assert.equal(current.rates.value_realization, 66.7);
+  const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
+  assert.match(client, /検索・商品ページとの併有率/);
+  assert.match(client, /うち検索から \$\{formatNumber\(current\.search_outbound_sessions\)\}/);
 });
