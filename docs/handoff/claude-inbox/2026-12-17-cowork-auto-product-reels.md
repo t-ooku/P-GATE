@@ -275,3 +275,18 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/25 分は自動作成）。本番確認＝D1 の公開記録（12/25 リール 3 行 PUBLISHED）と growth_events の content=20261225 の 2 行（14:1x JST に読み取り。hoshilu.app はこのタスクから開けない）。
 - **残り**: `:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
+
+### 2026-12-25 20:13 巡回（Claude・20:1x JST）
+- 状態: **IN_PROGRESS** のまま。14:17 JST 以降、受信箱への新しい指示・承認の追記は無い（変更は自動のリール作成記録 d13f910＝12/26 分と、カルーセル画像の再生成 49129d2 だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **キュー（D1 `social_post_queue`、20:1x JST 読み取り。行は変えていない）**
+  - 19:07:55 JST ストーリーズ `hoshilu-instagram-story-20261225` **PUBLISHED**（18182628793454985、last_error なし）。
+  - 20:15 IG カルーセル（fallback）・20:30 Threads boost・21:30 Threads Amazon 紹介・22:30 Threads seller-pr-slot の 4 行は **APPROVED**・last_error なし（読み取り時点で時刻前か直前）。公開は次の 09:13 巡回で見る。
+  - 12/26 のリール 3 行（IG REEL 21:45 JST・Threads 22:00・ストーリーズ 22:15、タイガー 電気ケトル「わく子」）は **APPROVED**・ai_generated 0。夜 21:45 は「12/22〜1/4 は 0 円版を 1 日おきに夜と昼で交互」（統括 12/20 決定 3、product-reel.mjs）どおりで、ずれではない。
+- **リールの着地（`growth_events` campaign=hoshilu-product-reel）**: 14:13 JST 以降 **0 件**。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果の数字（D1 の実測、20:1x JST）**
+  - 購入先クリック（outbound_commerce_events）14:13 JST 以降 **0 件**。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、本日の新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/26 分は自動作成、上の 3 行）。本番確認＝D1 の公開記録（19:07 ストーリーズ PUBLISHED）だけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
+- **残り**: `:c=` 付き購入先クリックの実記録、12/26 夜のリール公開の確認、12/31 の 14 日後の振り返り（統括）。
