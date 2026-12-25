@@ -66,3 +66,23 @@ test('記事と検索画面は共通ID、Beacon拒否時fallback、SEO文脈の�
   assert.match(worker, /hoshilu-shell-v434/);
   assert.match(worker, /growth-identity\.mjs/);
 });
+
+// 2026-12-25（PDCA バックログ A5）: タブが違っても、同じ端末で 30 分以内なら同じ訪問
+test('session ID は既定で localStorage に置き、別のタブでも 30 分以内なら同じ訪問になる', async () => {
+  const shared = new MemoryStorage();
+  const originalLocal = globalThis.localStorage;
+  const originalSession = globalThis.sessionStorage;
+  try {
+    Object.defineProperty(globalThis, 'localStorage', { value: shared, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', { value: new MemoryStorage(), configurable: true, writable: true });
+    const first = growthSessionId({ now: () => 1_000, randomId: () => sessionA });
+    // 別のタブ（sessionStorage は空）でも、localStorage の印を引き継ぐ
+    Object.defineProperty(globalThis, 'sessionStorage', { value: new MemoryStorage(), configurable: true, writable: true });
+    const second = growthSessionId({ now: () => 1_000 + 60_000, randomId: () => sessionB });
+    assert.equal(first, sessionA);
+    assert.equal(second, sessionA);
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', { value: originalLocal, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', { value: originalSession, configurable: true, writable: true });
+  }
+});

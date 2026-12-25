@@ -135,3 +135,27 @@ test('?qa=1 の着地は既存の QA 判定に載る（画面側）', () => {
   const health = readFileSync(new URL('../scripts/check-production-health.mjs', import.meta.url), 'utf8');
   assert.match(health, /const cacheBust = `qa=1&monitor=/);
 });
+
+// 2026-12-25 大隆さん「今すぐ直して」（PDCA バックログ A5）: 商品ページを新しいタブで開くたびに別の訪問になり、
+// 12/23 に商品ページを読んで楽天を押した人が「30 分に 3 訪問以上」で外れていた
+test('30 分に 3 訪問以上の決まりは、商品ページ・購入先クリックのある訪問を数えない（検索だけの連打は今までどおり外す）', async () => {
+  const db = setup();
+  const insert = db.prepare(`INSERT INTO growth_events
+    (event_id,event_type,locale,source,medium,campaign,content,marketplace,occurred_at,traffic_class,visitor_id,session_id)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const person = uuid('1100', 1);
+  // 6 分で 4 訪問。どれも商品ページを開き、2 回は 5 秒後に楽天を押す（12/23 の実際の動き）
+  for (let i = 0; i < 4; i += 1) {
+    const s = uuid('1200', i); const start = at('2026-12-05T20:04:00.000Z', i * 100);
+    insert.run(`p${i}a`, 'product_detail_view', 'JA', '', '', '', '', '', start, 'UNATTRIBUTED', person, s);
+    insert.run(`p${i}b`, 'landing_view', 'JA', '', '', '', '', '', at(start, 2), 'UNATTRIBUTED', person, s);
+    if (i % 2) insert.run(`p${i}c`, 'marketplace_click', 'JA', '', '', '', 'product_detail_top', 'RAKUTEN_JP', at(start, 7), 'UNATTRIBUTED', person, s);
+  }
+  const summary = await promotionDashboardSummary({ PRODUCT_DB: d1(db) }, NOW);
+  const period = summary.business_kpis.periods['7d'];
+  assert.equal(period.current.sessions, 7 + 4, '人として残る');
+  assert.equal(period.current.outbound_sessions, 1 + 2, '商品ページからの楽天クリック 2 回も数える');
+  assert.equal(period.excluded.auto_visitors, 2, '検索だけ 30 分 3 回の機械と、1 日 10 回の機械は今までどおり外す');
+  const filter = readFileSync(new URL('../src/kpi-human-filter.mjs', import.meta.url), 'utf8');
+  assert.match(filter, /FROM kpi_sessions WHERE visitor_id<>'' AND engaged=0/u);
+});
