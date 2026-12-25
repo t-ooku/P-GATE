@@ -242,3 +242,20 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し。12/25 分は自動作成（a930bc8）で `hoshilu-product-reel-instagram-20261225`（12:15 JST）・threads（12:30）・story（12:45）の 3 行が APPROVED・last_error なしを D1 で確認（公開は時刻前）。本番確認＝D1 の公開記録のみ（19:00・20:00 の 3 行 PUBLISHED）。
+
+### 2026-12-25 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま。12/24 20:17 JST 以降、受信箱への新しい指示は無い（本番ブランチの変更は Codex の点検記録 3 件 f6a5956・b34eaf2・1a84b46 だけ）。
+- **昨夜の行（D1 `social_post_queue`、09:1x JST 読み取り。行は変えていない）**: 全部 **PUBLISHED**・last_error なし。
+  - 20:30 Threads boost `…-2026-12-24-pm`（20:37:55 JST、18122172434460938）・IG Amazon 紹介 `hoshilu-instagram-amazon-picks-20261224`（20:32:55、18109714472391932）。
+  - 21:30 Threads Amazon 紹介 `hoshilu-threads-amazon-picks-2026-12-24`（21:32:55、18215930233368163）→ 12/23 に続き「Invalid link attachment」は出なかった（2 晩続けて公開。原因は**未確認**のまま）。
+  - リファのリール: Instagram `hoshilu-product-reel-instagram-20261224` REEL（21:47:55、17917374786666717）・Threads `…threads-20261224` REEL（22:02:55、18137488516835559）・ストーリーズ `…story-20261224`（22:22:55、18142987423633985）。ai_generated は 3 行とも 0。
+  - 12/25 分（12:15／12:30／12:45 JST の 3 行）と今夜の 19:00 ストーリーズ・Threads 3 行は APPROVED・last_error なし（時刻前）。
+- **#955 後の content の実記録（本番確認）**: campaign=hoshilu-product-reel の `growth_events`（QA 除く）に **`product_detail_view` content=`20261224`** が 1 件（22:03:49 JST。Threads リールの公開 22:02:55 の約 1 分後）、続いて `landing_view` content=`20261224` が 1 件（22:04:12）。#955 の前は product_detail_view の content が 7 件とも空だったので、**着地の utm_content が商品ページで消えなくなったことを D1 の実記録で確認**（1 件。人か機械かは未判定）。その後の検索・購入先クリックは 0。
+- **`:c=` の実記録**: 全期間 0 件のまま（上の着地の後に購入先クリックが無いため。故障とは言えない）。
+- **参考（2026-12-20-cowork-threads-inbound-search-hidden.md 分。そのファイルの status は IN_PROGRESS のまま）**: 21:30 Threads（`neck-massager_20261224`）の着地は 2 セッションが 21:34:01 の **0.4 秒差**で landing_view、その直前に home_reel_shelf_view 2。12/23 と同じく公開約 1 分後の 2 台同時で、下見（機械）の形（推定）。検索・購入先クリックは 0。
+- **成果の数字（D1 の実測、09:1x JST）**
+  - 購入先クリック（outbound_commerce_events）12/24 20:10 JST 以降 **9 件**: 20:29 の 1 件（商品ページ→楽天、1 セッション）と、23:05〜23:34 JST の 8 件（商品ページ→楽天 5・Amazon 3）。8 件の session_id は空文字のハッシュ（`e3b0c44298fc…`）で、SEO 商品ページのボタン（セッション無し）の行とみられる（推定）。人か機械かは未判定（人の推定は Codex の KPI が正本）。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し。本番確認＝D1 の公開記録（昨夜 8 行 PUBLISHED）と growth_events の content=20261224 の 2 行（09:1x JST に読み取り。hoshilu.app はこのタスクから開けない）。
+- **残り**: `:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
