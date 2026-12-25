@@ -259,3 +259,19 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し。本番確認＝D1 の公開記録（昨夜 8 行 PUBLISHED）と growth_events の content=20261224 の 2 行（09:1x JST に読み取り。hoshilu.app はこのタスクから開けない）。
 - **残り**: `:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
+
+### 2026-12-25 14:13 巡回（Claude・14:1x JST）
+- 状態: **IN_PROGRESS** のまま。09:17 JST 以降、受信箱への新しい指示は無い（本番ブランチの変更は cowork pick 475a3ff「スターフィルター 換気扇フィルター」、リール作成記録 c40a12c、計測修正 #958・#959・#960。docs/handoff の変更は pdca-backlog だけ）。受信箱の他の IN_PROGRESS / BLOCKED にも新しい指示・承認の追記は無いので、このファイルだけに記録する。
+- **今日のリール（D1 `social_post_queue`、14:1x JST 読み取り。行は変えていない）**: 3 行とも **PUBLISHED**・last_error なし・ai_generated 0。
+  - Instagram `hoshilu-product-reel-instagram-20261225` REEL（12:22:55 JST、17904233796395185）
+  - Threads `hoshilu-product-reel-threads-20261225` REEL（12:32:55 JST、18106354625073543）
+  - ストーリーズ `hoshilu-product-reel-story-20261225`（12:47:55 JST、18092399504325300）
+  - 今夜の 19:00 ストーリーズ・20:30 boost・21:30 Threads Amazon 紹介・22:30 boost の 4 行は APPROVED・last_error なし（時刻前）。公開は 20:13 巡回で見る。
+- **リールの着地（`growth_events` campaign=hoshilu-product-reel）**: Threads リール公開（12:32:55）の約 48 秒後、12:33:43.0 と 12:33:43.9 JST に **2 セッションが 0.9 秒差で product_detail_view**（content=`20261225`、ATTRIBUTED）。12/23・12/24 夜の Threads Amazon 紹介の着地と同じ「公開直後の 2 台同時」の形で、リンクの下見（機械）とみられる（推定、人か機械かは未判定）。content は 20261225 で残っており、#955 の効果は今日も確認できた。その後の検索・購入先クリックは 0。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果の数字（D1 の実測、14:1x JST）**
+  - 購入先クリック（outbound_commerce_events）09:13 JST 以降 **4 件・2 セッション**。すべて 10:57:49〜10:57:54 JST の 5 秒間に商品ページ→Amazon 2・楽天 2 が 2 セッション交互に出たもの。5 秒で 4 件の機械的な形（推定、人か機械かは未判定。人の推定は Codex の KPI が正本）。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/25 分は自動作成）。本番確認＝D1 の公開記録（12/25 リール 3 行 PUBLISHED）と growth_events の content=20261225 の 2 行（14:1x JST に読み取り。hoshilu.app はこのタスクから開けない）。
+- **残り**: `:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
