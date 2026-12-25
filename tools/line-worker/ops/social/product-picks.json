@@ -13,9 +13,10 @@
     "added": "2026-12-18",
     "by": "cowork",
     "reason": "楽天の美容家電・ヘアアイロン両ランキングで1位（marketplace_ranking_cache 12/18 10:23 JST）。年末ギフト期の美容家電",
-    "record_key": "RAKUTEN:l-renew:10009656",
+    "record_key": "RAKUTEN:bearmarche:10001461",
     "queued_not_published": "2026-12-19",
-    "note_2026_12_20": "12/19 は中古の店の商品で REVIEW_REQUIRED のまま公開なし。統括 12/20 決定 1 で posted_at を外し、また選べる状態に（#934 の中古店の除外を通る）"
+    "note_2026_12_20": "12/19 は中古の店の商品で REVIEW_REQUIRED のまま公開なし。統括 12/20 決定 1 で posted_at を外し、また選べる状態に（#934 の中古店の除外を通る）",
+    "posted_at": "2026-12-24"
   },
   {
     "query": "セラミックヒーター 人感センサー",
