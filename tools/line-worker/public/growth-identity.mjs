@@ -20,8 +20,19 @@ export function growthVisitorId({
   }
 }
 
+// 2026-12-25 大隆さん「今すぐ直して」（PDCA バックログ A5）: 訪問の印を sessionStorage（タブごとに別）に置いていたため、
+// 商品ページを新しいタブで開く（LINE・Instagram のアプリ内・target=_blank）たびに別の訪問になっていた。
+// 同じ端末で最後に動いてから 30 分以内なら、タブが違っても同じ訪問にする（localStorage。使えない時だけ sessionStorage）。
+function sharedSessionStorage() {
+  try {
+    const storage = globalThis.localStorage;
+    if (storage && typeof storage.getItem === 'function') { storage.getItem(GROWTH_SESSION_ID_KEY); return storage; }
+  } catch {}
+  return globalThis.sessionStorage;
+}
+
 export function growthSessionId({
-  storage = globalThis.sessionStorage,
+  storage = sharedSessionStorage(),
   randomId = createId,
   now = () => Date.now()
 } = {}) {

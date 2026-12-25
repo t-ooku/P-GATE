@@ -9,6 +9,10 @@
 //  1. 自動の疑い visitor: 1 日（JST）に 10 セッション以上、または 30 分以内に始まったセッションが 3 つ以上。
 //     期間内のその visitor のセッションを全部外す。device_pauses の端末キーは秘密鍵付きハッシュで
 //     growth_events の visitor_id と突き合わせられないため、visitor 単位の判定だけにする（指示書で可）。
+//     2026-12-25 大隆さん「今すぐ直して」: 「30 分に 3 つ以上」は、商品ページを開いた・購入先を押した訪問を数えない。
+//     訪問の印がタブごとに別だったため、商品ページを新しいタブで開くたびに別の訪問になり、
+//     12/23 に商品ページを読んで 5 秒後に楽天を押した人が「6 分で 7 訪問」で外れていた（PDCA バックログ A5）。
+//     「1 日 10 セッション以上」は今までどおり全部の訪問で数える。
 //  2. 点検セッション: landing_view だけで 2 秒未満に終わったセッションが、同じ分（UTC の分）に 5 件以上かたまっている分の、その全セッション。
 // 判定に使うのは KPI のイベント（BUSINESS_EVENT_SQL と同じ種類）だけ。全種類を読むと shop_viewed 等で 30 日の集計が重くなるため。
 // QA（traffic_class='QA'）は従来どおり先に外す。
@@ -31,12 +35,13 @@ export function kpiExclusionCtes(eventTypeSql) {
   WHERE event_type IN (${eventTypeSql}) AND occurred_at>=?1 AND occurred_at<?2 AND traffic_class<>'QA' AND session_id<>''
 ), kpi_sessions AS (
   SELECT session_id,MAX(visitor_id) AS visitor_id,MIN(occurred_at) AS started_at,MAX(occurred_at) AS ended_at,
-    MIN(CASE WHEN event_type='landing_view' THEN 1 ELSE 0 END) AS landing_only
+    MIN(CASE WHEN event_type='landing_view' THEN 1 ELSE 0 END) AS landing_only,
+    MAX(CASE WHEN event_type IN ('product_detail_view','marketplace_click') THEN 1 ELSE 0 END) AS engaged
   FROM kpi_raw GROUP BY session_id
 ), kpi_ordered AS (
   SELECT visitor_id,started_at,
     LEAD(started_at,${r.burstSessions - 1}) OVER (PARTITION BY visitor_id ORDER BY started_at) AS burst_end_at
-  FROM kpi_sessions WHERE visitor_id<>''
+  FROM kpi_sessions WHERE visitor_id<>'' AND engaged=0
 ), kpi_auto_visitors AS (
   SELECT visitor_id FROM kpi_sessions WHERE visitor_id<>''
     GROUP BY visitor_id,date(started_at,'+9 hours') HAVING COUNT(*)>=${r.sessionsPerDay}
