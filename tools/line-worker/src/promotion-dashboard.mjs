@@ -25,7 +25,11 @@ const BUSINESS_EVENT_SQL = [
   'ai_result_clicked', 'ranking_result_clicked', 'price_comparison_opened', 'wish_saved',
   'continuous_search_saved', 'share_started', 'marketplace_click', 'member_registered',
   'target_price_watch_set', 'continuous_search_enabled', 'search_backend_failed',
-  'search_provider_degraded', 'search_client_degraded'
+  'search_provider_degraded', 'search_client_degraded',
+  // 2026-12-24 大隆さん「商品ページからも数える」: 今の主な流れは リール・トップの棚 → 商品ページ → 購入先 で、検索を通らない
+  // （直近 7 日の購入先クリック 4 回はすべて商品ページから・検索した訪問は 0）。商品発見・モール送客は
+  // 「検索成功 か 商品ページを開いた」訪問で数え、検索だけの数は search_value_sessions / search_outbound_sessions に残す。
+  'product_detail_view'
 ].map(value => `'${value}'`).join(',');
 const SEARCH_INPUT_EVENTS = Object.freeze({
   search_input_text: ['TEXT', 'attempts'],
@@ -112,6 +116,7 @@ const SESSION_METRICS_SQL = `WITH base AS (
     MAX(CASE WHEN event_type='landing_view' THEN 1 ELSE 0 END) AS landed,
     MAX(CASE WHEN event_type='search_started' THEN 1 ELSE 0 END) AS searched,
     MAX(CASE WHEN event_type='search_completed' THEN 1 ELSE 0 END) AS completed,
+    MAX(CASE WHEN event_type='product_detail_view' THEN 1 ELSE 0 END) AS product,
     MAX(CASE WHEN event_type IN ('search_failed','search_dead_end') THEN 1 ELSE 0 END) AS failed,
     MAX(CASE WHEN event_type IN (${VALUE_EVENT_SQL}) THEN 1 ELSE 0 END) AS valued,
     MAX(CASE WHEN event_type='price_comparison_opened' THEN 1 ELSE 0 END) AS compared,
@@ -138,9 +143,13 @@ SELECT
   SUM(searched) AS search_sessions,
   SUM(CASE WHEN searched=1 AND completed=1 THEN 1 ELSE 0 END) AS completed_search_sessions,
   SUM(CASE WHEN searched=1 AND failed=1 THEN 1 ELSE 0 END) AS failed_search_sessions,
-  SUM(CASE WHEN completed=1 AND valued=1 THEN 1 ELSE 0 END) AS value_sessions,
+  SUM(product) AS product_sessions,
+  SUM(CASE WHEN completed=1 OR product=1 THEN 1 ELSE 0 END) AS found_sessions,
+  SUM(CASE WHEN completed=1 AND valued=1 THEN 1 ELSE 0 END) AS search_value_sessions,
+  SUM(CASE WHEN (completed=1 OR product=1) AND valued=1 THEN 1 ELSE 0 END) AS value_sessions,
   SUM(CASE WHEN completed=1 AND compared=1 THEN 1 ELSE 0 END) AS comparison_sessions,
-  SUM(CASE WHEN completed=1 AND outbound=1 THEN 1 ELSE 0 END) AS outbound_sessions,
+  SUM(CASE WHEN (completed=1 OR product=1) AND outbound=1 THEN 1 ELSE 0 END) AS outbound_sessions,
+  SUM(CASE WHEN completed=1 AND outbound=1 THEN 1 ELSE 0 END) AS search_outbound_sessions,
   SUM(CASE WHEN completed=1 AND wished=1 THEN 1 ELSE 0 END) AS wish_sessions,
   SUM(continuous_search_saved) AS continuous_search_save_sessions,
   (SELECT COUNT(*) FROM base WHERE event_type='continuous_search_enabled') AS continuous_search_enabled_count,
@@ -170,6 +179,7 @@ const SOURCE_BREAKDOWN_SQL = `WITH base AS (
     COALESCE(NULLIF(MAX(medium),''),'NONE') AS medium,
     MAX(CASE WHEN event_type='search_started' THEN 1 ELSE 0 END) AS searched,
     MAX(CASE WHEN event_type='search_completed' THEN 1 ELSE 0 END) AS completed,
+    MAX(CASE WHEN event_type='product_detail_view' THEN 1 ELSE 0 END) AS product,
     MAX(CASE WHEN event_type IN (${VALUE_EVENT_SQL}) THEN 1 ELSE 0 END) AS valued,
     MAX(CASE WHEN event_type='marketplace_click' THEN 1 ELSE 0 END) AS outbound,
     MAX(CASE WHEN event_type='target_price_watch_set' THEN 1 ELSE 0 END) AS watch_set
@@ -179,8 +189,9 @@ SELECT source,medium,COUNT(*) AS sessions,
   COUNT(DISTINCT CASE WHEN visitor_id<>'' THEN visitor_id END) AS visitors,
   SUM(searched) AS search_sessions,
   SUM(CASE WHEN searched=1 AND completed=1 THEN 1 ELSE 0 END) AS completed_search_sessions,
-  SUM(CASE WHEN completed=1 AND valued=1 THEN 1 ELSE 0 END) AS value_sessions,
-  SUM(CASE WHEN completed=1 AND outbound=1 THEN 1 ELSE 0 END) AS outbound_sessions,
+  SUM(CASE WHEN completed=1 OR product=1 THEN 1 ELSE 0 END) AS found_sessions,
+  SUM(CASE WHEN (completed=1 OR product=1) AND valued=1 THEN 1 ELSE 0 END) AS value_sessions,
+  SUM(CASE WHEN (completed=1 OR product=1) AND outbound=1 THEN 1 ELSE 0 END) AS outbound_sessions,
   SUM(watch_set) AS watch_set_sessions
 FROM sessions GROUP BY source,medium
 ORDER BY value_sessions DESC,outbound_sessions DESC,sessions DESC LIMIT 10`;
@@ -202,6 +213,7 @@ const DAILY_SQL = `WITH sessions AS (
   SELECT substr(occurred_at,1,10) AS day,session_id,MAX(visitor_id) AS visitor_id,
     MAX(CASE WHEN event_type='search_started' THEN 1 ELSE 0 END) AS searched,
     MAX(CASE WHEN event_type='search_completed' THEN 1 ELSE 0 END) AS completed,
+    MAX(CASE WHEN event_type='product_detail_view' THEN 1 ELSE 0 END) AS product,
     MAX(CASE WHEN event_type IN (${VALUE_EVENT_SQL}) THEN 1 ELSE 0 END) AS valued,
     MAX(CASE WHEN event_type='marketplace_click' THEN 1 ELSE 0 END) AS outbound
   FROM growth_events WHERE event_type IN (${BUSINESS_EVENT_SQL})
@@ -210,8 +222,8 @@ const DAILY_SQL = `WITH sessions AS (
 )
 SELECT day,COUNT(DISTINCT CASE WHEN visitor_id<>'' THEN visitor_id END) AS visitors,
   SUM(searched) AS search_sessions,
-  SUM(CASE WHEN completed=1 AND valued=1 THEN 1 ELSE 0 END) AS value_sessions,
-  SUM(CASE WHEN completed=1 AND outbound=1 THEN 1 ELSE 0 END) AS outbound_sessions
+  SUM(CASE WHEN (completed=1 OR product=1) AND valued=1 THEN 1 ELSE 0 END) AS value_sessions,
+  SUM(CASE WHEN (completed=1 OR product=1) AND outbound=1 THEN 1 ELSE 0 END) AS outbound_sessions
 FROM sessions GROUP BY day ORDER BY day`;
 
 // 指示書 §33: 「検索 → モール到達」の時間とタップ数(2026-09-03)。
@@ -254,6 +266,7 @@ function normalizedMetrics(row = {}) {
   const fields = [
     'visitors', 'repeat_visitors', 'sessions', 'landing_sessions', 'search_sessions',
     'completed_search_sessions', 'failed_search_sessions', 'value_sessions',
+    'product_sessions', 'found_sessions', 'search_value_sessions', 'search_outbound_sessions',
     'comparison_sessions', 'outbound_sessions', 'wish_sessions', 'continuous_search_save_sessions',
     'continuous_search_enabled_count', 'share_sessions',
     'registration_sessions', 'watch_set_sessions', 'watch_set_count',
@@ -269,9 +282,10 @@ function normalizedMetrics(row = {}) {
       visit_to_search: percentage(metrics.search_sessions, metrics.landing_sessions),
       search_completion: percentage(metrics.completed_search_sessions, metrics.search_sessions),
       search_failure: percentage(metrics.failed_search_sessions, metrics.search_sessions),
-      value_realization: percentage(metrics.value_sessions, metrics.completed_search_sessions),
+      // 分母は「検索成功 か 商品ページを開いた」訪問（2026-12-24）
+      value_realization: percentage(metrics.value_sessions, metrics.found_sessions),
       comparison_reach: percentage(metrics.comparison_sessions, metrics.completed_search_sessions),
-      marketplace_outbound: percentage(metrics.outbound_sessions, metrics.completed_search_sessions),
+      marketplace_outbound: percentage(metrics.outbound_sessions, metrics.found_sessions),
       repeat_visitor: percentage(metrics.repeat_visitors, metrics.visitors),
       registration: percentage(metrics.registration_sessions, metrics.landing_sessions),
       // 2026-09-06 大隆さん指示（§27）: 訪問→Watch Set率。内部・テスト会員の登録は
@@ -319,7 +333,7 @@ function sourceRows(rows = []) {
     // 流入元ごとの「希望価格を入れた人」。どのチャネルが本命の行動に繋がったかを見る。
     watch_set_sessions: safeCount(row.watch_set_sessions),
     watch_set_rate: percentage(safeCount(row.watch_set_sessions), safeCount(row.sessions)),
-    value_rate: percentage(safeCount(row.value_sessions), safeCount(row.completed_search_sessions))
+    value_rate: percentage(safeCount(row.value_sessions), safeCount(row.found_sessions ?? row.completed_search_sessions))
   }));
 }
 

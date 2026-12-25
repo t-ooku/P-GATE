@@ -90,13 +90,13 @@ function renderNorthStar(data) {
   const compared = data.comparison;
   northStarGrid.replaceChildren(
     northStarCard('North Star｜商品発見（人・推定）', formatNumber(current.value_sessions),
-      deltaText(compared.counts.value_sessions), 'primary', '検索成功と価値行動が同一セッションにある件数。モール送客を含み、発生順序は未保証',
+      deltaText(compared.counts.value_sessions), 'primary', `検索成功か商品ページと、価値行動が同一セッションにある件数（うち検索から ${formatNumber(current.search_value_sessions)}）。モール送客を含み、発生順序は未保証`,
       allText(data, 'value_sessions')),
-    northStarCard('検索成功との併有率（人・推定）', rate(current.rates.value_realization),
-      deltaText(compared.rates.value_realization, 'pt'), 'success', '商品発見セッション ÷ 検索成功セッション（順序CVRではない）',
+    northStarCard('検索・商品ページとの併有率（人・推定）', rate(current.rates.value_realization),
+      deltaText(compared.rates.value_realization, 'pt'), 'success', '商品発見セッション ÷（検索成功か商品ページを開いたセッション）（順序CVRではない）',
       allRateText(data, 'value_realization')),
     northStarCard('モール送客（人・推定）', formatNumber(current.outbound_sessions),
-      deltaText(compared.counts.outbound_sessions), 'commerce', '検索成功と購入先クリックが同一セッションにある件数。注文数ではない',
+      deltaText(compared.counts.outbound_sessions), 'commerce', `検索成功か商品ページと、購入先クリックが同一セッションにある件数（うち検索から ${formatNumber(current.search_outbound_sessions)}）。注文数ではない`,
       allText(data, 'outbound_sessions')),
     northStarCard('登録者（累計）', formatNumber(businessKpis.registered_members),
       '本人確認済み通知先で重複除外', 'member', 'LINE・メールの登録者数')
