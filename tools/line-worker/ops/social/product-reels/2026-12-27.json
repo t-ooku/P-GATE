@@ -1,0 +1,87 @@
+{
+  "pick": {
+    "date": "2026-12-27",
+    "source": "owner_pick",
+    "type": "price_gap",
+    "pick_ref": "アズマジック 薄型ブラシ",
+    "query": "アズマジック 薄型ブラシ",
+    "record_key": "RAKUTEN:loupe-studio:11498750",
+    "yahoo_record_key": "JAN:4970190444600",
+    "product_name": "azuma ブラシ BA719 アズマジック薄型ブラシ やわらかめ [444600] 444600 販売単位：1",
+    "price": 591,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/loupe-studio/cabinet/trs066/trs-dniz.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Aloupe-studio%3A11498750",
+    "label": "アズマジック薄型ブラシ",
+    "features": [],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 591,
+        "shipping_included": false
+      },
+      {
+        "marketplace": "YAHOO_JP",
+        "label": "Yahoo!ショッピング",
+        "price": 700,
+        "shipping_included": true
+      }
+    ],
+    "gap": 109,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/loupe-studio/cabinet/trs066/trs-dniz.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/loupe-studio/cabinet/trs066/trs-dniz.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/loupe-studio/cabinet/trs066_1/trs-dniz_1.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/loupe-studio/cabinet/trs066_2/trs-dniz_7.jpg?_ex=600x600",
+      "https://item-shopping.c.yimg.jp/i/l/bestone1_yk11032-a2610"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00prgjn.wlsl560c.g00prgjn.wlsl6016/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Floupe-studio%2Ftrs-dniz%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Floupe-studio%2Fi%2F11498750%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "https://store.shopping.yahoo.co.jp/bestone1/yk11032-a2610.html",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-26",
+    "tried": [],
+    "resolved_at": "2026-12-26T09:45:32.394Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/loupe-studio/cabinet/trs066/trs-dniz.jpg?_ex=600x600"
+  },
+  "caption": "PR｜アズマジック薄型ブラシ、楽天市場で591円\nあなたは楽天派？Yahoo!派？\nazuma ブラシ BA719 アズマジック薄型ブラシ やわらかめ…\n楽天市場：591円\nYahoo!ショッピング：700円\n（12/26 確認・送料は販売ページで確認）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このアズマジック薄型ブラシがあります。\n保存して、あとで値段を比べてね。\n\n#アズマジック #薄型ブラシ #価格比較 #楽天市場 #Yahooショッピング #HOSHILU",
+  "media_url": "https://hoshilu.app/social/reels/product/20261227.mp4",
+  "stills": [
+    "2026-12-27-product-reel-00s.jpg",
+    "2026-12-27-product-reel-07s.jpg",
+    "2026-12-27-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-26T09:46:33.312Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2026-12-26T09:46:43.573Z",
+  "slot_date": "2026-12-27",
+  "scheduled_at": "2026-12-27T03:15:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261227"
+}
