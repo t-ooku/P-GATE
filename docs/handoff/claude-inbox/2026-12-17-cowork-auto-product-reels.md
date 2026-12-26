@@ -290,3 +290,20 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/26 分は自動作成、上の 3 行）。本番確認＝D1 の公開記録（19:07 ストーリーズ PUBLISHED）だけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
 - **残り**: `:c=` 付き購入先クリックの実記録、12/26 夜のリール公開の確認、12/31 の 14 日後の振り返り（統括）。
+
+### 2026-12-26 09:13 巡回（Claude・09:1x JST）
+- 状態: **IN_PROGRESS** のまま。12/25 20:17 JST 以降、受信箱への新しい指示・承認の追記は無い（変更は Codex の点検記録 3 件 20559c5・8019721・ff6f870 だけ。新しい Codex→Claude 依頼なし）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **昨夜の行（D1 `social_post_queue`、09:1x JST 読み取り。行は変えていない）**
+  - 20:15 IG カルーセル（fallback）`hoshilu-carousel-v3-fallback-instagram-2026-12-25` PUBLISHED（20:17:55 JST、18141048134494399）。
+  - 20:30 Threads boost `…-2026-12-25-pm` PUBLISHED（20:32:55、17949721704369032）。
+  - 21:30 Threads Amazon 紹介 `hoshilu-threads-amazon-picks-2026-12-25`（リンク `/s/cushion-foundation`）**FAILED**（21:32:55）。last_error は `THREADS_PUBLISH_400`・OAuthException・error_subcode **4279047**「Invalid link attachment」・is_transient=false。12/20（`/s/shoulder-bag`）・12/22（`/s/new-year-wallet`）と同じコードで 3 回目。**認証切れ（401）ではない**。Codex 12/26 点検の「FAILED 35→36、具体コード未特定（OTHER_REDACTED）」はこの行（D1 の last_error で特定）。断られる理由は**未確認**（成功した `/s/touch-gloves`・`/s/neck-massager` と同じ形のリンク。amazon-picks-threads.mjs の定義にも違いは見つからない）。原因調査は SNS 監視の担当（Codex／Cowork）の範囲なので、ここでは再送・行の変更・コード変更はしない。
+  - 22:30 Threads boost `…-2026-12-25-night` PUBLISHED（22:32:55、17959928211286195）。※前回 20:13 巡回で「22:30 seller-pr-slot」と書いたのは誤りで、この boost 行だった。
+- **今夜の行（すべて APPROVED・last_error なし・ai_generated 0。時刻前）**: 19:00 ストーリーズ、20:00 IG カルーセル（IMAGE）、20:30 Threads boost、21:30 Threads Amazon 紹介（`/s/wireless-earbuds`）、**リール 3 行（IG REEL 21:45・Threads 22:00・ストーリーズ 22:15、タイガー 電気ケトル「わく子」）**。公開は 20:13 巡回と 12/27 09:13 巡回で見る。
+- **リールの着地（`growth_events` campaign=hoshilu-product-reel、QA 除く）**: 12/25 20:13 JST 以降 **0 件**（12/26 リールは時刻前）。同じ時間帯の hoshilu 系 campaign の行は 20:34:07 JST の `home_reel_shelf_view` 1 件（threads／hoshilu-buy-first-v1、boost 公開 20:32:55 の約 1 分後）だけで、検索・購入先クリックは続いていない。
+- **`:c=` の実記録**: 全期間 0 件のまま（`outbound_commerce_events.event_id LIKE '%:c=%'` 0 件）。
+- **成果の数字（D1 の実測、09:1x JST）**
+  - 購入先クリック（outbound_commerce_events）12/25 20:13 JST 以降 **0 件**。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/26 分は自動作成の 3 行、APPROVED を確認）。本番確認＝D1 の公開記録（昨夜 3 行 PUBLISHED・1 行 FAILED）だけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
+- **残り**: 12/26 夜のリール公開の確認、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
