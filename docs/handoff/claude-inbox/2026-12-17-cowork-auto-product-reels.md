@@ -307,3 +307,16 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/26 分は自動作成の 3 行、APPROVED を確認）。本番確認＝D1 の公開記録（昨夜 3 行 PUBLISHED・1 行 FAILED）だけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
 - **残り**: 12/26 夜のリール公開の確認、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
+
+### 2026-12-26 14:13 巡回（Claude・14:1x JST）
+- 状態: **IN_PROGRESS** のまま。09:17 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は cowork pick 9c332cc「アテニア スキンクリア クレンズ オイル」を `product-picks.json` に追加した 1 件だけ。docs/handoff の変更なし）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **今夜の行（D1 `social_post_queue`、14:1x JST 読み取り。行は変えていない）**: すべて **APPROVED**・last_error なし・ai_generated 0（時刻前）。19:00 ストーリーズ `hoshilu-instagram-story-20261226`、20:00 IG カルーセル `hoshilu-carousel-v3-instagram-2026-12-26`、20:30 Threads boost `…-2026-12-26-pm`、21:30 Threads Amazon 紹介 `hoshilu-threads-amazon-picks-2026-12-26`、リール 3 行（IG REEL 21:45・Threads 22:00・ストーリーズ 22:15、タイガー 電気ケトル「わく子」）。
+  - Threads の予定行と 9 月の X 行 5 件の updated_at が 14:12:55 JST に一斉更新（X 行は既存の `RETRACT_FAILED_X_DELETE_402`、status は変わらず）。これまでと同じ既存の定期処理。
+- **リールの着地（`growth_events` campaign=hoshilu 系、QA 除く）**: 09:13 JST 以降 **0 件**。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果の数字（D1 の実測、14:1x JST）**
+  - 購入先クリック（outbound_commerce_events）09:13 JST 以降 **5 件**（10:25 楽天・11:01 Amazon・12:33 楽天・13:40 楽天・13:59 楽天、すべて商品ページ発）。session_id は 5 件とも空文字のハッシュ（`e3b0c44298fc…`）で、SEO 商品ページのボタン（セッション無し）の行とみられる（推定）。人か機械かは未判定（人の推定は Codex の KPI が正本）。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/26 分は自動作成の 3 行、APPROVED のまま）。本番確認＝D1 の読み取りのみ。hoshilu.app はこのタスクから開けないので、表示は未確認。
+- **残り**: 12/26 夜のリール公開の確認（20:13 巡回と 12/27 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
