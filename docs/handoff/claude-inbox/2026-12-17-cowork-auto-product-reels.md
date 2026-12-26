@@ -320,3 +320,19 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/26 分は自動作成の 3 行、APPROVED のまま）。本番確認＝D1 の読み取りのみ。hoshilu.app はこのタスクから開けないので、表示は未確認。
 - **残り**: 12/26 夜のリール公開の確認（20:13 巡回と 12/27 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
+
+### 2026-12-26 20:13 巡回（Claude・20:1x JST）
+- 状態: **IN_PROGRESS** のまま。14:17 JST 以降、受信箱・docs/handoff への新しい指示・承認の追記は無い（本番ブランチの変更は自動の 2 件だけ: c644470 12/27 分リールの作成・予約、65dc59e 12/26 カルーセル画像の再生成）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **今夜の行（D1 `social_post_queue`、20:1x JST 読み取り。行は変えていない）**
+  - 19:00 ストーリーズ `hoshilu-instagram-story-20261226` → **PUBLISHED** 19:07:55 JST、external_post_id 18082584683457603、last_error なし。
+  - 20:00 IG カルーセル `hoshilu-carousel-v3-instagram-2026-12-26` → **PUBLISHED** 20:02:55 JST、external_post_id 18086537924561229、last_error なし。公開 URL は未取得（D1 に無い）。
+  - 20:30 Threads boost・21:30 Threads Amazon 紹介・リール 3 行（IG REEL 21:45・Threads 22:00・ストーリーズ 22:15）は **APPROVED**（時刻前）。結果は 12/27 09:13 巡回で確認する。
+  - 12/27 分のリール 3 行（アズマジック薄型ブラシ、IG REEL 12:15・Threads 12:30・ストーリーズ 12:45 JST）は自動作成で **APPROVED**。このタスクからは作っていない。
+- **リールの着地（`growth_events` campaign=hoshilu 系、QA/INTERNAL 除く）**: 14:13 JST 以降 **0 件**。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果の数字（D1 の実測、20:1x JST）**
+  - 購入先クリック（outbound_commerce_events）14:13 JST 以降 **12 件**（Amazon 5・楽天 7、すべて商品ページ発、最終 20:13:39 JST）。session_id は 12 件とも空文字のハッシュ（`e3b0c44298fc…`）で、SEO 商品ページのボタンの行とみられる（推定）。人か機械かは未判定（人の推定は Codex の KPI が正本）。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/27 分は自動作成の 3 行、APPROVED）。本番確認＝D1 の公開記録（19:07 ストーリーズ・20:02 カルーセル PUBLISHED）だけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
+- **残り**: 12/26 夜のリール・Threads の公開確認（12/27 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
