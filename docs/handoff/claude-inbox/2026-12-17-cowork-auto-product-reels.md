@@ -352,3 +352,21 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/27 分は自動作成、APPROVED）。本番確認＝D1 の公開記録（昨夜 5 行 PUBLISHED）と着地イベントだけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
 - **残り**: 12/27 昼のリール公開の確認（14:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
+
+### 2026-12-27 14:13 巡回（Claude・14:2x JST）
+- 状態: **IN_PROGRESS** のまま。09:17 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は cowork pick 2fa296b「デロンギ マグニフィカ スタート ECAM22062B」の追加、自動 dd0c7b8 のケトルの posted_at 記録、Codex の 12/27 昼の追記 9299f26 だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **今日の昼のリール（アズマジック薄型ブラシ、D1 `social_post_queue`、14:2x JST 読み取り。行は変えていない）**: 3 行とも **PUBLISHED**・last_error なし。
+  - IG REEL `hoshilu-product-reel-instagram-20261227` → 12:17:55 JST、external 18008574288047566。
+  - Threads `hoshilu-product-reel-threads-20261227` → 12:32:55 JST、external 17950658379365503。
+  - ストーリーズ `hoshilu-product-reel-story-20261227` → 12:52:55 JST、external 17893915038623439（予約 12:45 が 12:52:55 に。昨夜と同じ形、理由は未確認）。
+  - 公開 URL は D1 に無く未取得。
+- **今夜の行（同じ読み取り）**: すべて **APPROVED**・last_error なし（時刻前）。19:00 ストーリーズ、20:30 Threads boost、20:30 IG Amazon 紹介（content_format=REEL）、21:30 Threads Amazon 紹介、22:30 Threads boost night。12/28 分（19:00 ストーリーズ・20:00 カルーセル・20:30 boost・20:30 IG Amazon 紹介・21:30 Threads Amazon 紹介）も APPROVED。このタスクからは作っていない。
+- **リールの着地（`growth_events` campaign=hoshilu 系、QA 除く）**: 09:13 JST 以降、`hoshilu-product-reel`・content=`20261227`・source=threads の product_detail_view 1 件（12:33:43）と landing_view 1 件（12:34:06）。Threads リール公開（12:32:55）の約 48 秒後で、これまでと同じ「公開直後の着地」の形（人か機械かは未判定）。その後の購入先クリックに `:c=` は無い。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果の数字（D1 の実測、14:2x JST）**
+  - 購入先クリック（outbound_commerce_events）08:55 JST 以降 **36 件**（Amazon 18・楽天 18、すべて商品ページ発、最終 12:12:03 JST）。うち 1 件（08:55）は session 空文字のハッシュ。残り 35 件は 18 セッション。
+  - **気になる点**: このうち **33 件（17 セッション）が 12:10〜12:12 JST の約 2 分間に集中**し、ほぼ全セッションが Amazon と楽天を 1 回ずつ押している。同じ時間帯の growth_events は QA の deep canary 4 件だけで、着地・検索・商品ページ表示の記録が無い。自動操作の疑いが強いが、主体は**未確認**（人か機械かの正本は Codex の KPI）。10:09 JST の 1 セッション 2 件も同じ形（Amazon・楽天を同時刻）。既存行は変えていない。12/17 の /go 連続押下ガード（IP ごと 10 分 20 回）で止まらなかった（接続元は記録されないので、ガードの対象だったかは未確認）。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/27 分は自動作成）。本番確認＝D1 の公開記録（昼のリール 3 行 PUBLISHED）と着地イベントだけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
+- **残り**: 今夜の Amazon 紹介・Threads の公開確認（20:13 巡回）、`:c=` 付き購入先クリックの実記録、12:10〜12:12 の集中クリックの分類（Codex の KPI 担当）、12/31 の 14 日後の振り返り（統括）。
