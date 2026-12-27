@@ -1,0 +1,92 @@
+{
+  "pick": {
+    "date": "2026-12-28",
+    "source": "owner_pick",
+    "type": "price_gap",
+    "pick_ref": "Shark EVOPOWER SYSTEM STD+",
+    "query": "Shark EVOPOWER SYSTEM STD+",
+    "record_key": "RAKUTEN:popai:10030764",
+    "yahoo_record_key": "JAN:0622356267045",
+    "product_name": "Shark（シャーク） スティッククリーナー 0622356267045 EVOPOWER SYSTEM STD+ CS150JAE (ホワイト)",
+    "price": 45815,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/popai/cabinet/d203/b000049669.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Apopai%3A10030764",
+    "label": "Shark",
+    "features": [
+      "コードレス"
+    ],
+    "offers": [
+      {
+        "marketplace": "YAHOO_JP",
+        "label": "Yahoo!ショッピング",
+        "price": 31790,
+        "shipping_included": true
+      },
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 45815,
+        "shipping_included": false
+      }
+    ],
+    "gap": 14025,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/popai/cabinet/d203/b000049669.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/popai/cabinet/d203/b000049669.jpg?_ex=600x600",
+      "https://item-shopping.c.yimg.jp/i/l/shark_cs150jae-set3a"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00pwoln.wlsl52d8.g00pwoln.wlsl60c0/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fpopai%2Fb000049669%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fpopai%2Fi%2F10030764%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "https://store.shopping.yahoo.co.jp/shark/cs150jae-set3a.html",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-27",
+    "tried": [],
+    "resolved_at": "2026-12-27T10:05:02.483Z",
+    "photo_used": "https://item-shopping.c.yimg.jp/i/l/shark_cs150jae-set3a"
+  },
+  "caption": "PR｜楽天とYahoo!で14,025円の差｜Shark\nあなたは楽天派？Yahoo!派？\nShark(シャーク) スティッククリーナー 0622356267045…\nYahoo!ショッピング：31,790円\n楽天市場：45,815円\n（12/27 確認・送料は販売ページで確認）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このSharkがあります。\n保存して、あとで値段を比べてね。\n\n#Shark #EVOPOWER #SYSTEM #価格比較 #楽天市場 #Yahooショッピング\n※この動画はAI生成・AI加工映像です",
+  "media_url": "https://hoshilu.app/social/reels/product/20261228.mp4",
+  "stills": [
+    "2026-12-28-product-reel-00s.jpg",
+    "2026-12-28-product-reel-07s.jpg",
+    "2026-12-28-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-27T10:32:34.674Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -16,
+    "voice_section_lufs": -12,
+    "bgm_only_db": -14.9,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": {
+    "job_id": "runway-auto-product-reel-20261228-a1",
+    "spoken_line": "ねえ、これ知ってる？どのお店がいいか、見てみて！",
+    "action": "明るい部屋に立ち、胸の前で一度だけ軽く手をたたいてから、明るい笑顔で話す。",
+    "outfit": "ネイビーの無地のトップス"
+  },
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2026-12-27T10:32:43.697Z",
+  "slot_date": "2026-12-28",
+  "scheduled_at": "2026-12-28T03:15:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261228"
+}
