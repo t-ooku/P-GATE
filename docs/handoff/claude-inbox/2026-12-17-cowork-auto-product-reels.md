@@ -336,3 +336,19 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/27 分は自動作成の 3 行、APPROVED）。本番確認＝D1 の公開記録（19:07 ストーリーズ・20:02 カルーセル PUBLISHED）だけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
 - **残り**: 12/26 夜のリール・Threads の公開確認（12/27 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
+
+### 2026-12-27 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま。12/26 20:17 JST 以降の本番ブランチの変更は Codex の点検記録 3 件（7ca449d・7275d3b・6639b48、07:58〜07:59 JST）だけで、受信箱への新しい指示・承認は無い（Codex 点検でも「新規依頼・点検移管なし」）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **昨夜の行（D1 `social_post_queue`、09:1x JST 読み取り。行は変えていない）**: 全部 **PUBLISHED**・last_error なし。
+  - 20:30 Threads boost `hoshilu-threads-amazon-boost-v1-2026-12-26-pm` → 20:32:55 JST、external 18123145763086320。
+  - 21:30 Threads Amazon 紹介 `hoshilu-threads-amazon-picks-2026-12-26` → **21:32:55 JST PUBLISHED**、external 18069883883798538（12/25 の Invalid link attachment は今回は出ていない。原因は未特定のまま）。
+  - リール（タイガー 電気ケトル「わく子」）: IG REEL 21:47:55 JST（17912725977673279）、Threads 22:02:55 JST（18139403440784585）、ストーリーズ 22:22:55 JST（18043051691655023。予約 22:15 だったが scheduled_at が 22:22:55 になっている。書き換えた理由は未確認）。公開 URL は D1 に無く未取得（IG REEL の URL は Codex 点検で取得済み）。
+- **今日の行（同じ読み取り）**: すべて **APPROVED**・last_error なし（時刻前）。リール 3 行（12:15 IG REEL・12:30 Threads・12:45 ストーリーズ）、19:00 ストーリーズ、20:30 Threads boost と IG Amazon 紹介 `hoshilu-instagram-amazon-picks-20261227`、21:30 Threads Amazon 紹介、22:30 Threads boost `…-2026-12-27-night`。このタスクからは作っていない。
+- **リールの着地（`growth_events` campaign=hoshilu 系）**: 20:13 JST 以降、`hoshilu-product-reel` の product_detail_view **2 件**（content=`20261226`、22:03:38・22:03:57 JST）。Threads リール公開（22:02:55）の約 43 秒後で、これまでと同じ「公開直後の 2 件」の形（19 秒差。リンクの下見の可能性、人か機械かは未判定）。その後の購入先クリックに `:c=` は無い。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果の数字（D1 の実測、09:1x JST）**
+  - 購入先クリック（outbound_commerce_events）12/26 20:13:40 JST 〜 12/27 08:55 JST: **48 件**（楽天 25・Amazon 20・Yahoo! 3、すべて商品ページ発）。うち 41 件は session_id が空文字のハッシュ（`e3b0c44298fc…`）、7 件は 4 セッション（02:25 JST 1 セッション 2 件、06:12 JST 1 セッション 2 件、08:20 JST 2 セッション 3 件）。人か機械かは未判定（人の推定は Codex の KPI が正本）。リール経由（`:c=`）0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし（#955 のまま）。素材完成・キュー反映＝このタスクからは無し（12/27 分は自動作成、APPROVED）。本番確認＝D1 の公開記録（昨夜 5 行 PUBLISHED）と着地イベントだけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
+- **残り**: 12/27 昼のリール公開の確認（14:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の 14 日後の振り返り（統括）。
