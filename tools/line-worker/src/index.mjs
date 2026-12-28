@@ -74,7 +74,7 @@ import {
   buildAiCheapestRanking, buildPriceComparison, realPriceRows, referencePriceRows,
   priceComparisonConfigured, requestAiPriceEstimates
 } from './ai-price-comparison.mjs';
-import { recordOutboundCommerceEvent } from './outbound-commerce-event.mjs';
+import { recordOutboundCommerceEvent, isBrowserNavigation } from './outbound-commerce-event.mjs';
 import { handleSellerBillingAdminRoutes, handleStripeWebhook, sellerBillingReadiness, settleQualifiedClickCharge } from './seller-billing.mjs';
 import { referralCategoryFor } from './seller-referral-category.mjs';
 import { handleExperienceRoutes } from './experience-layer.mjs';
@@ -1162,7 +1162,7 @@ async function handleRedirect(request, env, ctx) {
     // recordMeasurementEventsToD1)には一切手を加えず、追加でこのイベントも
     // 記録する。失敗してもリダイレクト自体は絶対に止めない(下のrecord
     // OutboundCommerceEvent内部で例外を握りつぶす設計)。
-    ctx.waitUntil(recordOutboundCommerceEvent(env, payload, occurredAt));
+    ctx.waitUntil(recordOutboundCommerceEvent(env, payload, occurredAt, { browser: isBrowserNavigation(request.headers) }));
     // 2026-09-04 前払い送客料: 優先出品(sp)・セラーID付きの有効クリックだけ、
     // ジャンル単価を無料枠→前払い残高の順に消化する。失敗してもリダイレクトは止めない。
     ctx.waitUntil(settleQualifiedClickCharge(env, payload, occurredAt));

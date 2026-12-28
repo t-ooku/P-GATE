@@ -371,7 +371,8 @@ function renderBuyFunnel() {
     metric('検索→商品詳細 到達率', rate(period.search_to_detail_rate), '', '検索成功のうち、結果カードから商品詳細を開いた割合'),
     metric('商品詳細→購入先クリック', formatNumber(period.detail_marketplace_click), period.detail_marketplace_click ? 'success' : '', `到達率 ${rate(period.detail_to_click_rate)}`),
     metric('購入先クリック（全体）', formatNumber(period.marketplace_click), '', `訪問に対して ${rate(period.landing_to_click_rate)}`),
-    metric('/go 実通過（商品詳細から）', count(period.detail_outbound_go), '', `全体 ${count(period.outbound_go_total)}｜サーバー記録`),
+    // 2026-12-28（バックログ A2）: ブラウザで押した印のある通過を主に。印の無い通過は名乗らない機械が多い（12/28 から記録）
+    metric('/go 実通過（商品詳細から・ブラウザの印あり）', count(period.detail_outbound_go_browser), '', `印なしも含む ${count(period.detail_outbound_go)}｜全体 ${count(period.outbound_go_total_browser)}（印なしも含む ${count(period.outbound_go_total)}）｜印は 12/28 から記録`),
     metric('価格比較を開いた', formatNumber(period.price_comparison_opened))
   );
   const stock = tabData.buy_funnel?.price_recording || {};

@@ -493,3 +493,17 @@ test('VC_RAKUTEN_PID があれば楽天の検索・商品の直リンクだけ�
     globalThis.fetch = originalFetch;
   }
 });
+
+// 2026-12-28 週次 PDCA（バックログ A2）: /go 406 件に対してブラウザで押した人は 4 人。ブラウザの印（Sec-Fetch）で人と機械を分けて数える
+test('/go: ブラウザで押した印（Sec-Fetch）がある通過だけを OUTBOUND_COMMERCE_CLICK、無ければ別の種類で記録する', async () => {
+  const { isBrowserNavigation, OUTBOUND_EVENT_NO_BROWSER_SIGNAL } = await import('../src/outbound-commerce-event.mjs');
+  const h = (o) => new Headers(o);
+  assert.equal(isBrowserNavigation(h({ 'sec-fetch-mode': 'navigate', 'sec-fetch-site': 'same-origin' })), true, 'ホシルのページから押した');
+  assert.equal(isBrowserNavigation(h({ 'sec-fetch-mode': 'navigate', 'sec-fetch-site': 'cross-site', 'sec-fetch-user': '?1' })), true, 'LINE などから利用者が押した');
+  assert.equal(isBrowserNavigation(h({})), false, '印なし（名乗らない機械の多く）');
+  assert.equal(isBrowserNavigation(h({ 'sec-fetch-mode': 'no-cors', 'sec-fetch-site': 'same-origin' })), false, '画像などの読み込み');
+  assert.equal(buildOutboundCommerceEvent({ u: 'h', m: 'RAKUTEN_JP', j: 'a' }, '2026-12-28T00:00:00Z').event_type, 'OUTBOUND_COMMERCE_CLICK', '既定は今までと同じ');
+  assert.equal(buildOutboundCommerceEvent({ u: 'h', m: 'RAKUTEN_JP', j: 'b' }, '2026-12-28T00:00:00Z', { browser: false }).event_type, OUTBOUND_EVENT_NO_BROWSER_SIGNAL);
+  const index = readFileSync(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  assert.match(index, /recordOutboundCommerceEvent\(env, payload, occurredAt, \{ browser: isBrowserNavigation\(request\.headers\) \}\)/u);
+});

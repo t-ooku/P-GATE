@@ -902,6 +902,8 @@ function buyFunnelPeriod(counts, outbound = {}, sessions = null) {
     // /go を実際に通った件数（サーバー側の記録）
     detail_outbound_go: outbound.detail ?? null,
     outbound_go_total: outbound.total ?? null,
+    detail_outbound_go_browser: outbound.detail_browser ?? null,
+    outbound_go_total_browser: outbound.total_browser ?? null,
     // 訪問→購入先クリック（全体）
     landing_to_click_rate: percentage(c.marketplace_click || 0, c.landing_view || 0)
   };
@@ -909,12 +911,18 @@ function buyFunnelPeriod(counts, outbound = {}, sessions = null) {
 
 async function outboundByPeriod(env, start, end) {
   try {
-    const rows = (await env.PRODUCT_DB.prepare(`SELECT source_marketplace, COUNT(*) AS total FROM outbound_commerce_events
-      WHERE occurred_at>=?1 AND occurred_at<?2 GROUP BY source_marketplace`).bind(iso(start), iso(end)).all())?.results || [];
-    let total = 0; let detail = 0;
-    for (const row of rows) { const n = safeCount(row.total); total += n; if (String(row.source_marketplace) === 'PRODUCT_DETAIL') detail += n; }
-    return { total, detail };
-  } catch { return { total: null, detail: null }; }
+    // 2026-12-28（バックログ A2）: ブラウザの印（Sec-Fetch）があった通過を分けて数える。印の記録は 12/28 から（それより前は全部「印あり」の扱い）
+    const rows = (await env.PRODUCT_DB.prepare(`SELECT source_marketplace, event_type, COUNT(*) AS total FROM outbound_commerce_events
+      WHERE occurred_at>=?1 AND occurred_at<?2 GROUP BY source_marketplace, event_type`).bind(iso(start), iso(end)).all())?.results || [];
+    let total = 0; let detail = 0; let detailBrowser = 0; let totalBrowser = 0;
+    for (const row of rows) {
+      const n = safeCount(row.total);
+      const browser = String(row.event_type || '') !== 'OUTBOUND_COMMERCE_CLICK_NO_BROWSER_SIGNAL';
+      total += n; if (browser) totalBrowser += n;
+      if (String(row.source_marketplace) === 'PRODUCT_DETAIL') { detail += n; if (browser) detailBrowser += n; }
+    }
+    return { total, detail, detail_browser: detailBrowser, total_browser: totalBrowser };
+  } catch { return { total: null, detail: null, detail_browser: null, total_browser: null }; }
 }
 
 // 価格記録の進み具合（§5）: 行数・商品数・記録開始日。表が無ければ null（未計測）。
