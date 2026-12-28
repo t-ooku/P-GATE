@@ -1,0 +1,89 @@
+{
+  "pick": {
+    "date": "2026-12-29",
+    "source": "owner_pick",
+    "type": "price_gap",
+    "pick_ref": "アテニア スキンクリア クレンズ オイル",
+    "query": "アテニア スキンクリア クレンズ オイル",
+    "record_key": "RAKUTEN:daikisone:10000150",
+    "yahoo_record_key": "JAN:4533899285426",
+    "product_name": "Attenir アテニア スキンクリア クレンズ オイルAe アロマタイプ 175mL リフレシングシトラスの香り レギュラーボトル クレンジングオイル[ギフトラッピング対応]",
+    "price": 2198,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/daikisone/cabinet/y/attenir5426_001.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Adaikisone%3A10000150",
+    "label": "アテニア",
+    "features": [
+      "175mL"
+    ],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 2198,
+        "shipping_included": true
+      },
+      {
+        "marketplace": "YAHOO_JP",
+        "label": "Yahoo!ショッピング",
+        "price": 2200,
+        "shipping_included": true
+      }
+    ],
+    "gap": 2,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/daikisone/cabinet/y/attenir5426_001.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/daikisone/cabinet/y/attenir5426_001.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/daikisone/cabinet/y/attenir5426_002.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/daikisone/cabinet/y/attenir5426_003.jpg?_ex=600x600",
+      "https://item-shopping.c.yimg.jp/i/l/attenir-p_scc-btl01"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00u1ixn.wlsl5180.g00u1ixn.wlsl6aac/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fdaikisone%2F10000150%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fdaikisone%2Fi%2F10000150%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "https://store.shopping.yahoo.co.jp/attenir-p/scc-btl01.html",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-28",
+    "tried": [],
+    "resolved_at": "2026-12-28T11:13:01.932Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/daikisone/cabinet/y/attenir5426_001.jpg?_ex=600x600"
+  },
+  "caption": "PR｜アテニア、楽天市場で2,198円\nあなたは楽天派？Yahoo!派？\nAttenir アテニア スキンクリア クレンズ オイルAe アロマタイプ…\n楽天市場：2,198円\nYahoo!ショッピング：2,200円\n（12/28 確認・送料込み）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このアテニアがあります。\n保存して、あとで値段を比べてね。\n\n#アテニア #スキンクリア #クレンズ #オイル #価格比較 #楽天市場",
+  "media_url": "https://hoshilu.app/social/reels/product/20261229.mp4",
+  "stills": [
+    "2026-12-29-product-reel-00s.jpg",
+    "2026-12-29-product-reel-07s.jpg",
+    "2026-12-29-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-28T11:13:54.387Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2026-12-28T11:14:02.370Z",
+  "slot_date": "2026-12-29",
+  "scheduled_at": "2026-12-29T03:15:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261229"
+}

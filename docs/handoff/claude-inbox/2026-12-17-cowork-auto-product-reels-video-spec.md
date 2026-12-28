@@ -291,3 +291,13 @@ kpi: purchase_clicks
 - 予定: 12:15 JST・Threads 15 分後・ストーリーズ 30 分後
 - 動画: https://hoshilu.app/social/reels/product/20261228.mp4
 - スクショ（0・7・11 秒）: ![2026-12-28-product-reel-00s.jpg](assets/2026-12-28-product-reel-00s.jpg) ![2026-12-28-product-reel-07s.jpg](assets/2026-12-28-product-reel-07s.jpg) ![2026-12-28-product-reel-11s.jpg](assets/2026-12-28-product-reel-11s.jpg)
+
+### 2026-12-28 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-29 を作成
+- 商品: Attenir アテニア スキンクリア クレンズ オイルAe アロマタイプ 175mL リフレシングシトラスの香り レギュラーボトル クレンジングオイル[ギフトラッピング対応]（RAKUTEN:daikisone:10000150 / JAN:4533899285426）・選び方 owner_pick／price_gap
+- 価格: 楽天市場 2,198円、Yahoo!ショッピング 2,200円（12/28 確認・送料込み）
+- 1 行目: PR｜アテニア、楽天市場で2,198円
+- 音: 0〜5.5 秒（BGM）平均 -15.2 dB（-12.8 LUFS）、6〜8.5 秒（BGM だけ）平均 -14.8 dB（-12.4 LUFS）。-14 LUFS にそろえた後の BGM の音量 0.32 → 1
+- AI 女優: なし（0 円版）
+- 予定: 12:15 JST・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261229.mp4
+- スクショ（0・7・11 秒）: ![2026-12-29-product-reel-00s.jpg](assets/2026-12-29-product-reel-00s.jpg) ![2026-12-29-product-reel-07s.jpg](assets/2026-12-29-product-reel-07s.jpg) ![2026-12-29-product-reel-11s.jpg](assets/2026-12-29-product-reel-11s.jpg)
