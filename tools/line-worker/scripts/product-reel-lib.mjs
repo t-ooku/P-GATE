@@ -324,7 +324,9 @@ const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/gu, (c) => ({
 export function productReelHtml({ pick, photo, proof, actress = false, chart = true, hook = ACTRESS_HOOK_SECONDS, photoNote = false }) {
   const s = productReelScenes(pick);
   const data = JSON.stringify({ prices: s.prices, safe: SAFE_AREA, actress, chart: Boolean(proof && chart), hook, cta: REEL_CTA_FROM }).replace(/</gu, '\\u003c');
-  const aiBand = '<div class="note" style="margin-top:10px;display:inline-block;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 20px;text-shadow:0 2px 6px rgba(0,0,0,.9)">この動画はAI生成・AI加工映像です</div>';
+  // 2026-12-28 大隆さん「キャプションに記載していれば、動画内にaiである記載は不要」: リール（Instagram・Threads）は投稿文に書くので
+  // 動画内には出さない。投稿文の無いストーリーズ用だけ、同じ画で表示を入れた動画を別に作る（window.setAiBand(true)）
+  const aiBand = '<div class="note aiband" style="margin-top:10px;color:#fff;background:rgba(0,0,0,.6);border-radius:12px;padding:6px 20px;text-shadow:0 2px 6px rgba(0,0,0,.9)">この動画はAI生成・AI加工映像です</div>';
   const subline = `${s.hook.kicker ? `${s.hook.kicker} ` : ''}${s.hook.title}`;
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,initial-scale=1">
 <style>
@@ -343,6 +345,7 @@ export function productReelHtml({ pick, photo, proof, actress = false, chart = t
 .proof{position:absolute;left:60px;right:60px;border-radius:30px;background:#fff center/contain no-repeat}
 .pr{position:absolute;top:262px;left:50px;font-size:34px;font-weight:900;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:12px;padding:4px 16px;z-index:10}
 .pill{display:inline-block;margin-top:40px;font-size:84px;font-weight:900;background:#fff;color:#4a2fd0;border-radius:999px;padding:24px 60px}
+.aiband{display:none}body.ai .aiband{display:inline-block}
 </style></head><body>
 <div class="pr" data-safe>PR</div>
 ${photoNote ? `<div class="txt" id="pn" style="top:1588px;z-index:9" data-safe><span id="pnt" style="display:inline-block;white-space:nowrap;font-size:44px;font-weight:900;line-height:1.3;color:#2a1a7a;background:#ffd84d;border-radius:16px;padding:4px 22px;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.35)"><span style="color:#e5266f">${htmlEscape(photoPriceNote(s.nowPrice).replace(PHOTO_PRICE_NOTE_TAIL, ''))}</span>${htmlEscape(PHOTO_PRICE_NOTE_TAIL)}</span></div>` : ''}
@@ -378,6 +381,7 @@ const yen=(n)=>Math.round(n).toLocaleString('ja-JP')+'円';
 // 注記は 1 行に収まるまで字を小さくする（値段の桁で長さが変わる。28px まで）
 //（フォントを読んだ後に測るよう、最初の seek で 1 回だけ）
 let fitted=false;const fitNote=()=>{fitted=true;const n=document.getElementById('pnt');if(n){let f=44;while(n.getBoundingClientRect().width>950&&f>28){f-=1;n.style.fontSize=f+'px';}}};
+window.setAiBand=(on)=>document.body.classList.toggle('ai',Boolean(on));
 window.seek=(t)=>{if(!fitted)fitNote();
   const P=D.actress?D.hook:4.5;
   const priceEnd=D.chart?D.cta-1:D.cta;

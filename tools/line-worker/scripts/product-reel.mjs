@@ -155,7 +155,7 @@ async function queueBuilt({ file, meta }) {
   d1File([
     productReelInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: slot, caption: meta.caption, now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress), rev }),
     productReelThreadsInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 15 * 60 * 1000), now: new Date(), slotDate: postDate, aiGenerated: Boolean(meta.actress), rev }),
-    productReelStoryInsertSql({ pick: meta.pick, mediaUrl: meta.media_url, scheduledAt: new Date(slot.getTime() + 30 * 60 * 1000), now: new Date(), slotDate: postDate, rev })
+    productReelStoryInsertSql({ pick: meta.pick, mediaUrl: meta.story_media_url || meta.media_url, scheduledAt: new Date(slot.getTime() + 30 * 60 * 1000), now: new Date(), slotDate: postDate, rev })
   ].join('\n'), 'insert.sql');
   const queued = d1(`SELECT post_id,status,scheduled_at FROM social_post_queue WHERE post_id IN ('${productReelPostId(postDate, rev)}','${productReelThreadsPostId(postDate, rev)}','${productReelStoryPostId(postDate, rev)}')`);
   log('queued', { rows: queued });
@@ -207,6 +207,8 @@ const browser = await chromium.launch();
 const toDataUrl = (buffer, type) => `data:${type};base64,${Buffer.from(buffer).toString('base64')}`;
 const stills = [];
 const out = path.join(WORK, `product-reel-${date.replaceAll('-', '')}.mp4`);
+// 12/28: AI 女優の回だけ、ストーリーズ用に動画内の AI 表示を入れた動画を別に作る
+const storyOut = path.join(WORK, `product-reel-${date.replaceAll('-', '')}-story.mp4`);
 const safety = [];
 try {
   // 商品の写真（統括レビュー: 大きいサイズ。小さい写真しか無い商品は出さない）
@@ -285,6 +287,12 @@ try {
     await stage.screenshot(overlay
       ? { path: path.join(framesDir, `${t < HOOK - 1e-6 ? 'a' : 'c'}${String(index).padStart(4, '0')}.png`), type: 'png', omitBackground: true }
       : { path: path.join(framesDir, `f${String(index).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
+    // 12/28: 投稿文の無いストーリーズ用に、AI の表示を入れた重ね画も撮る（女優の間だけ。値段の比べの画は同じ）
+    if (overlay) {
+      await stage.evaluate(() => window.setAiBand(true));
+      await stage.screenshot({ path: path.join(framesDir, `${t < HOOK - 1e-6 ? 'sa' : 'sc'}${String(index).padStart(4, '0')}.png`), type: 'png', omitBackground: true });
+      await stage.evaluate(() => window.setAiBand(false));
+    }
   }
 } finally { await browser.close(); }
 const framesDir = path.join(WORK, 'frames');
@@ -297,10 +305,10 @@ if (actressCut) {
   const clipSeconds = Number(JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', actressCut.file])).format?.duration || 8);
   // 最後の 3 秒は、話し終わったあとの部分をできるだけ使う（映像が短い時は終わりの 3 秒）
   const ctaFrom = Math.max(0, Math.min(clipSeconds - ctaSeconds, Math.max(HOOK - 0.5, Number(actressCut.speech_end) || 0)));
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', actressCut.file,
-    '-framerate', '30', '-start_number', '0', '-i', path.join(framesDir, 'a%04d.png'),
+  const compose = (hookPrefix, ctaPrefix, file) => execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', actressCut.file,
+    '-framerate', '30', '-start_number', '0', '-i', path.join(framesDir, `${hookPrefix}%04d.png`),
     '-framerate', '30', '-start_number', String(split), '-i', path.join(framesDir, 'f%04d.jpg'),
-    '-framerate', '30', '-start_number', String(ctaStart), '-i', path.join(framesDir, 'c%04d.png'),
+    '-framerate', '30', '-start_number', String(ctaStart), '-i', path.join(framesDir, `${ctaPrefix}%04d.png`),
     '-stream_loop', '-1', '-i', MUSIC,
     '-filter_complex', [
       '[0:v]split=2[v0][v1]',
@@ -317,7 +325,10 @@ if (actressCut) {
       '[voice][bgm]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.89[aout]'
     ].join(';'),
     '-map', '[vout]', '-map', '[aout]', '-t', String(REEL_SECONDS), '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
-    '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-movflags', '+faststart', out], { stdio: 'inherit' });
+    '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-movflags', '+faststart', file], { stdio: 'inherit' });
+  // リール（Instagram・Threads）は表示なし。ストーリーズ用は表示あり（同じ映像・同じ音）
+  compose('a', 'c', out);
+  compose('sa', 'sc', storyOut);
 } else {
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(framesDir, 'f%04d.jpg'), '-stream_loop', '-1', '-i', MUSIC,
     '-filter_complex', `[0:v]format=yuv420p[vout];[1:a]atrim=0:${REEL_SECONDS},afade=t=in:d=0.3,${LOUDNORM},afade=t=out:st=${REEL_SECONDS - 1.2}:d=1.2,volume=${BGM_FULL},alimiter=limit=0.89[aout]`,
@@ -379,6 +390,12 @@ const r2Key = `reels/product/${date.replaceAll('-', '')}.mp4`;
 run('npx', [...WRANGLER, 'r2', 'object', 'put', `hoshilu-social-media/${r2Key}`, '--file', out, '--content-type', 'video/mp4', '--remote']);
 run('npx', [...WRANGLER, 'r2', 'object', 'put', `hoshilu-social-media/${r2Key.replace(/\.mp4$/u, '-cover.jpg')}`, '--file', coverFile, '--content-type', 'image/jpeg', '--remote']);
 const mediaUrl = `${BASE}/social/${r2Key}`;
+let storyMediaUrl = '';
+if (actressCut && existsSync(storyOut)) {
+  const storyKey = r2Key.replace(/\.mp4$/u, '-story.mp4');
+  run('npx', [...WRANGLER, 'r2', 'object', 'put', `hoshilu-social-media/${storyKey}`, '--file', storyOut, '--content-type', 'video/mp4', '--remote']);
+  storyMediaUrl = `${BASE}/social/${storyKey}`;
+}
 const head = await fetch(mediaUrl, { method: 'HEAD' });
 if (!head.ok || !/video\/mp4/u.test(head.headers.get('content-type') || '')) finish({ ok: false, reason: `MEDIA_NOT_SERVED_${head.status}`, media_url: mediaUrl });
 mkdirSync(ASSETS_DIR, { recursive: true });
@@ -387,7 +404,7 @@ const stillNames = stills.map((file) => {
   copyFileSync(file, path.join(ASSETS_DIR, name));
   return name;
 });
-const meta = { pick, caption, media_url: mediaUrl, stills: stillNames, built_at: new Date().toISOString(), checks, loudness,
+const meta = { pick, caption, media_url: mediaUrl, ...(storyMediaUrl ? { story_media_url: storyMediaUrl } : {}), stills: stillNames, built_at: new Date().toISOString(), checks, loudness,
   actress: actressCut ? { job_id: actressCut.job_id, spoken_line: actressCut.spoken_line, action: actressCut.action || '', outfit: actressCut.outfit || '' } : null,
   publish_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u.test(String(args.publish_at || '')) ? String(args.publish_at)
     // 統括 12/18: 月・水・金の AI 女優版は 2 週間のうち半分を夜 21:45 JST（12:45Z）に出して、12:15 と比べる
