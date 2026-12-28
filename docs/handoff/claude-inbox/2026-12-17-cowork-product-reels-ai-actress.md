@@ -148,3 +148,20 @@ kpi: purchase_clicks
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。素材完成・キュー反映＝このタスクからは無し（12/28 分は自動作成、APPROVED）。本番確認＝D1 の公開記録（昨夜 4 行 PUBLISHED・1 行 FAILED）と着地イベントだけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
 - **残り**: 12/28 昼のリール 3 行の公開確認（14:13 巡回）、12/30（水）の AI 女優カット、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。Threads pm 枠の Invalid link attachment の繰り返しの扱いは Codex の SNS 診断の担当。
+
+### 2026-12-28 14:13 巡回（Claude・14:2x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。09:16 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は #961 の計測・Cowork pick・Seller 週次の自動記録だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **12/28 のリール（Shark スティッククリーナー、AI 女優 a1 入り。D1 `social_post_queue`、14:2x JST 読み取り。行は変えていない）**: 3 行とも **PUBLISHED**・last_error なし。
+  - IG REEL `hoshilu-product-reel-instagram-20261228`: 12:22:55 JST、external `18166148161502936`、`ai_generated=1`、キャプションに「※この動画はAI生成・AI加工映像です」と「PR」あり。
+  - Threads `hoshilu-product-reel-threads-20261228`: 12:32:55 JST、external `18137034248487727`。
+  - ストーリーズ `hoshilu-product-reel-story-20261228`: 12:47:55 JST、external `18117247031618141`。
+  - 公開 URL は D1 に無く**未確認**（ID と時刻だけ）。動画の中身もこのタスクからは**未確認**。
+- **リールの着地（`growth_events`、09:13 JST 以降・QA 除く）**: campaign=`hoshilu-product-reel`・content=`20261228` で product_detail_view 1（12:33:36 JST）・landing_view 1（12:34:00 JST）、**1 セッション・1 訪問者・source=threads**。Threads 公開（12:32:55）の約 41 秒後で、これまでと同じ「公開直後の着地」の形。購入先クリックへは進んでいない（下記）。人か機械かは未判定。IG・ストーリーズからの着地は 0。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果（D1 実測、14:2x JST）**
+  - 購入先クリック（outbound_commerce_events）09:13 JST 以降 **0 件**（最後の記録は 12/27 23:23:57 JST）。リール経由 0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **気づき（記録だけ）**: 12/28〜12/31 の Threads の予約行（boost pm・Amazon 紹介・seller night）の updated_at が 14:12:55 JST にそろって更新されている（status は APPROVED のまま、内容の差は未確認）。12/27 pm 枠の Invalid link attachment への対応かどうかは**未確認**。扱いは Codex の SNS 診断の担当なので、このタスクは触っていない。今夜 20:30 の Threads boost pm（buy-first-a_20261228）が公開されるかは 20:13 巡回で確認する。
+- **完了の区別**: 実装＝なし。素材完成＝12/28 a1（前回記録）。キュー反映＝12/28 リール 3 行 PUBLISHED（上の ID）。本番確認＝D1 の公開記録と着地イベントのみ（14:2x JST。hoshilu.app・Instagram・Threads はこのタスクから開けないので表示は未確認）。
+- **残り**: 12/30（水）の AI 女優カット、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。合格した AI 女優カットを使った公開は 12/28 で 4 本目（うち 12/18 a2 の分は 12/19 にアプリで削除され、残っているのは 3 本）。
