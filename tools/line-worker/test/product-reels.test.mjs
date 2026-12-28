@@ -649,7 +649,7 @@ test('remake after owner deletion: only when every row is cancelled, reuse the o
   assert.match(reelScript, /status IN \('APPROVED','PUBLISHING','PUBLISHED'\)`\);\n  if \(active\.length\) finish\(\{ ok: false, reason: 'REMAKE_REFUSED_ACTIVE_ROWS'/u);
   assert.match(reelScript, /const \{ pick \} = remakePick \? \{ pick: remakePick \}/u);
   assert.match(reelScript, /firstAttempt: Number\(args\.actress_from \|\| 1\)/u);
-  assert.match(reelScript, /const postDate = \/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/u\.test\(String\(meta\.post_date/u);
+  assert.match(reelScript, /const postDate = \[meta\.post_date, args\.post_date, meta\.pick\?\.date\]/u, '指定の post_date を先に使う（12/28 からは商品の日付も）');
   const actress = readFileSync(new URL('../scripts/product-reel-actress.mjs', import.meta.url), 'utf8');
   assert.match(actress, /for \(let attempt = first; attempt <= first \+ 1; attempt \+= 1\)/u, '作るのは 2 回まで');
   const lib = await import('../scripts/product-reel-lib.mjs');
@@ -868,4 +868,10 @@ test('AI 女優の回: リールの動画内には AI 表示を出さず、ス�
   assert.match(script, /productReelStoryInsertSql\(\{ pick: meta\.pick, mediaUrl: meta\.story_media_url \|\| meta\.media_url/u);
   assert.match(script, /caption = actressCut \? `\$\{productReelCaptionV2\(pick\)\}\\n※この動画はAI生成・AI加工映像です`/u, 'リールの投稿文には今までどおり書く');
   assert.match(lib.productReelThreadsInsertSql({ pick: { ...pick, product_path: '/product?key=RAKUTEN%3Aa%3A1', record_key: 'RAKUTEN:a:1' }, mediaUrl: 'https://hoshilu.app/x.mp4', scheduledAt: new Date('2026-12-28T03:30:00Z'), aiGenerated: true }), /※この動画はAI生成・AI加工映像です/u, 'Threads の投稿文にも書く');
+});
+
+// 2026-12-28: 作り直した 12/28 の回を 0 時過ぎに予約したら 12/29 の回とぶつかって止まった（大隆さん「次はミスらないで」）
+test('予約の日付は 指定 → 商品の日付 → 予約時刻の日付 の順（0 時をまたいでも作った日のまま）', () => {
+  const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(script, /const postDate = \[meta\.post_date, args\.post_date, meta\.pick\?\.date\]\.find\(\(value\) => datePattern\.test\(String\(value \|\| ''\)\)\) \|\| \(wanted \? jstDate\(wanted\) : slotDate\);/u);
 });
