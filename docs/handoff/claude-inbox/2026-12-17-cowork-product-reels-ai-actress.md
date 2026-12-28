@@ -133,3 +133,18 @@ kpi: purchase_clicks
   - リールの着地（`growth_events`、14:10 JST 以降・QA 除く）: campaign=hoshilu 系の着地・商品ページ表示は 0 件。
   - 購入先クリック 14:10 JST 以降の 12 件は、14:25（5 件）・16:17〜16:19（6 件）・18:17（1 件）。6 セッションで Amazon 6・楽天 6 と、同じセッションが同じ分に両方を押す形が多く、昼の 12:10〜12:12 の集中と似ている。分類は Codex の KPI 担当。
 - **完了の区別**: 実装＝なし（#954 のまま）。素材完成＝12/28 a1 の生成と自動検査合格（D1 の記録）。キュー反映＝12/28 リール 3 行 APPROVED。本番確認＝公開前のため未確認（12/28 14:13 巡回で確認）。
+
+### 2026-12-28 09:13 巡回（Claude・09:1x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。12/27 20:16 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は Codex の 12/28 朝の点検 3 件と Cowork 週次記録 3a6a0b7 だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **12/28 のリール（Shark スティッククリーナー、D1 `social_post_queue`、09:1x JST 読み取り。行は変えていない）**: IG REEL 12:15・Threads 12:30・ストーリーズ 12:45 JST の 3 行とも **APPROVED**（時刻前）。IG REEL の行は `ai_generated=1`（AI 女優カット 12/28 a1 入りの印と読める。動画の中身は未確認）。公開は 14:13 巡回で確認する。
+- **昨夜の行（同じ読み取り）**:
+  - PUBLISHED: 20:30 IG Amazon 紹介 REEL（20:32:55、external 18141426250709888）、21:00 IG 値下がり（21:02:55、17910885468673075）、21:30 Threads Amazon 紹介（21:32:55、18143498590710778）、22:30 Threads boost night（22:32:55、18135677419840263）。いずれも last_error なし。19:00 ストーリーズは前回記録のとおり PUBLISHED。
+  - **FAILED: 20:30 Threads boost `hoshilu-threads-amazon-boost-v1-2026-12-27-pm`**（updated 20:37:55 JST）。last_error は `THREADS_PUBLISH_400`・OAuthException code -1・**error_subcode 4279047「Invalid link attachment」**・is_transient false。Codex の 12/28 日報の「Threads FAILED 36→37（12/27 20:37:55 JST、OTHER_REDACTED）具体コードと対象枠の照合待ち」はこの行と時刻が一致する。**認証切れ（401）ではない**。リンクは `https://hoshilu.app/?utm_source=threads&...&utm_campaign=hoshilu-buy-first-v1&utm_content=buy-first-e_20261227`。同じ形のリンクで 12/26 の pm 枠は PUBLISHED、12/27 の night 枠（/for-sellers 向け）も PUBLISHED なので、URL の形だけが原因とは言えない（Threads 側のリンクプレビュー取得の失敗とみられるが、原因は未確認）。再送はしていない。
+- **リールの着地（`growth_events`、12/27 20:20 JST 以降・QA 除く）**: campaign=`hoshilu-product-reel` の着地は 0。別に `amazon_picks_threads`・content=`humidifier-aroma_20261227` の landing_view 2・search_started 1・search_completed 1・marketplace_shown 13 が 21:33:40〜21:33:58 JST にあり、Threads Amazon 紹介の公開（21:32:55）の約 45 秒後。これまでと同じ「公開直後の着地」の形で、購入先クリックは続いていない（人か機械かは未判定）。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果（D1 実測、09:1x JST）**
+  - 購入先クリック（outbound_commerce_events）12/27 20:20 JST 以降 **6 件**（楽天 3・Amazon 3、すべて商品ページ発、23:09〜23:23 JST）。6 件とも session_id が空文字のハッシュ（`e3b0c442…`）で、人か機械かは未判定（人の推定は Codex の KPI が正本）。リール経由 0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。素材完成・キュー反映＝このタスクからは無し（12/28 分は自動作成、APPROVED）。本番確認＝D1 の公開記録（昨夜 4 行 PUBLISHED・1 行 FAILED）と着地イベントだけ。hoshilu.app はこのタスクから開けないので、表示は未確認。
+- **残り**: 12/28 昼のリール 3 行の公開確認（14:13 巡回）、12/30（水）の AI 女優カット、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。Threads pm 枠の Invalid link attachment の繰り返しの扱いは Codex の SNS 診断の担当。
