@@ -388,7 +388,7 @@ test('ダッシュボードは検索品質と SHOP・Seller の集計を返し�
   // 2026-10-02 指示書「今ほしい人が買うためのサービス」§12: 5 つ目のタブ「購入導線」
   for (const tab of ['business', 'search', 'shop', 'acquisition', 'buy']) assert.ok(html.includes(`data-kpi-tab="${tab}"`) && html.includes(`data-kpi-panel="${tab}"`), tab);
   for (const label of ['経営KPI', '検索品質', 'SHOP・Seller', '流入・販促', '購入導線']) assert.ok(html.includes(`>${label}</button>`), label);
-  assert.match(html, /admin-promotion\.js\?v=10/);
+  assert.match(html, /admin-promotion\.js\?v=11/);
   const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
   assert.match(client, /前段階との同一セッション併有率/);
   assert.doesNotMatch(client, /前段階から/);
@@ -533,4 +533,21 @@ test('商品発見・モール送客は「検索成功 か 商品ページ」の
   const client = readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8');
   assert.match(client, /検索・商品ページとの併有率/);
   assert.match(client, /うち検索から \$\{formatNumber\(current\.search_outbound_sessions\)\}/);
+});
+
+// 2026-12-28（バックログ A2）: /go の実通過を「ブラウザの印あり」と「印なしも含む全部」に分けて出す
+test('購入導線: /go の実通過をブラウザの印ありと全部に分ける', async () => {
+  const db = setup();
+  db.exec(readFileSync(new URL('../migrations/0043_outbound_commerce_events.sql', import.meta.url), 'utf8'));
+  const insert = db.prepare(`INSERT INTO outbound_commerce_events (event_id,event_type,occurred_at,source_marketplace,destination_marketplace,session_id) VALUES (?,?,?,?,?,?)`);
+  insert.run('o1', 'OUTBOUND_COMMERCE_CLICK', '2026-08-09T12:00:00Z', 'PRODUCT_DETAIL', 'RAKUTEN_JP', 'a');
+  for (let i = 0; i < 5; i += 1) insert.run(`o2${i}`, 'OUTBOUND_COMMERCE_CLICK_NO_BROWSER_SIGNAL', '2026-08-09T12:00:00Z', 'PRODUCT_DETAIL', 'AMAZON_JP', '');
+  insert.run('o3', 'OUTBOUND_COMMERCE_CLICK_NO_BROWSER_SIGNAL', '2026-08-09T12:00:00Z', 'HOSHILU', 'QOO10_JP', '');
+  const summary = await promotionDashboardSummary({ PRODUCT_DB: d1(db) }, new Date('2026-08-10T00:00:00Z'));
+  const buy = summary.buy_funnel.periods['7d'];
+  assert.equal(buy.detail_outbound_go, 6);
+  assert.equal(buy.detail_outbound_go_browser, 1);
+  assert.equal(buy.outbound_go_total, 7);
+  assert.equal(buy.outbound_go_total_browser, 1);
+  assert.match(readFileSync(new URL('../public/admin-promotion.js', import.meta.url), 'utf8'), /ブラウザの印あり/);
 });
