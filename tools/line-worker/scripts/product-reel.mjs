@@ -141,7 +141,10 @@ async function queueBuilt({ file, meta }) {
   const slot = wanted || productReelSlot(slotDate, existing, new Date());
   if (!slot) finish({ ok: true, skipped: 'SLOT_PASSED', slot_date: slotDate });
   // --post_date: 予約の post_id の日付（作り直しは選んだ日のまま -r3… で入れる。その日の別の回とぶつけない）
-  const postDate = /^\d{4}-\d{2}-\d{2}$/u.test(String(meta.post_date || '')) ? meta.post_date : wanted ? jstDate(wanted) : slotDate;
+  // 12/28: 作り直した 12/28 の回を 0 時過ぎに出そうとしたら、予約の時刻の日付（12/29）で数え、12/29 の昼の回とぶつかって止まった。
+  // 予約の日付は「指定（--post_date か記録の post_date）→ その動画の商品の日付 → 予約の時刻の日付」の順で決める（0 時をまたいでも作った日のまま）
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/u;
+  const postDate = [meta.post_date, args.post_date, meta.pick?.date].find((value) => datePattern.test(String(value || ''))) || (wanted ? jstDate(wanted) : slotDate);
   const threadsLink = productReelThreadsLink(meta.pick);
   if (!threadsLink || /[^\x21-\x7e]/u.test(threadsLink) || threadsLink.includes('%')) finish({ ok: false, reason: 'THREADS_LINK_NOT_ASCII' });
   // 統括メモ 12/18: 取り消し行（CANCELLED など）だけの日は止めず、別の post_id（-r2…）で新しく入れる。既存行は書き換えない
