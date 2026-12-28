@@ -854,3 +854,18 @@ test('AI 女優: 残高不足で Runway に出す前に止まった回は、試�
   assert.match(actress, /if \(trialJobs \+ created >= maxJobs\) return \{ ok: false, reason: `AI_ACTRESS_TRIAL_CAP_/u, '枠そのものは残す');
 });
 
+
+// 2026-12-28 大隆さん「キャプションに記載していれば、動画内にaiである記載は不要」→ ストーリーズ（投稿文なし）だけ動画内に残す
+test('AI 女優の回: リールの動画内には AI 表示を出さず、ストーリーズ用には表示を入れた動画を別に作って予約する', async () => {
+  const lib = await import('../scripts/product-reel-lib.mjs');
+  const pick = { date: '2026-12-28', source: 'owner_pick', label: 'Shark', offers: [{ label: '楽天市場', price: 45815 }, { label: 'Yahoo!ショッピング', price: 31790 }], gap: 14025 };
+  const html = lib.productReelHtml({ pick, photo: 'x', proof: 'x', actress: true });
+  assert.match(html, /\.aiband\{display:none\}body\.ai \.aiband\{display:inline-block\}/u, '既定では出さない');
+  assert.match(html, /class="note aiband"[^>]*>この動画はAI生成・AI加工映像です/u);
+  assert.match(html, /window\.setAiBand=\(on\)=>document\.body\.classList\.toggle\('ai',Boolean\(on\)\)/u);
+  const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(script, /compose\('a', 'c', out\);\n  compose\('sa', 'sc', storyOut\);/u, 'リールは表示なし・ストーリーズは表示あり');
+  assert.match(script, /productReelStoryInsertSql\(\{ pick: meta\.pick, mediaUrl: meta\.story_media_url \|\| meta\.media_url/u);
+  assert.match(script, /caption = actressCut \? `\$\{productReelCaptionV2\(pick\)\}\\n※この動画はAI生成・AI加工映像です`/u, 'リールの投稿文には今までどおり書く');
+  assert.match(lib.productReelThreadsInsertSql({ pick: { ...pick, product_path: '/product?key=RAKUTEN%3Aa%3A1', record_key: 'RAKUTEN:a:1' }, mediaUrl: 'https://hoshilu.app/x.mp4', scheduledAt: new Date('2026-12-28T03:30:00Z'), aiGenerated: true }), /※この動画はAI生成・AI加工映像です/u, 'Threads の投稿文にも書く');
+});
