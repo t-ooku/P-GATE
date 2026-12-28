@@ -301,3 +301,13 @@ kpi: purchase_clicks
 - 予定: 12:15 JST・Threads 15 分後・ストーリーズ 30 分後
 - 動画: https://hoshilu.app/social/reels/product/20261229.mp4
 - スクショ（0・7・11 秒）: ![2026-12-29-product-reel-00s.jpg](assets/2026-12-29-product-reel-00s.jpg) ![2026-12-29-product-reel-07s.jpg](assets/2026-12-29-product-reel-07s.jpg) ![2026-12-29-product-reel-11s.jpg](assets/2026-12-29-product-reel-11s.jpg)
+
+### 2026-12-28 自動（scripts/product-reel.mjs）: 商品紹介リール 2026-12-28 を作成
+- 商品: Shark（シャーク） スティッククリーナー 0622356267045 EVOPOWER SYSTEM STD+ CS150JAE (ホワイト)（RAKUTEN:popai:10030764 / JAN:0622356267045）・選び方 owner_pick／price_gap
+- 価格: Yahoo!ショッピング 31,790円、楽天市場 45,815円（12/27 確認・送料は販売ページで確認）
+- 1 行目: PR｜楽天とYahoo!で14,025円の差｜Shark
+- 音: 0〜5.5 秒（女優の声＋BGM）平均 -16 dB（-12 LUFS）、6〜8.5 秒（BGM だけ）平均 -14.9 dB（-12.4 LUFS）。-14 LUFS にそろえた後の BGM の音量 0.32 → 1
+- AI 女優: あり（runway-auto-product-reel-20261228-a1・セリフ「ねえ、これ知ってる？どのお店がいいか、見てみて！」）
+- 予定: 2026-12-28T15:19:00Z（間に合わなければ 1 時間後、それも過ぎたら翌日 12:15）・Threads 15 分後・ストーリーズ 30 分後
+- 動画: https://hoshilu.app/social/reels/product/20261228.mp4
+- スクショ（0・7・11 秒）: ![2026-12-28-product-reel-00s.jpg](assets/2026-12-28-product-reel-00s.jpg) ![2026-12-28-product-reel-07s.jpg](assets/2026-12-28-product-reel-07s.jpg) ![2026-12-28-product-reel-11s.jpg](assets/2026-12-28-product-reel-11s.jpg)
