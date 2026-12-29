@@ -185,3 +185,23 @@ kpi: purchase_clicks
 - **試しへの影響**: 12/28 a1（AI 女優の 4 本目）の IG リールは公開から約 6 時間で取り下げ。7 日間の比較（AI 女優あり／なし）に 12/28 を入れるか、作り直し版で数えるかは統括の判断。残る AI 女優の日は 12/30（水）。
 - **完了の区別**: 実装＝なし（#962 は別セッションの実装で、このタスクの作業ではない）。素材完成＝なし。キュー反映＝12/29 リール 3 行 APPROVED（自動作成）。本番確認＝D1 の記録のみ（20:2x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので、表示・削除の実際は未確認）。
 - **大隆さんへ（本人にしかできないこと）**: 12/28 の Threads リール（ID 18137034248487727）は API での削除が 403 で失敗しているので、消すつもりならアプリから消す必要がある。
+
+### 2026-12-29 09:13 巡回（Claude・09:2x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。12/28 20:16 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は、リール自動記録 f821e09〈動画仕様のファイルに 12/28 作り直し版の記録〉と Codex の 12/29 朝の点検 3 件だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **12/28 の作り直し版（r2、Shark スティッククリーナー、D1 `social_post_queue`、09:2x JST 読み取り。行は変えていない）**: 3 行とも **PUBLISHED**・last_error なし。
+  - IG REEL `hoshilu-product-reel-instagram-20261228-r2`: 12/29 00:07:55 JST、external `17910650454672482`、`ai_generated=1`（AI 女優 a1 のカットを使った印と読める。#962 で動画内の AI 表示を外した版とみられるが、動画の中身は**未確認**）。
+  - Threads `hoshilu-product-reel-threads-20261228-r2`: 00:22:55 JST、external `18113890181246252`。
+  - ストーリーズ `hoshilu-product-reel-story-20261228-r2`: 00:37:55 JST、external `18128490220938527`。
+  - 予定は 12/29 00:03／00:18／00:33 JST（動画仕様の記録の「2026-12-28T15:19:00Z」とは時刻が違う。どちらが最終かは未確認）。公開 URL は D1 に無く**未確認**。
+- **元の 12/28 Threads リール（external `18137034248487727`）**: 前回は PUBLISHED・`RETRACT_FAILED_BY_OWNER:THREADS_DELETE_403` だったが、いま **CANCELLED**・`DELETED_BY_OWNER_REMAKE_20261228`（12/28 23:49:02 JST 更新）。アプリから消した記録とみられる（Threads 上で消えているかは**未確認**）。前回の大隆さんへのお願い（アプリから消す）は記録上は済み。
+- **昨夜の行（同じ読み取り）**: 20:30 Threads boost pm `hoshilu-threads-amazon-boost-v1-2026-12-28-pm` は **PUBLISHED** 20:37:55 JST（external `18132492979686711`、last_error なし）。12/27 の Invalid link attachment は今回は**繰り返していない**。20:30 IG Amazon 紹介 PUBLISHED 20:32:55（`18084339134412883`）、21:30 Threads Amazon 紹介 PUBLISHED 21:32:55（`18664265236049210`）。
+- **今朝の動き（記録だけ・このタスクの操作ではない）**: 09:12:55 JST に X の旧行 5 本へ `RETRACT_FAILED_X_DELETE_402` が再び付いた（status は PUBLISHED のまま）。同時刻に 12/29〜1/2 の Threads 予約行（boost・Amazon 紹介）の updated_at がそろって更新（status は APPROVED のまま）。扱いは Codex の SNS 診断の担当。
+- **12/29（火＝0 円版）のリール**: IG 12:15・Threads 12:30・ストーリーズ 12:45 JST の 3 行は **APPROVED**（時刻前、`ai_generated=0`）。公開は 14:13 巡回で確認する。
+- **リールの着地（`growth_events`、12/28 20:20 JST 以降、campaign=`hoshilu-product-reel`）**: 0 件。作り直し版（r2）の公開後も 0。トップのリール棚の表示（home_reel_shelf_view）は 6 件あるが、購入先クリックとは結びつけていない。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果（D1 実測、09:2x JST）**
+  - 購入先クリック（outbound_commerce_events）12/28 20:20 JST 以降 **6 件・3 セッション**: 20:26:32 Amazon（ブラウザ印あり）、20:48:06 楽天・20:48:12 Amazon（印なし）、03:26:48 Amazon（印あり）、09:05:08 楽天・09:05:18 Amazon（印なし）。商品 ID はすべて空。人か機械かの判定は Codex の KPI が正本。リール経由 0。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。素材完成＝なし（r2 は自動作成）。キュー反映＝12/28 r2 の 3 行 PUBLISHED（上の ID）、12/29 リール 3 行 APPROVED。本番確認＝D1 の公開記録と着地イベントのみ（09:2x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
+- **残り**: 12/29 昼のリール公開確認（14:13 巡回）、12/30（水）の AI 女優カット（最後の AI 女優の日）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括。12/28 を元の版・r2 のどちらで数えるかも統括の判断）。
