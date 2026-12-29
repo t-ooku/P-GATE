@@ -223,3 +223,22 @@ kpi: purchase_clicks
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。素材完成＝なし（12/29 分は自動作成）。キュー反映＝12/29 リール 3 行 PUBLISHED（上の ID）。本番確認＝D1 の公開記録と着地イベントのみ（14:1x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
 - **残り**: 12/30（水）の AI 女優カット生成の確認（20:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
+
+### 2026-12-29 20:13 巡回（Claude・20:2x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。14:16 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は、カルーセル再生成 e06aa5a と、リール自動記録 8220804〈動画仕様のファイルに 12/30 分の記録〉だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **12/30（水＝最後の AI 女優の日）のカット（D1 `runway_generation_jobs`、20:2x JST 読み取り。行は変えていない）**: `runway-auto-product-reel-20261230-a1` が 12/29 15:56 JST に作られ、16:15 JST に生成、自動検査 **PASSED**・status **APPROVED_FOR_POST**（予定 336 クレジット、attempt 1、エラーなし）。キュー側の行 `hoshilu-runway-auto-product-reel-20261230-a1` は CANCELLED・`USED_AS_PRODUCT_REEL_CUT`（リールに使った印）。セリフ「ねえ、これ知ってる？値段、お店でちがうんだって！」（数字・商品名なし。動画仕様の記録より）。このタスクは Runway を動かしていない（自動の作成処理）。
+- **12/30 のリール（DeLonghi マグニフィカ スタート ECAM22062B、Yahoo! 106,189 円／楽天 152,297 円、12/29 確認・送料込み＝記録の値。このタスクは値段を確かめていない）**: 3 行とも **APPROVED**（時刻前）。
+  - IG REEL `hoshilu-product-reel-instagram-20261230`: 予定 12/30 **21:45 JST**（12:45Z）、`ai_generated=1`、投稿文に「PR」と「AI生成・AI加工映像」あり。
+  - Threads `hoshilu-product-reel-threads-20261230`: 22:00 JST、投稿文に PR・AI 表示あり（`ai_generated=0`）。
+  - ストーリーズ `hoshilu-product-reel-story-20261230`: 22:15 JST、投稿文に表示なし（#962 のとおり動画内で表示する作りとみられる。動画の中身は**未確認**）。
+  - 予定が指示書の 12:15 JST ではなく 21:45 JST になっている（自動作成の記録「間に合わなければ 1 時間後、それも過ぎたら翌日 12:15」の作り）。意図どおりかは**未確認**で、時刻の扱いは統括の判断。公開は 12/30 の巡回後（21:45〜22:15）なので、**12/31 09:13 巡回で確認する**。
+- **試しの進み具合**: 合格した AI 女優カットは 5 本目（12/17 a2・12/18 a2・12/18 a3・12/28 a1・12/30 a1）。試しの期間は 12/31 まで。12/30 分は公開が 12/30 夜のため、公開後 7 日の比較は 1/6 夜まで取れない（判定の時期は統括の判断）。
+- **今夜の行（記録だけ・このタスクの操作ではない）**: 19:00 ストーリーズ `hoshilu-instagram-story-20261229` **PUBLISHED** 19:07:55 JST（external `18386286994213625`）。20:15 IG カルーセル `hoshilu-carousel-v3-fallback-instagram-2026-12-29` は APPROVED（時刻前、19:32:55 JST 更新）。20:12:55 JST に X の旧行 5 本へ `RETRACT_FAILED_X_DELETE_402` がまた付き、12/29〜1/11 の Threads 予約行の updated_at もそろって更新（status は APPROVED のまま）。09:12・14:12 と同じ形。扱いは Codex の SNS 診断の担当。
+- **リールの着地（`growth_events`、14:1x JST 以降、campaign=`hoshilu-product-reel`）**: **0 件**。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果（D1 実測、20:2x JST）**
+  - 購入先クリック（outbound_commerce_events）14:13 JST 以降 **3 件**: 14:14:59 楽天、17:12:03 Amazon、17:23:10 楽天。3 件とも `OUTBOUND_COMMERCE_CLICK`（ブラウザ印あり）・検索から（search_intent_id あり）・商品 ID 空・session_id は空文字のハッシュ。リール経由 0。人か機械かの判定は Codex の KPI が正本。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。素材完成＝12/30 a1 の生成と自動検査合格（D1 の記録。動画の中身は未確認）。キュー反映＝12/30 リール 3 行 APPROVED（上の post_id）。本番確認＝D1 の記録のみ（20:2x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
+- **残り**: 12/30 リール 3 行の公開確認（12/31 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
