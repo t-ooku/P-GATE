@@ -205,3 +205,21 @@ kpi: purchase_clicks
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。素材完成＝なし（r2 は自動作成）。キュー反映＝12/28 r2 の 3 行 PUBLISHED（上の ID）、12/29 リール 3 行 APPROVED。本番確認＝D1 の公開記録と着地イベントのみ（09:2x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
 - **残り**: 12/29 昼のリール公開確認（14:13 巡回）、12/30（水）の AI 女優カット（最後の AI 女優の日）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括。12/28 を元の版・r2 のどちらで数えるかも統括の判断）。
+
+### 2026-12-29 14:13 巡回（Claude・14:1x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。09:16 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は Cowork pick 728e935 だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **12/29（火＝0 円版）のリール（D1 `social_post_queue`、14:1x JST 読み取り。行は変えていない）**: 3 行とも **PUBLISHED**・last_error なし・`ai_generated=0`。
+  - IG REEL `hoshilu-product-reel-instagram-20261229`: 12:22:55 JST、external `17997733452076072`。
+  - Threads `hoshilu-product-reel-threads-20261229`: 12:32:55 JST、external `18005761422044413`。
+  - ストーリーズ `hoshilu-product-reel-story-20261229`: 12:52:55 JST、external `18202649812349700`。
+  - 公開 URL は D1 に無く**未確認**。動画の中身もこのタスクからは**未確認**。
+- **リールの着地（`growth_events`、09:2x JST 以降、campaign=`hoshilu-product-reel`）**: content=`20261229`・source=threads・ATTRIBUTED で product_detail_view 1（12:33:37 JST）・landing_view 1（12:34:01 JST）、**1 セッション**。Threads 公開（12:32:55）の約 42 秒後で、12/19（46 秒）・12/28（41 秒）と同じ「Threads 公開直後の着地」の形（リンクプレビュー取得などの機械の可能性があるが**未判定**）。このセッションから購入先クリックは出ていない。IG・ストーリーズからの着地は 0。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **今日の動き（記録だけ・このタスクの操作ではない）**: 14:12:55 JST に X の旧行 5 本へ `RETRACT_FAILED_X_DELETE_402` がまた付き、12/29〜1/11 の Threads 予約行（boost・Amazon 紹介）の updated_at もそろって更新（status は APPROVED のまま）。09:12:55 と同じ形で、巡回ごとに繰り返している。扱いは Codex の SNS 診断の担当。
+- **12/30（水＝最後の AI 女優の日）**: `runway_generation_jobs` に 20261230 の行はまだ無い（12/28 分は前日 19:05 JST に作られたので、時刻前とみられる＝推定）。20:13 巡回で確認する。
+- **成果（D1 実測、14:1x JST）**
+  - 購入先クリック（outbound_commerce_events）09:2x JST 以降 **1 件**: 13:09:36 Amazon（`OUTBOUND_COMMERCE_CLICK`＝ブラウザ印あり、検索から＝search_intent_id あり、商品 ID 空、session_id は空文字のハッシュ）。リール公開から約 47 分後だが、リールの着地セッションとは別で、リール経由とは言えない。人か機械かの判定は Codex の KPI が正本。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。素材完成＝なし（12/29 分は自動作成）。キュー反映＝12/29 リール 3 行 PUBLISHED（上の ID）。本番確認＝D1 の公開記録と着地イベントのみ（14:1x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
+- **残り**: 12/30（水）の AI 女優カット生成の確認（20:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
