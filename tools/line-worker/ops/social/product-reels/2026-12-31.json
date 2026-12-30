@@ -1,0 +1,87 @@
+{
+  "pick": {
+    "date": "2026-12-31",
+    "source": "owner_pick",
+    "type": "price_gap",
+    "pick_ref": "パナソニック スムースエピ ES-WG0B",
+    "query": "パナソニック スムースエピ ES-WG0B",
+    "record_key": "RAKUTEN:b-surprise2:10136144",
+    "yahoo_record_key": "JAN:4549980872321",
+    "product_name": "スムースエピ パワー＆クール グレー パナソニック ES-WG0B-H",
+    "price": 119889,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/b-surprise2/cabinet/cm18/4549980872321.jpg?_ex=128x128",
+    "product_path": "/product?key=RAKUTEN%3Ab-surprise2%3A10136144",
+    "label": "パナソニック",
+    "features": [],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 119889,
+        "shipping_included": true
+      },
+      {
+        "marketplace": "YAHOO_JP",
+        "label": "Yahoo!ショッピング",
+        "price": 124935,
+        "shipping_included": true
+      }
+    ],
+    "gap": 5046,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/b-surprise2/cabinet/cm18/4549980872321.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/b-surprise2/cabinet/cm18/4549980872321.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/b-surprise2/cabinet/cm18/4549980872321_1.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/b-surprise2/cabinet/cm18/4549980872321_2.jpg?_ex=600x600",
+      "https://item-shopping.c.yimg.jp/i/l/ebest_4549980872321"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00sjs2n.wlsl5d64.g00sjs2n.wlsl6046/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fb-surprise2%2F4549980872321%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fb-surprise2%2Fi%2F10136144%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "https://store.shopping.yahoo.co.jp/ebest/4549980872321.html",
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2026-12-30",
+    "tried": [],
+    "resolved_at": "2026-12-30T10:34:55.245Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/b-surprise2/cabinet/cm18/4549980872321.jpg?_ex=600x600"
+  },
+  "caption": "PR｜楽天とYahoo!で5,046円の差｜パナソニック\nあなたは楽天派？Yahoo!派？\nスムースエピ パワー&クール グレー パナソニック ES-WG0B-H\n楽天市場：119,889円\nYahoo!ショッピング：124,935円\n（12/30 確認・送料込み）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このパナソニックがあります。\n保存して、あとで値段を比べてね。\n\n#パナソニック #スムースエピ #価格比較 #楽天市場 #Yahooショッピング #HOSHILU",
+  "media_url": "https://hoshilu.app/social/reels/product/20261231.mp4",
+  "stills": [
+    "2026-12-31-product-reel-00s.jpg",
+    "2026-12-31-product-reel-07s.jpg",
+    "2026-12-31-product-reel-11s.jpg"
+  ],
+  "built_at": "2026-12-30T10:35:51.660Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2026-12-30T10:36:01.728Z",
+  "slot_date": "2026-12-31",
+  "scheduled_at": "2026-12-31T03:15:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20261231"
+}
