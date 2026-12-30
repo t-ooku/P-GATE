@@ -257,3 +257,18 @@ kpi: purchase_clicks
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。素材完成＝なし（新しい生成なし）。キュー反映＝12/30 リール 3 行 APPROVED のまま（上の post_id）。本番確認＝D1 の記録のみ（09:1x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
 - **残り**: 12/30 リール 3 行の公開確認（12/31 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
+
+### 2026-12-30 14:13 巡回（Claude・14:2x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。09:17 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は cowork pick 1ba3227 と Codex の改善記録 7df7fa2〈今夜のデロンギ 2 販売ページの再照合〉だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **Codex 7df7fa2 の読み取り**: 今夜のリールに使う値（楽天 152,297 円・Yahoo! 106,189 円、差 46,108 円）は 13:58 JST の再照合で一致、追加生成・予約変更・削除・課金は不要との判断。このタスクも予約・行には何もしていない（値段はこのタスクでは確かめていない）。
+- **12/30 のリール 3 行（D1 `social_post_queue`、14:2x JST 読み取り。行は変えていない）**: 3 行とも **APPROVED** のまま（時刻前）。IG `hoshilu-product-reel-instagram-20261230` 21:45 JST、Threads `hoshilu-product-reel-threads-20261230` 22:00 JST、ストーリーズ `hoshilu-product-reel-story-20261230` 22:15 JST。updated_at は 12/29 16:17:33 JST から動いていない。公開は今日の 20:13 巡回より後なので、**12/31 09:13 巡回で確認する**。
+- **AI 女優カット**: `runway_generation_jobs` の最新は 12/30 a1（APPROVED_FOR_POST・qa PASSED）のまま。新しいジョブは無い。
+- **Threads FAILED**: 38 件のまま（最終 12/29 20:32:55 JST）。今夜 20:30 JST の `hoshilu-threads-amazon-boost-v1-2026-12-30-pm` は APPROVED（12/27・12/29 に 400/4279047 が出た枠と同じ）。扱いは Codex の SNS 診断の担当なので、このタスクは何もしていない。
+- **リールの着地（`growth_events`、09:13 JST 以降、campaign=`hoshilu-product-reel`）**: **0 件**。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果（D1 実測、14:2x JST）**
+  - 購入先クリック（outbound_commerce_events）09:13 JST 以降 **2 件**: 12:11:55 楽天、13:30:25 Amazon。2 件とも `OUTBOUND_COMMERCE_CLICK`・ORGANIC・検索から（search_intent_id あり）・商品 ID 空。リール経由 0。人か機械かの判定は Codex の KPI が正本（定義が違うので Codex の暦日の数字とは足さない）。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。素材完成＝なし（新しい生成なし）。キュー反映＝12/30 リール 3 行 APPROVED のまま（上の post_id）。本番確認＝D1 の記録のみ（14:2x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
+- **残り**: 12/30 リール 3 行の公開確認（12/31 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
