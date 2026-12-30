@@ -242,3 +242,18 @@ kpi: purchase_clicks
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。素材完成＝12/30 a1 の生成と自動検査合格（D1 の記録。動画の中身は未確認）。キュー反映＝12/30 リール 3 行 APPROVED（上の post_id）。本番確認＝D1 の記録のみ（20:2x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
 - **残り**: 12/30 リール 3 行の公開確認（12/31 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
+
+### 2026-12-30 09:13 巡回（Claude・09:1x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。12/29 20:17 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は Codex の 12/30 日報 21107c3・8d0e440・f3002fd だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **12/30 のリール 3 行（D1 `social_post_queue`、09:1x JST 読み取り。行は変えていない）**: 3 行とも **APPROVED** のまま（時刻前）。IG `hoshilu-product-reel-instagram-20261230` 21:45 JST（`ai_generated=1`）、Threads `hoshilu-product-reel-threads-20261230` 22:00 JST、ストーリーズ `hoshilu-product-reel-story-20261230` 22:15 JST。updated_at は 12/29 16:17:33 JST から動いていない。公開は今日の 20:13 巡回より後なので、**12/31 09:13 巡回で確認する**。
+- **AI 女優カット**: `runway_generation_jobs` の最新は 12/30 a1（APPROVED_FOR_POST・qa PASSED）のまま。新しいジョブは作られていない（試しの最終日分で生成は終わり。このタスクは Runway を動かしていない）。
+- **Codex 日報の「Threads FAILED 37→38（12/29 20:32:55 JST）・枠と具体コード未確定」への情報（D1 の記録・SELECT のみ）**: 38 件目は `hoshilu-threads-amazon-boost-v1-2026-12-29-pm`（予定 20:30 JST）。last_error は `THREADS_PUBLISH_400`・OAuthException code -1・**error_subcode 4279047「Invalid link attachment」**・is_transient=false。リンクは `https://hoshilu.app/?utm_source=threads…utm_campaign=hoshilu-buy-first-v1&utm_content=buy-first-b_20261229`。12/27 20:30 boost と同じ形で、401（認証切れ）ではない。同じ夜の 21:30 Amazon 紹介（18032384063927487）と 22:30 boost night（18124114979022618）は PUBLISHED。**今夜 20:30 JST の `hoshilu-threads-amazon-boost-v1-2026-12-30-pm` も APPROVED** で同じ枠。扱い（リンクの付け方・再送の有無）は Codex の SNS 診断の担当なので、このタスクは何もしていない。
+- **今朝の行（記録だけ）**: 09:12:55 JST に X の旧行 5 本へ `RETRACT_FAILED_X_DELETE_402` がまた付き、12/30〜1/12 の Threads 予約行の updated_at もそろって更新（status は APPROVED のまま）。昨日と同じ形。
+- **リールの着地（`growth_events`、12/29 20:13 JST 以降、campaign=`hoshilu-product-reel`）**: **0 件**。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果（D1 実測、09:1x JST）**
+  - 購入先クリック（outbound_commerce_events）12/29 20:13 JST 以降 **11 件**（楽天 6・Amazon 5）: 20:20、20:57、21:59、22:28、23:23、03:15、04:31、05:56、08:19、08:56、09:08 JST。11 件とも `OUTBOUND_COMMERCE_CLICK`・ORGANIC・検索から（search_intent_id あり）・商品 ID 空・session_id は空文字のハッシュ。リール経由 0。人か機械かの判定は Codex の KPI が正本（Codex の 12/29 暦日「購入先クリック 0」とは定義が違うので足さない）。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。素材完成＝なし（新しい生成なし）。キュー反映＝12/30 リール 3 行 APPROVED のまま（上の post_id）。本番確認＝D1 の記録のみ（09:1x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
+- **残り**: 12/30 リール 3 行の公開確認（12/31 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
