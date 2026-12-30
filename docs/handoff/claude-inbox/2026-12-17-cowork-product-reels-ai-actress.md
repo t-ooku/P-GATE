@@ -272,3 +272,18 @@ kpi: purchase_clicks
   - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
 - **完了の区別**: 実装＝なし。素材完成＝なし（新しい生成なし）。キュー反映＝12/30 リール 3 行 APPROVED のまま（上の post_id）。本番確認＝D1 の記録のみ（14:2x JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
 - **残り**: 12/30 リール 3 行の公開確認（12/31 09:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
+
+### 2026-12-30 20:13 巡回（Claude・20:1x JST）
+- 状態: **IN_PROGRESS** のまま（判定は 12/31 以降・統括）。14:17 JST 以降、受信箱への新しい指示・承認の追記は無い（本番ブランチの変更は、カルーセル再生成 d4f7f92 と、リール自動記録 c79260b〈動画仕様のファイルに 12/31 分の記録〉だけ）。他の IN_PROGRESS / BLOCKED にも新しい指示が無いので、このファイルだけに記録する。
+- **12/30 のリール 3 行（D1 `social_post_queue`、20:14 JST 読み取り。行は変えていない）**: 3 行とも **APPROVED** のまま（時刻前）。IG 21:45・Threads 22:00・ストーリーズ 22:15 JST。updated_at は 12/29 16:17:33 JST から動いていない。公開はこの巡回より後なので、**12/31 09:13 巡回で確認する**。
+- **12/31（木＝0 円版の日）のリール（自動作成。このタスクの操作ではない）**: パナソニック スムースエピ ES-WG0B-H。自動記録の値は楽天 119,889 円・Yahoo! 124,935 円（12/30 確認・送料込み。差 5,046 円は記録の 2 つの値から計算して一致。値段そのものはこのタスクでは確かめていない）。3 行（IG `hoshilu-product-reel-instagram-20261231` 12:15・Threads `hoshilu-product-reel-threads-20261231` 12:30・ストーリーズ `hoshilu-product-reel-story-20261231` 12:45 JST）が 19:35:55 JST に作られ **APPROVED**、3 行とも `ai_generated=0`。木曜の割り当て（0 円版）と合う。公開は 12/31 14:13 巡回で確認する。
+- **AI 女優カット**: `runway_generation_jobs` は 46 行・最新の作成は 12/29 15:56 JST（12/30 a1）のまま。新しいジョブは無い。このタスクは Runway を動かしていない。
+- **Threads FAILED**: 38 件のまま（最終 12/29 20:32:55 JST）。今夜 20:30 JST の `hoshilu-threads-amazon-boost-v1-2026-12-30-pm` は APPROVED（updated_at 20:12:55 JST＝巡回ごとの一斉更新と同じ時刻）。公開か 400/4279047 の再発かは 12/31 09:13 巡回で確認する。扱いは Codex の SNS 診断の担当なので、このタスクは何もしていない。
+- **リールの着地（`growth_events`、14:13 JST 以降、campaign=`hoshilu-product-reel`）**: **0 件**。
+- **`:c=` の実記録**: 全期間 0 件のまま。
+- **成果（D1 実測、20:14 JST）**
+  - 購入先クリック（outbound_commerce_events）14:13 JST 以降 **1 件**: 17:05:41 楽天。`OUTBOUND_COMMERCE_CLICK`・ORGANIC・検索から（search_intent_id あり）・商品 ID 空。リール経由 0。人か機械かの判定は Codex の KPI が正本（定義が違うので Codex の暦日の数字とは足さない）。
+  - Seller 問い合わせ（seller_business_inquiries）: 累計 4（最新 9/28、新規 0）。
+  - 有料契約: 0（stripe_subscription_id のある seller_billing_accounts 0 行、seller_billing_ledger 0 行）。
+- **完了の区別**: 実装＝なし。素材完成＝なし（12/31 分は自動作成）。キュー反映＝12/30・12/31 リール各 3 行 APPROVED（上の post_id）。本番確認＝D1 の記録のみ（20:14 JST。Instagram・Threads・hoshilu.app はこのタスクから開けないので表示は未確認）。
+- **残り**: 12/30 リール 3 行と今夜の Threads boost pm の公開確認（12/31 09:13 巡回）、12/31 リール 3 行の公開確認（12/31 14:13 巡回）、`:c=` 付き購入先クリックの実記録、12/31 の振り返り（統括）。
