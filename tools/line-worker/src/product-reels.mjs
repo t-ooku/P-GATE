@@ -272,7 +272,7 @@ async function pickPriceDrop(env, { date, now, used, tried, fetcher, drops, curr
     const liveOffer = offerOf({ offers: [offer] });
     return {
       date, source: 'price_drop', type: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
-      label: String(row.product_name || '').normalize('NFKC').replace(/【[^】]*】|\[[^\]]*\]/gu, ' ').trim().split(/\s+/u).slice(0, 2).join(' ').slice(0, 14),
+      label: String(row.product_name || '').normalize('NFKC').replace(/【[^】]*】|\[[^\]]*\]/gu, ' ').replace(/\d+(?:\.\d+)?\s*%\s*(?:OFF|オフ|引き?)!?|半額|(?:タイム)?セール|SALE!?|割引|期間限定/giu, ' ').trim().split(/\s+/u).slice(0, 2).join(' ').slice(0, 14),
       features: productFeatures(row.product_name, live.candidates?.[0]?.description),
       offers: [liveOffer], gap: 0, seen_on: '', photo_url: largePhotoUrl(row.image_url), photo_urls: photoCandidates({ image_url: row.image_url }, live.candidates?.[0]), rakuten_url: String(offer.product_url || ''), yahoo_url: '',
       product_name: String(row.product_name || '').replace(/\s+/gu, ' ').trim().slice(0, 120), price: Math.round(Number(offer.price)),

@@ -19,11 +19,16 @@ const md = (date) => { const [, m, d] = String(date).split('-'); return `${Numbe
 // 2026-12-18: 販売ページの商品名に「おすすめ」が入っていて（コイズミ セラミックヒーター）、自動検査で止まった。
 // 販売店が商品名に入れた推奨・体験・効能の言葉は、HOSHILU の言葉として出さないよう商品名から外す
 export const SELLER_CLAIM_WORDS = /おすすめ|オススメ|お勧め|お薦め|使ってみた|効果\S*|効く|効いた|治る|生える|改善\S*/gu;
+// 2026-12-31: 1/1 の値下がり枠（裏起毛レギンス）の名前が「85%OFF! 元祖裏起毛」になり、店の割引率（二重価格）が
+// HOSHILU の言葉としてリールの題・キャプションに出るところだった（HOSHILU の記録は 1,590→999 円）。
+// 割引率・セールの言葉は商品名から外す（統括 12/31「効果・割引率は言わない」。「綿100%」のような % は残す）
+export const SELLER_DISCOUNT_WORDS = /\d+(?:\.\d+)?\s*%\s*(?:OFF|オフ|引き?)!?|半額|(?:タイム)?セール|SALE!?|割引|期間限定/giu;
 export function shortProductName(name, max = 32) {
   let text = String(name || '').normalize('NFKC')
     .replace(/【[^】]*】|\[[^\]]*\]|［[^］]*］|＜[^＞]*＞|<[^>]*>|★[^★]*★|☆[^☆]*☆|◆[^◆]*◆/gu, ' ')
     .replace(/最安値?(?:挑戦|保証)?|激安|送料無料|ポイント\d+倍|クーポン\S*|あす楽|楽天\d+位|楽天ランキング\S*|ランキング\d+位/gu, ' ')
     .replace(SELLER_CLAIM_WORDS, ' ')
+    .replace(SELLER_DISCOUNT_WORDS, ' ')
     // 中の言葉を外した後に残った空のかっこ（12/19:「楽天1位」を外した跡の「 」）
     .replace(/「\s*」|『\s*』|（\s*）|\(\s*\)/gu, ' ')
     .replace(/\s+/gu, ' ').trim();
@@ -254,7 +259,8 @@ export function productReelScenes(pick) {
   const offers = Array.isArray(pick.offers) && pick.offers.length ? pick.offers : [{ label: pick.marketplace_label, price: pick.price }];
   const two = offers.length > 1;
   const strongGap = two && !weakPriceGap(pick);
-  const label = String(pick.label || shortProductName(pick.product_name, 14));
+  // 置いた結果の label（値下がり枠は店の商品名の先頭 2 語）にも割引率が入りうるので、出す前に外す
+  const label = shortProductName(pick.label || '', 14) || shortProductName(pick.product_name, 14);
   const drop = pick.type === 'price_drop' && Number(pick.max_price) > Number(pick.price) ? Number(pick.max_price) - Number(pick.price) : 0;
   const checked = `${md(pick.checked_on || pick.date)} 確認・${shippingNote(pick)}`;
   // 特徴も、推奨・効能の言葉を含むものは出さない

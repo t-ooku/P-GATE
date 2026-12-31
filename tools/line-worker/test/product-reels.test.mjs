@@ -970,3 +970,17 @@ test('商品紹介リール（週 2 本の値下がり）: 値下がりの番で
   assert.equal(pick.source, 'owner_pick');
   assert.equal(pick.record_key, 'RAKUTEN:shop:pen1');
 });
+
+test('2026-12-31: 店の割引率（85%OFF! など）はリールの題・キャプションに出さない（綿100% は残す）', () => {
+  const pick = {
+    date: '2027-01-01', source: 'price_drop', type: 'price_drop', label: '85%OFF! 元祖裏起毛', query: '', record_key: 'RAKUTEN:x:1',
+    product_name: '85%OFF!【期間限定：4,890円→1枚749円！】【年間ランキング6位】元祖裏起毛 レギンス レディース',
+    offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 999, shipping_included: true }], price: 999, max_price: 1590, days: 15,
+    marketplace_label: '楽天市場', checked_on: '2026-12-31', features: []
+  };
+  const scenes = productReelScenes(pick);
+  assert.equal(scenes.hook.title, '元祖裏起毛');
+  const text = `${productReelCaptionV2(pick)} ${JSON.stringify(scenes)}`;
+  assert.doesNotMatch(text, /85%|OFF|期間限定|4,890/u);
+  assert.equal(shortProductName('綿100% タオル 半額 SALE'), '綿100% タオル');
+});
