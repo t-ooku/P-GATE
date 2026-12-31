@@ -299,7 +299,7 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
   - 21:30 Threads Amazon 紹介 `hoshilu-threads-amazon-picks-2026-12-25`（リンク `/s/cushion-foundation`）**FAILED**（21:32:55）。last_error は `THREADS_PUBLISH_400`・OAuthException・error_subcode **4279047**「Invalid link attachment」・is_transient=false。12/20（`/s/shoulder-bag`）・12/22（`/s/new-year-wallet`）と同じコードで 3 回目。**認証切れ（401）ではない**。Codex 12/26 点検の「FAILED 35→36、具体コード未特定（OTHER_REDACTED）」はこの行（D1 の last_error で特定）。断られる理由は**未確認**（成功した `/s/touch-gloves`・`/s/neck-massager` と同じ形のリンク。amazon-picks-threads.mjs の定義にも違いは見つからない）。原因調査は SNS 監視の担当（Codex／Cowork）の範囲なので、ここでは再送・行の変更・コード変更はしない。
   - 22:30 Threads boost `…-2026-12-25-night` PUBLISHED（22:32:55、17959928211286195）。※前回 20:13 巡回で「22:30 seller-pr-slot」と書いたのは誤りで、この boost 行だった。
 - **今夜の行（すべて APPROVED・last_error なし・ai_generated 0。時刻前）**: 19:00 ストーリーズ、20:00 IG カルーセル（IMAGE）、20:30 Threads boost、21:30 Threads Amazon 紹介（`/s/wireless-earbuds`）、**リール 3 行（IG REEL 21:45・Threads 22:00・ストーリーズ 22:15、タイガー 電気ケトル「わく子」）**。公開は 20:13 巡回と 12/27 09:13 巡回で見る。
-- **リールの着地（`growth_events` campaign=hoshilu-product-reel、QA 除く）**: 12/25 20:13 JST 以降 **0 件**（12/26 リールは時刻前）。同じ時間帯の hoshilu 系 campaign の行は 20:34:07 JST の `home_reel_shelf_view` 1 件（threads／hoshilu-buy-first-v1、boost 公開 20:32:55 の約 1 分後）だけで、検索・購入先クリックは続いていない。
+- **リールの着地（`growth_events` campaign=hoshilu-product-reel、QA 除く）**: 12/25 20:13 JST 以降 **0 件**。同じ時間帯の hoshilu 系 campaign の行は 20:34:07 JST の `home_reel_shelf_view` 1 件（threads／hoshilu-buy-first-v1、boost 公開 20:32:55 の約 1 分後）だけで、検索・購入先クリックは続いていない。
 - **`:c=` の実記録**: 全期間 0 件のまま（`outbound_commerce_events.event_id LIKE '%:c=%'` 0 件）。
 - **成果の数字（D1 の実測、09:1x JST）**
   - 購入先クリック（outbound_commerce_events）12/25 20:13 JST 以降 **0 件**。リール経由（`:c=`）0。
@@ -407,3 +407,13 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
 - **成果（D1 実測、14:3x JST）**: 購入先クリック 09:13 以降 0（`:c=` 付きは全期間 0）。Seller 問い合わせ（seller_business_inquiries）累計 4・最終 9/28（新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行）。
 - **完了の区別**: 実装＝#966・#967（本番反映済み・health success）。本番確認＝デプロイと health まで。**新しい選び方で実際に選ばれた枠は未確認**（1/1 の選びは今夜の予定で時刻前。過去 7 日の選びの時刻は 15:56〜20:13 JST）。素材完成・キュー反映＝このタスクからは無し。
 - **状態**: IN_PROGRESS のまま（1/1 の選びの結果と、1/14 の 28 日後の表は次の巡回・統括）。
+
+### 2026-12-31 20:13 巡回（Claude・20:1x〜20:2x JST）：1/1 の値下がり枠の名前に店の割引率
+- **受領**: 20:1x JST。受信箱に 14:36 以降の新しい指示・承認の追記は無い。担当範囲＝14:13 に入れた #967（値下がり週 2 本）で選ばれた 1/1 枠の確認。
+- **1/1 の選び（D1 `marketplace_ranking_cache` HOSHILU/product_reel_20270101、20:1x 読み取り）**: 12/31 15:00:44 JST に **price_drop・drop_turn=true** で選択（#967 の作りどおり、指名より先に値下がり）。`RAKUTEN:darkangel:10036257` 裏起毛レギンス、楽天 999 円、記録の最高値 1,590 円・15 日分、Yahoo! なし。
+- **見つけた問題 → 実装・本番反映**: その label が「**85%OFF! 元祖裏起毛**」（店の商品名の先頭 2 語。商品名は「85%OFF!【期間限定：4,890円→1枚749円！…】」）。このままでは 1/1 の作成で、リールの題とキャプション 1 行目「85%OFF! 元祖裏起毛、2週間で 591円 下がった」に、店の二重価格の割引率が HOSHILU の言葉として出るところだった（HOSHILU の記録は 1,590→999 円＝37%。統括 12/31「割引率は言わない」に反する）。[PATCH] #968（head `1045ae5`、apply-patch の git am・npm test・deploy・health success、✅ 20:19 JST）で、割引率（「85%OFF」「半額」「セール」「SALE」「割引」「期間限定」）を商品名と label から外し、置いた結果の label も描画の前に通すようにした（「綿100%」のような % は残す）。直した後の 1/1 の題は「元祖裏起毛」、キャプション 1 行目は「PR｜元祖裏起毛、2週間で 591円 下がった」（手元で同じ pick を描画して確認）。置いた D1 の行・既存のキュー・公開済みの動画は変えていない。
+- **1/1 のキュー**: `social_post_queue` に 1/1 の商品紹介リール行はまだ無い（20:1x 読み取り。作成は 1/1 09:07 JST の定時の見込み）。写真の値段の札は既存の OCR で次の写真に替わる作り（今回の変更外）。
+- **12/31 夕方以降の公開（D1、20:1x）**: ストーリーズ 19:02:55・media notes Threads 20:07:55・IG 20:12:55 は PUBLISHED、last_error 空。20:30 の Threads boost pm・amazon picks（IG 20:30・Threads 21:30）・boost night 22:30 は APPROVED（時刻前）。Threads FAILED は 38 のまま。
+- **成果（D1 実測、20:2x JST）**: 購入先クリック（outbound_commerce_events）14:30 JST 以降 **0**（最後は 12/31 08:07:48 JST）。`:c=` 付きは全期間 0。Seller 問い合わせ（seller_business_inquiries）累計 4・最新 9/28（新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行）。
+- **完了の区別**: 実装＝#968（本番反映・health success）。本番確認＝デプロイと health まで。**1/1 のリールが実際に「元祖裏起毛」の題で作られたかは未確認**（作成は 1/1 09:07 JST の見込みで時刻前）。素材完成・キュー反映＝このタスクからは無し。
+- **状態**: IN_PROGRESS のまま（1/1 の作成物の題・キャプションの確認は 1/1 09:13 巡回、1/14 の 28 日後の表は統括）。
