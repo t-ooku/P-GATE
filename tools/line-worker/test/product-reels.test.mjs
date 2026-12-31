@@ -875,3 +875,44 @@ test('予約の日付は 指定 → 商品の日付 → 予約時刻の日付 �
   const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
   assert.match(script, /const postDate = \[meta\.post_date, args\.post_date, meta\.pick\?\.date\]\.find\(\(value\) => datePattern\.test\(String\(value \|\| ''\)\)\) \|\| \(wanted \? jstDate\(wanted\) : slotDate\);/u);
 });
+
+// 2026-12-31 統括メモ（受信箱 2026-12-17-cowork-auto-product-reels.md・14 日後の振り返り「Claude Code へ 1」）
+import { productReelGapTooLarge } from '../src/product-reels.mjs';
+
+function gapEnv() {
+  const db = fakeDb();
+  db.rows.set('HOSHILU|product_picks|PICKS', { payload_json: JSON.stringify([{ query: 'デロンギ 全自動', by: 'cowork' }]), expires_at: '2099-12-31T00:00:00Z' });
+  return { PRODUCT_DB: db, RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k', YAHOO_SHOPPING_CLIENT_ID: 'y'.repeat(30) };
+}
+const gapJan = '8004399331280';
+const gapFetcher = (yahooPrice, rakutenPrices) => async (raw) => {
+  const url = new URL(String(raw));
+  if (/yahoo/u.test(url.hostname)) return Response.json({ hits: [{ name: 'デロンギ 全自動 コーヒーマシン', price: yahooPrice, url: 'https://store.shopping.yahoo.co.jp/s/d.html', janCode: gapJan, inStock: true, code: 's_d', image: { medium: 'https://item-shopping.c.yimg.jp/i/d.jpg' } }] });
+  return Response.json({ Items: rakutenPrices.map((price, index) => ({ itemName: `デロンギ 全自動 コーヒーマシン JAN:${gapJan}`, itemCaption: `JANコード：${gapJan}`, itemCode: `shop${index}:item${index}`, itemPrice: price, itemUrl: `https://item.rakuten.co.jp/shop${index}/item${index}/`, mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/d.jpg'], availability: 1 })) });
+};
+
+test('商品紹介リール（価格差）: 同じ JAN の楽天の出品のうち、検索の一番上ではなくいちばん安い店で比べる', async () => {
+  const pick = await resolveProductReelPick(gapEnv(), { now: new Date('2026-12-31T10:00:00Z'), forDate: '2027-01-01', fetcher: gapFetcher(100000, [152297, 108000, 120000]), record: async () => {}, drops: async () => [] });
+  assert.equal(pick.type, 'price_gap');
+  assert.equal(pick.record_key, 'RAKUTEN:shop1:item1');
+  assert.deepEqual(pick.offers.map((offer) => offer.price), [100000, 108000]);
+  assert.equal(pick.gap, 8000);
+  assert.equal(pick.gap_suppressed, undefined);
+});
+
+test('商品紹介リール（価格差）: 差が安い方の 30% を超える日は価格差の型にせず、楽天 1 件の「今の価格と価格の記録」にする', async () => {
+  const pick = await resolveProductReelPick(gapEnv(), { now: new Date('2026-12-31T10:00:00Z'), forDate: '2027-01-01', fetcher: gapFetcher(106189, [152297]), record: async () => {}, drops: async () => [] });
+  assert.equal(pick.type, 'where_to_buy');
+  assert.equal(pick.gap, 0);
+  assert.deepEqual(pick.offers.map((offer) => [offer.marketplace, offer.price]), [['RAKUTEN_JP', 152297]]);
+  assert.equal(pick.gap_suppressed.reason, 'GAP_OVER_30PCT');
+  const scenes = productReelScenes({ ...pick, label: 'デロンギ' });
+  assert.doesNotMatch(scenes.hook.headline, /差/u);
+  assert.doesNotMatch(productReelCaptionV2({ ...pick, label: 'デロンギ' }), /の差/u);
+});
+
+test('商品紹介リール（価格差）: 30% ちょうどまでは価格差の型のまま', () => {
+  assert.equal(productReelGapTooLarge([{ price: 1000 }, { price: 1300 }]), false);
+  assert.equal(productReelGapTooLarge([{ price: 1000 }, { price: 1301 }]), true);
+  assert.equal(productReelGapTooLarge([{ price: 1000 }]), false);
+});

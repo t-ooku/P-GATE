@@ -119,10 +119,14 @@ async function pairByJan(env, query, used, fetcher) {
     const rakuten = await searchRakutenMarketplace(env, jan, fetcher, '', { exactJan: jan }).catch(() => []);
     const usedShops = usedShopsOf(rakuten);
     // 統括レビュー 12/17: 楽天側の商品名にも検索語の言葉が全部入っている物だけ（「生え際ペン」で白髪かくしのスティックを出さない）
-    const match = (rakuten || []).find((item) => /^RAKUTEN:/u.test(String(item?.record_key || '')) && Number(item?.offers?.[0]?.price) > 0 && !used.keys.has(String(item.record_key))
+    const matches = (rakuten || []).filter((item) => /^RAKUTEN:/u.test(String(item?.record_key || '')) && Number(item?.offers?.[0]?.price) > 0 && !used.keys.has(String(item.record_key))
       && !usedShops.has(shopOf(item.record_key))
       && tokens.every((token) => nameOf(item).normalize('NFKC').toLowerCase().includes(token))
       && !productReelConditionOf(nameOf(item)) && compareVariants(nameOf(item), nameOf(candidate)) !== VARIANT_DIFFERENT);
+    // 2026-12-31 統括メモ（受信箱 2026-12-17-cowork-auto-product-reels.md・14 日後の振り返り「Claude Code へ 1」）:
+    // 12/30 デロンギは検索の一番上の楽天の店（152,297 円）で比べ、同じ型番の別の店（84,800 円）より差が大きく見えていた。
+    // 同じ JAN の楽天の新品の出品のうち、いちばん安い店で比べる（並びが同じ値段なら検索の順のまま）。
+    const match = matches.reduce((best, item) => (!best || Number(item.offers[0].price) < Number(best.offers[0].price) ? item : best), null);
     if (match) return { rakuten: match, yahoo: candidate };
   }
   return null;
@@ -190,6 +194,15 @@ export function photoCandidates(...candidates) {
   return [...new Set(urls.map(largePhotoUrl).filter(Boolean))].slice(0, 6);
 }
 
+// 2026-12-31 統括メモ: 価格差の型にしない差の大きさ（安い方の 30% 超）
+export const PRODUCT_REEL_MAX_GAP_RATE = 0.3;
+export function productReelGapTooLarge(offers = []) {
+  const prices = (Array.isArray(offers) ? offers : []).map((item) => Number(item?.price) || 0).filter((price) => price > 0);
+  if (prices.length < 2) return false;
+  const low = Math.min(...prices);
+  return (Math.max(...prices) - low) / low > PRODUCT_REEL_MAX_GAP_RATE;
+}
+
 // その日の商品を選ぶ（同じ日は D1 の結果を返すだけ）。
 // forDate: その日（JST）の分として選ぶ。今日か明日だけ（前の晩に翌日の分を作れるように）。それ以外は今日。
 export function productReelDate(now = new Date(), forDate = '') {
@@ -212,8 +225,13 @@ async function ownerPickResult(env, { date, pick, ref, found, now, record }) {
   const chosen = found.rakuten;
   const offer = chosen.offers[0];
   await record(env, [chosen, found.yahoo].filter(Boolean), { source: PRODUCT_REEL.source, now }).catch(() => {});
-  const offers = [offerOf(chosen), ...(found.yahoo ? [offerOf(found.yahoo)] : [])].filter((item) => item.price > 0).sort((a, b) => a.price - b.price);
+  const paired = [offerOf(chosen), ...(found.yahoo ? [offerOf(found.yahoo)] : [])].filter((item) => item.price > 0).sort((a, b) => a.price - b.price);
+  // 2026-12-31 統括メモ（同上）: 差が安い方の 30% を超える日は、店の選び違い・別の物の恐れがあるので「価格差」の型にしない。
+  // 楽天の 1 件（record_key の販売ページ。価格の記録もこの商品）だけの「今の価格と価格の記録」の型に切り替える。
+  const gapTooLarge = productReelGapTooLarge(paired);
+  const offers = gapTooLarge ? paired.filter((item) => item.marketplace === String(offer.marketplace || 'RAKUTEN_JP')).slice(0, 1) : paired;
   return {
+    ...(gapTooLarge ? { gap_suppressed: { reason: 'GAP_OVER_30PCT', offers: paired.map(({ marketplace, price }) => ({ marketplace, price })) } } : {}),
     date, source: 'owner_pick', type: offers.length > 1 ? 'price_gap' : 'where_to_buy', pick_ref: ref, query: String(pick.query || ''), record_key: String(chosen.record_key),
     yahoo_record_key: found.yahoo ? String(found.yahoo.record_key) : '',
     product_name: nameOf(chosen).slice(0, 120), price: Math.round(Number(offer.price)), marketplace: String(offer.marketplace || 'RAKUTEN_JP'),
