@@ -78,9 +78,15 @@ const pickRef = (pick) => String(pick?.url || pick?.query || '').trim().slice(0,
 
 // 「使った」は、実際に予約・投稿した商品紹介リールの選びだけ（作っただけ・取り消した・確認待ちの選びは数えない。
 // 12/17: 統括レビュー前の版が予約されて取り消された「生え際 ペン」を、使った扱いにして選ばなくなっていた）
-async function recentlyUsed(env, now) {
+// 2026-12-31 統括メモ（受信箱 2026-12-17-cowork-auto-product-reels.md・14 日後の振り返り 判断 1）:
+// 値下がり／価格差が大きい商品を週 2 本以上。指名が並んでいても、その日より前の 7 日に値下がりの枠が 2 本未満なら値下がりを先に見る。
+export const PRODUCT_REEL_DROPS_PER_WEEK = 2;
+const daysBefore = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+async function recentlyUsed(env, now, date = '') {
   const keys = new Set();
   const refs = new Set();
+  const dropDates = new Set();
   try {
     const since = new Date(now.getTime() - PRODUCT_REEL.recentDays * 24 * 60 * 60 * 1000).toISOString();
     const { results: queued = [] } = await env.PRODUCT_DB.prepare(`SELECT creative_asset_id, jst_publish_date FROM social_post_queue
@@ -93,10 +99,12 @@ async function recentlyUsed(env, now) {
         const [value] = JSON.parse(row.payload_json) || [];
         if (value?.record_key) keys.add(String(value.record_key));
         if (value?.pick_ref) refs.add(String(value.pick_ref));
+        const day = String(value?.date || '');
+        if (value?.source === 'price_drop' && date && day >= daysBefore(date, 7) && day < date) dropDates.add(day);
       } catch {}
     }
   } catch {}
-  return { keys, refs };
+  return { keys, refs, drops: dropDates.size };
 }
 
 function productPath(recordKey) {
@@ -248,6 +256,34 @@ async function ownerPickResult(env, { date, pick, ref, found, now, record }) {
   };
 }
 
+// 値下がり（買い物ノートと同じ記録・同じ並び）の商品を 1 つ。無ければ null
+async function pickPriceDrop(env, { date, now, used, tried, fetcher, drops, current }) {
+  // 値下がり（買い物ノートと同じ記録・同じ並び）。若い人が見ない物（作業着など）は選ばない
+  // 商品ページで「今の価格」を公式 API から取り直せる商品だけ（楽天の商品コード・JAN）。Yahoo! の店舗内コードは取り直せないので使わない。
+  // 今の価格は公式 API の値（取れなかった商品は飛ばす）。最大 5 商品まで確かめる。
+  const rows = ((await drops(env, now).catch(() => null)) || [])
+    .filter((item) => item.image_url && /^(?:RAKUTEN|JAN):/u.test(String(item.record_key || '')) && !used.keys.has(String(item.record_key)) && !notForYoung(item))
+    .sort((a, b) => (Number(a.focus) || 99) - (Number(b.focus) || 99) || (Number(b.drop_rate) || 0) - (Number(a.drop_rate) || 0))
+    .slice(0, 5);
+  for (const row of rows) {
+    const live = await current(env, String(row.record_key), fetcher).catch(() => null);
+    const offer = live?.status === 'OK' ? (live.candidates?.[0]?.offers || []).find((item) => Number(item?.price) > 0) : null;
+    if (!offer) { tried.push(String(row.record_key)); continue; }
+    const liveOffer = offerOf({ offers: [offer] });
+    return {
+      date, source: 'price_drop', type: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
+      label: String(row.product_name || '').normalize('NFKC').replace(/【[^】]*】|\[[^\]]*\]/gu, ' ').trim().split(/\s+/u).slice(0, 2).join(' ').slice(0, 14),
+      features: productFeatures(row.product_name, live.candidates?.[0]?.description),
+      offers: [liveOffer], gap: 0, seen_on: '', photo_url: largePhotoUrl(row.image_url), photo_urls: photoCandidates({ image_url: row.image_url }, live.candidates?.[0]), rakuten_url: String(offer.product_url || ''), yahoo_url: '',
+      product_name: String(row.product_name || '').replace(/\s+/gu, ' ').trim().slice(0, 120), price: Math.round(Number(offer.price)),
+      marketplace: String(offer.marketplace || row.marketplace || 'RAKUTEN_JP'),
+      image_url: String(row.image_url || ''), product_path: productPath(row.record_key),
+      max_price: Math.round(Number(row.max_price) || 0), drop_rate: Number(row.drop_rate) || 0, days: Number(row.days) || 0
+    };
+  }
+  return null;
+}
+
 export async function resolveProductReelPick(env, { now = new Date(), forDate = '', fetcher = fetch, record = recordPriceObservations, drops = loadSharedPriceDrops, current = fetchCurrentProduct } = {}) {
   if (!env?.PRODUCT_DB) return { source: 'none', reason: 'NO_DB' };
   const date = productReelDate(now, forDate);
@@ -259,8 +295,8 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   // 選び方の決まりを変えた時（PICK_VERSION）は、置いた結果を使わずに選び直す（12/17 統括レビュー: 商品名に検索語の言葉が両方入る物だけ）
   // 2026-12-19: 中古・訳あり などの決まり（#930）より前に置いた商品（12/19 のリファ【中古】）は使わずに選び直す
   const kept = cached?.[0] && Number(cached[0].v) === PICK_VERSION && !productReelConditionOf(cached[0].product_name) ? cached[0] : null;
-  if (kept && (kept.source === 'owner_pick' || !openRefs.some((ref) => !(kept.tried || []).includes(ref)))) return kept;
-  const used = await recentlyUsed(env, now);
+  if (kept && (kept.source === 'owner_pick' || kept.drop_turn || !openRefs.some((ref) => !(kept.tried || []).includes(ref)))) return kept;
+  const used = await recentlyUsed(env, now, date);
   // 選び直す時は、この日の分として置いた商品・指名を「使った」に数えない
   if (cached?.[0]?.record_key) used.keys.delete(String(cached[0].record_key));
   if (cached?.[0]?.pick_ref) used.refs.delete(String(cached[0].pick_ref));
@@ -271,7 +307,15 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   // again_on がその日の指名を最初に見る（大隆さんが日を決めて出し直す商品。両方に値段がある指名より先）
   const againToday = (pick) => /^\d{4}-\d{2}-\d{2}$/u.test(String(pick?.again_on || '')) && String(pick.again_on) === date;
   const ordered = Array.isArray(picks) ? [...picks.filter(againToday), ...picks.filter((pick) => !againToday(pick))] : [];
-  for (const pick of ordered) {
+  // 値下がりの番（again_on の指名がある日は指名が先）。値下がりが見つからなければ、いつもどおり指名へ。
+  // その日に置いた値下がり（指名が無かった日の分）の後に指名が足されて選び直す時は、今までどおり指名が先（kept がある時）。
+  // 指名を後回しにして選んだ値下がりだけ drop_turn を付け、後から指名が足されても選び直さない。
+  const dropTurn = !kept && used.drops < PRODUCT_REEL_DROPS_PER_WEEK && !ordered.some(againToday);
+  if (dropTurn) {
+    result = await pickPriceDrop(env, { date, now, used, tried, fetcher, drops, current });
+    if (result && openRefs.length) result.drop_turn = true;
+  }
+  for (const pick of result ? [] : ordered) {
     const ref = pickRef(pick);
     // 2026-12-19 大隆さん「今回女優なしなら、次の女優ありのときも、まずは加湿器を出したら？」:
     // 指名の again_on の日だけは、出した後・2 週間以内でも同じ指名をもう一度選ぶ（0 円版で出した商品を AI 女優版で出し直す）
@@ -293,32 +337,7 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
     break;
   }
   if (!result && fallback) result = await ownerPickResult(env, { date, ...fallback, now, record });
-  if (!result) {
-    // 値下がり（買い物ノートと同じ記録・同じ並び）。若い人が見ない物（作業着など）は選ばない
-    // 商品ページで「今の価格」を公式 API から取り直せる商品だけ（楽天の商品コード・JAN）。Yahoo! の店舗内コードは取り直せないので使わない。
-    // 今の価格は公式 API の値（取れなかった商品は飛ばす）。最大 5 商品まで確かめる。
-    const rows = ((await drops(env, now).catch(() => null)) || [])
-      .filter((item) => item.image_url && /^(?:RAKUTEN|JAN):/u.test(String(item.record_key || '')) && !used.keys.has(String(item.record_key)) && !notForYoung(item))
-      .sort((a, b) => (Number(a.focus) || 99) - (Number(b.focus) || 99) || (Number(b.drop_rate) || 0) - (Number(a.drop_rate) || 0))
-      .slice(0, 5);
-    for (const row of rows) {
-      const live = await current(env, String(row.record_key), fetcher).catch(() => null);
-      const offer = live?.status === 'OK' ? (live.candidates?.[0]?.offers || []).find((item) => Number(item?.price) > 0) : null;
-      if (!offer) { tried.push(String(row.record_key)); continue; }
-      const liveOffer = offerOf({ offers: [offer] });
-      result = {
-        date, source: 'price_drop', type: 'price_drop', pick_ref: '', query: '', record_key: String(row.record_key),
-        label: String(row.product_name || '').normalize('NFKC').replace(/【[^】]*】|\[[^\]]*\]/gu, ' ').trim().split(/\s+/u).slice(0, 2).join(' ').slice(0, 14),
-        features: productFeatures(row.product_name, live.candidates?.[0]?.description),
-        offers: [liveOffer], gap: 0, seen_on: '', photo_url: largePhotoUrl(row.image_url), photo_urls: photoCandidates({ image_url: row.image_url }, live.candidates?.[0]), rakuten_url: String(offer.product_url || ''), yahoo_url: '',
-        product_name: String(row.product_name || '').replace(/\s+/gu, ' ').trim().slice(0, 120), price: Math.round(Number(offer.price)),
-        marketplace: String(offer.marketplace || row.marketplace || 'RAKUTEN_JP'),
-        image_url: String(row.image_url || ''), product_path: productPath(row.record_key),
-        max_price: Math.round(Number(row.max_price) || 0), drop_rate: Number(row.drop_rate) || 0, days: Number(row.days) || 0
-      };
-      break;
-    }
-  }
+  if (!result && !dropTurn) result = await pickPriceDrop(env, { date, now, used, tried, fetcher, drops, current });
   if (!result || !(result.price > 0)) {
     const miss = { date, source: 'none', reason: 'NO_PRODUCT', tried };
     await writeRankingCache(env, 'HOSHILU', cacheId, 'PICK', [miss], now.getTime(), PRODUCT_REEL.missTtlMs);

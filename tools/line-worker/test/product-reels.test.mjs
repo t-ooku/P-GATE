@@ -916,3 +916,57 @@ test('商品紹介リール（価格差）: 30% ちょうどまでは価格差�
   assert.equal(productReelGapTooLarge([{ price: 1000 }, { price: 1301 }]), true);
   assert.equal(productReelGapTooLarge([{ price: 1000 }]), false);
 });
+
+// 2026-12-31 統括メモ（同上・判断 1）: 値下がりを週 2 本以上（指名が並んでいても、前の 7 日に値下がりが 2 本未満なら値下がりを先に）
+function weekDb({ dropDays = [], ownerDays = [] } = {}) {
+  const db = fakeDb();
+  const queued = [];
+  const cache = [];
+  for (const [day, source] of [...dropDays.map((d) => [d, 'price_drop']), ...ownerDays.map((d) => [d, 'owner_pick'])]) {
+    queued.push({ creative_asset_id: `product-reel-pick:${day}`, jst_publish_date: day });
+    cache.push({ category_id: `product_reel_${day.replaceAll('-', '')}`, payload_json: JSON.stringify([{ date: day, source, record_key: `RAKUTEN:old:${day}` }]) });
+  }
+  const prepare = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    const stmt = prepare(sql);
+    return { bind(...args) {
+      const bound = stmt.bind(...args);
+      if (/FROM social_post_queue/u.test(sql)) return { ...bound, async all() { return { results: queued }; } };
+      if (/category_id LIKE 'product_reel_%'/u.test(sql)) return { ...bound, async all() { return { results: cache }; } };
+      return bound;
+    } };
+  };
+  db.rows.set('HOSHILU|product_picks|PICKS', { payload_json: JSON.stringify([{ query: '生え際 ペン', by: 'cowork' }]), expires_at: '2099-12-31T00:00:00Z' });
+  return db;
+}
+const weekDrop = { record_key: 'RAKUTEN:s:9', product_name: '加湿器 スチーム式', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP' };
+const weekCurrent = async () => ({ status: 'OK', candidates: [{ offers: [{ price: 8600, marketplace: 'RAKUTEN_JP' }] }] });
+const weekFetcher = async () => Response.json({ Items: [{ itemName: '生え際 ペン', itemCode: 'shop:pen1', itemPrice: 1980, itemUrl: 'https://item.rakuten.co.jp/shop/pen1/', mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/p.jpg'], availability: 1 }] });
+
+test('商品紹介リール（週 2 本の値下がり）: 前の 7 日に値下がりが 1 本なら、指名が並んでいても値下がりを先に選び、その日は選び直さない', async () => {
+  const db = weekDb({ dropDays: ['2026-12-27'], ownerDays: ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'] });
+  const env = { PRODUCT_DB: db, RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k' };
+  const now = new Date('2026-12-31T10:00:00Z');
+  const pick = await resolveProductReelPick(env, { now, forDate: '2027-01-01', fetcher: weekFetcher, record: async () => {}, drops: async () => [weekDrop], current: weekCurrent });
+  assert.equal(pick.source, 'price_drop');
+  assert.equal(pick.drop_turn, true);
+  const again = await resolveProductReelPick(env, { now, forDate: '2027-01-01', fetcher: async () => { throw new Error('no call'); }, drops: async () => [], current: weekCurrent });
+  assert.equal(again.record_key, 'RAKUTEN:s:9', '後から指名があっても、値下がりの番で選んだ日は選び直さない');
+});
+
+test('商品紹介リール（週 2 本の値下がり）: 前の 7 日に値下がりが 2 本あれば指名が先。8 日以上前の値下がりは数えない', async () => {
+  const now = new Date('2026-12-31T10:00:00Z');
+  const enough = await resolveProductReelPick({ PRODUCT_DB: weekDb({ dropDays: ['2026-12-25', '2026-12-29'] }), RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k' },
+    { now, forDate: '2027-01-01', fetcher: weekFetcher, record: async () => {}, drops: async () => [weekDrop], current: weekCurrent });
+  assert.equal(enough.source, 'owner_pick');
+  const old = await resolveProductReelPick({ PRODUCT_DB: weekDb({ dropDays: ['2026-12-24', '2026-12-29'] }), RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k' },
+    { now, forDate: '2027-01-01', fetcher: weekFetcher, record: async () => {}, drops: async () => [weekDrop], current: weekCurrent });
+  assert.equal(old.source, 'price_drop', '12/24 は 1/1 の前の 7 日（12/25〜12/31）に入らない');
+});
+
+test('商品紹介リール（週 2 本の値下がり）: 値下がりの番でも、出せる値下がりが無ければ指名で出す', async () => {
+  const pick = await resolveProductReelPick({ PRODUCT_DB: weekDb(), RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k' },
+    { now: new Date('2026-12-31T10:00:00Z'), forDate: '2027-01-01', fetcher: weekFetcher, record: async () => {}, drops: async () => [], current: weekCurrent });
+  assert.equal(pick.source, 'owner_pick');
+  assert.equal(pick.record_key, 'RAKUTEN:shop:pen1');
+});
