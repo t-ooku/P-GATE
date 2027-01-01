@@ -282,7 +282,8 @@ test('許可の分離: 火・金の楽しいリールは fun_reels_enabled が t
   const settings = JSON.parse(readFileSync(new URL('../ops/social/product-reel-settings.json', import.meta.url), 'utf8'));
   assert.equal(settings.first_reviews_required, 3);
   assert.deepEqual(settings.ai_actress.weekdays, ['mon', 'wed', 'fri']);
-  assert.equal(settings.ai_actress.max_jobs, 9);
+  // 2027-01-01 大隆さん「月・水・金で続ける」: 12 月の 9 本＋1 月の最大 26 本
+  assert.equal(settings.ai_actress.max_jobs, 35);
   // BGM（大隆さん 12/17）: 女優が話す間も 0.3、その後 0.7
   const reelScript = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
   // 統括 12/17: 声も BGM も -14 LUFS にそろえ、声の間の BGM は約 10 dB 下・その後はそのまま
@@ -301,7 +302,8 @@ test('AI 女優: 月・水・金と追加の日（今夜の 12/17 木）だけ�
   assert.equal(actressDay(settings, '2026-12-17').ok, true, '12/17 木は今夜の 1 本目として足す');
   assert.equal(actressDay(settings, '2026-12-18').ok, true, '金');
   assert.equal(actressDay(settings, '2026-12-19').ok, false, '土は 0 円版');
-  assert.equal(actressDay(settings, '2027-01-04').ok, false, '試しの期間の外');
+  assert.equal(actressDay(settings, '2027-01-04').ok, true, '1 月も月・水・金（2027-01-01 大隆さん）');
+  assert.equal(actressDay(settings, '2027-02-01').ok, false, '試しの期間の外（1 月末まで）');
   assert.equal(actressDay({ ai_actress: { ...settings.ai_actress, enabled: false } }, '2026-12-18').ok, false);
 });
 

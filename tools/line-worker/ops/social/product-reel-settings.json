@@ -10,13 +10,14 @@
       "fri"
     ],
     "trial_from": "2026-12-17",
-    "trial_to": "2026-12-31",
-    "max_jobs": 9,
+    "trial_to": "2027-01-31",
+    "max_jobs": 35,
     "extra_dates": [
       "2026-12-17"
     ],
     "night_slot": true,
-    "night_slot_note": "統括 12/18（2026-12-18-cowork-product-reels-grow.md）: AI 女優の日を交互に夜 21:45 JST と昼 12:15 に（2 週間で比べる）。0 円版は 12:15 のまま"
+    "night_slot_note": "統括 12/18（2026-12-18-cowork-product-reels-grow.md）: AI 女優の日を交互に夜 21:45 JST と昼 12:15 に（2 週間で比べる）。0 円版は 12:15 のまま",
+    "jan_note": "2027-01-01 大隆さん「月・水・金で続ける」（12/28・12/30 の女優付きは表示 79・117、女優なしの版は中央値約 17）。1 月末まで。max_jobs はこれまでの 9 本＋1 月の最大 26 本（作り直し込み）。費用は Runway の月の上限 6,000（OQ2 と合わせて）で止まる。"
   },
   "zero_yen_night_slot": {
     "enabled": true,
