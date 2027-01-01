@@ -8,6 +8,13 @@
       "record_key": "RAKUTEN:abc-mart:10148972",
       "source": "price_drop",
       "type": "price_drop"
+    },
+    {
+      "at": "2027-01-01T10:56:15.308Z",
+      "reason": "QA_FAILED",
+      "record_key": "RAKUTEN:abc-mart:10148972",
+      "source": "price_drop",
+      "type": "price_drop"
     }
   ]
 }
