@@ -1016,3 +1016,29 @@ test('商品紹介リール: 作れなかった理由は <日付>.failed.json �
   assert.equal(record.last_reason, 'R11');
   assert.ok(!/^\d{4}-\d{2}-\d{2}\.json$/u.test('2027-01-01.failed.json'));
 });
+
+import { productReelVerdictTop } from '../scripts/product-reel-lib.mjs';
+
+test('商品紹介リール: 値下がりの型の結論（2 行）は 1300px・幅 880px に置き、下の安全域を越えない（1/1・1/2 の QA_FAILED の原因）', () => {
+  const pick = { date: '2027-01-02', source: 'price_drop', type: 'price_drop', record_key: 'RAKUTEN:abc-mart:10148972', label: 'レディース アディダス', features: [],
+    offers: [{ marketplace: 'RAKUTEN_JP', label: '楽天市場', price: 8789, shipping_included: true }], gap: 0, seen_on: '', product_name: 'レディース アディダス',
+    price: 8789, marketplace: 'RAKUTEN_JP', product_path: '/product?key=x', max_price: 13200, drop_rate: 33, days: 4, drop_turn: true, marketplace_label: '楽天市場', v: 2 };
+  const scenes = productReelScenes(pick);
+  assert.equal(scenes.verdict, '2週間で 4,411円 下がった');
+  assert.equal(productReelVerdictTop(scenes), 1300);
+  const html = productReelHtml({ pick, photo: 'data:image/png;base64,AA==', proof: 'data:image/png;base64,AA==' });
+  assert.match(html, /<div class="txt" style="top:1300px" data-safe><span class="verdict" id="v" style="max-width:880px;font-size:100px">/u);
+  // 短い結論（1 行）と、2 つの値段の比べは今までどおり
+  assert.equal(productReelVerdictTop({ prices: [{ price: 1 }], verdict: '値段を毎日記録' }), 1380);
+  assert.equal(productReelVerdictTop({ prices: [{ price: 1 }, { price: 2 }], verdict: '1,200円の差' }), 1300);
+  const gapHtml = productReelHtml({ pick: { ...pick, type: 'price_gap', max_price: 0, offers: [...pick.offers, { marketplace: 'YAHOO_JP', label: 'Yahoo!ショッピング', price: 9989 }] }, photo: 'x', proof: 'x' });
+  assert.match(gapHtml, /<span class="verdict" id="v">/u, '2 つの値段の比べの結論は字の大きさを変えない');
+});
+
+test('商品紹介リール: QA_FAILED の記録には、落ちた検査の名前とはみ出した位置を残す（商品名は入れない）', () => {
+  const record = productReelFailureRecord({ date: '2027-01-02', outcome: { ok: false, reason: 'QA_FAILED', checks: { size_1080x1920: true, text_inside_safe_area: false }, safety: ['6.7s txt:1380-1691', '6.7s v:1386-1685'] },
+    pick: { source: 'price_drop', type: 'price_drop', record_key: 'RAKUTEN:abc-mart:10148972', product_name: '見せない' }, at: new Date('2027-01-01T10:56:15Z') });
+  assert.deepEqual(record.attempts[0].failed_checks, ['text_inside_safe_area']);
+  assert.deepEqual(record.attempts[0].safety, ['6.7s txt:1380-1691', '6.7s v:1386-1685']);
+  assert.doesNotMatch(JSON.stringify(record), /見せない/u);
+});

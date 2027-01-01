@@ -222,6 +222,14 @@ export function productReelExitCode(outcome = {}, code) {
 }
 // 作れなかった日の記録（ops/social/product-reels/<日付>.failed.json）。Actions のログを読めない統括・Claude が理由を見るため。
 // <日付>.json ではないので「作成済み」「作った動画の一覧」「女優の直近の回」には数えない。商品情報は公開してよいものだけ。
+// 価格の比べの場面の結論（.verdict 110px）の位置。値下がりの型の「2週間で 4,411円 下がった」は 2 行になり、
+// 1380px からだと下の安全域（1670px）を越えて QA_FAILED（text_inside_safe_area）になっていた（1/2 の値下がり枠の QA_FAILED を手元で再現。1/1 の枠も同じ形で再現＝理由の記録は無い）。
+// 1 行に収まる短い結論（「値段を毎日記録」など 8 文字以下）だけ、今までどおり 1380px。
+// 2 行の結論は幅いっぱい（960px）になり、結論の拍動（scale 最大 1.04）で横にはみ出すので、幅 880px・100px の字にする（1 枚の値段の時だけ）。
+export function productReelVerdictTop(scenes = {}) {
+  const single = Array.isArray(scenes.prices) && scenes.prices.length === 1;
+  return single && [...String(scenes.verdict || '')].length <= 8 ? 1380 : 1300;
+}
 export function productReelFailureRecord({ date, outcome = {}, pick = null, previous = null, at = new Date() } = {}) {
   const attempt = {
     at: at.toISOString(),
@@ -230,6 +238,11 @@ export function productReelFailureRecord({ date, outcome = {}, pick = null, prev
     source: String(pick?.source || ''),
     type: String(pick?.type || '')
   };
+  // 2027-01-01 20:13: QA_FAILED の時は、どの検査に落ちたか（名前）と、はみ出した文字の位置を残す（商品名・検索文は入れない）
+  const failed = outcome?.checks && typeof outcome.checks === 'object' ? Object.keys(outcome.checks).filter((key) => !outcome.checks[key]).slice(0, 12) : [];
+  if (failed.length) attempt.failed_checks = failed;
+  const safety = Array.isArray(outcome?.safety) ? outcome.safety.slice(0, 5).map((item) => String(item).slice(0, 60)) : [];
+  if (safety.length) attempt.safety = safety;
   const attempts = [...(Array.isArray(previous?.attempts) ? previous.attempts : []), attempt].slice(-10);
   return { date: String(date || ''), last_reason: attempt.reason, attempts };
 }
@@ -393,7 +406,7 @@ ${actress ? `<section class="scene" id="sa" style="background:transparent">
  <div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.hook.title)}</div><div class="note" style="margin-top:12px">${htmlEscape(s.checked)}</div></div>
  <div style="position:absolute;top:560px;left:60px;right:60px" data-safe>${s.prices.map((item, index) => `<div class="row${index === 0 && s.prices.length > 1 ? ' low' : ''}" id="r${index}"><span class="m">${htmlEscape(item.label)}</span><span class="p" id="n${index}">0円</span></div>`).join('')}</div>
  ${s.prices.length === 1 ? `<div class="photo" id="p3" style="top:860px;width:460px;height:460px;margin-left:-230px;border-radius:36px;background-color:#fff;background-image:url('${photo}');box-shadow:0 20px 60px rgba(0,0,0,.45)"></div>` : ''}
- <div class="txt" style="top:${s.prices.length === 1 ? 1380 : 1300}px" data-safe><span class="verdict" id="v">${htmlEscape(s.verdict)}</span></div></section>
+ <div class="txt" style="top:${productReelVerdictTop(s)}px" data-safe><span class="verdict" id="v"${productReelVerdictTop(s) === 1300 && s.prices.length === 1 ? ' style="max-width:880px;font-size:100px"' : ''}>${htmlEscape(s.verdict)}</span></div></section>
 <section class="scene" id="s4" style="background:#140f2e"><div class="txt" style="top:300px" data-safe><div class="kicker">${htmlEscape(s.proofLabel)}</div></div>
  <div class="proof" style="top:430px;height:1180px;background-image:url('${proof}')"></div></section>
 <section class="scene" id="s5" style="background:linear-gradient(160deg,#6d4aff,#2a1a7a)"><div class="photo" style="top:300px;width:420px;height:420px;margin-left:-210px;background-image:url('${photo}')"></div>
