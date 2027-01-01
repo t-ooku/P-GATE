@@ -18,7 +18,7 @@ import path from 'node:path';
 import process from 'node:process';
 import {
   REEL_SECONDS, ACTRESS_HOOK_SECONDS, REEL_CTA_FROM, photoPriceText, picksSyncSql, publishedPickPosts, queuedOwnerPickPosts, productReelCaptionV2, productReelHtml, productReelInsertSql, productReelPostId, productReelScenes, productReelSlot,
-  productReelSlotRevision, productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
+  productReelSlotRevision, productReelExitCode, productReelFailureRecord, productReelThreadsInsertSql, productReelThreadsLink, productReelThreadsPostId, reviewState, productReelStoryInsertSql, productReelStoryPostId
 } from './product-reel-lib.mjs';
 import { actressHookSeconds, makeActressCut, nightSlotDay, zeroYenNightDay } from './product-reel-actress.mjs';
 
@@ -49,7 +49,21 @@ mkdirSync(WORK, { recursive: true });
 mkdirSync(BUILT_DIR, { recursive: true });
 const report = { started_at: new Date().toISOString(), steps: [] };
 const log = (message, extra = {}) => { report.steps.push({ at: new Date().toISOString(), message, ...extra }); console.log(`[product-reel] ${message}${Object.keys(extra).length ? ' ' + JSON.stringify(extra) : ''}`); };
-const finish = (outcome, code = 0) => { report.outcome = outcome; writeFileSync(path.join(WORK, 'report.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(outcome)); process.exit(code); };
+// 2027-01-01 統括メモ: ok:false は終了コード 1（productReelExitCode）。作れなかった理由は <日付>.failed.json にも残す（試作・手元では書かない）
+let failureDate = '';
+let failurePick = null;
+const finish = (outcome, code) => {
+  report.outcome = outcome;
+  writeFileSync(path.join(WORK, 'report.json'), JSON.stringify(report, null, 2));
+  if (outcome?.ok === false && failureDate && !dryRun && !offline) {
+    try {
+      const file = path.join(BUILT_DIR, `${failureDate}.failed.json`);
+      writeJson(file, productReelFailureRecord({ date: failureDate, outcome, pick: failurePick, previous: readJson(file, null) }));
+    } catch (error) { console.log(`[product-reel] failure record not written: ${error.message}`); }
+  }
+  console.log(JSON.stringify(outcome));
+  process.exit(productReelExitCode(outcome, code));
+};
 
 const run = (cmd, cmdArgs) => execFileSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const d1Rows = (out) => JSON.parse(out)[0]?.results || [];
@@ -65,6 +79,7 @@ const now = new Date();
 // 日付の指定が無い時: 15:00 JST（06:00Z）より前なら今日、後なら翌日の分
 const date = /^\d{4}-\d{2}-\d{2}$/.test(String(args.date || '')) ? String(args.date)
   : now.getUTCHours() >= 6 ? jstDate(new Date(now.getTime() + 24 * 3600e3)) : jstDate(now);
+failureDate = date;
 
 // ---------- 1. 指名を D1 へ（試作でも行う。予約・R2 は試作では書かない） ----------
 const settings = readJson(SETTINGS_FILE, {});
@@ -182,6 +197,7 @@ const { pick } = remakePick ? { pick: remakePick } : pickFile
   : await (await fetch(`${BASE}/api/social/product-reel-pick?for=${date}`, { headers: { accept: 'application/json', 'user-agent': 'HOSHILU-product-reel' } })).json();
 if (!pick || pick.source === 'none' || !(pick.price > 0) || pick.date !== date) finish({ ok: false, reason: `NO_PRODUCT:${pick?.reason || pick?.source || 'unknown'}`, tried: pick?.tried || [] });
 if (!dryRun && existsSync(path.join(BUILT_DIR, `${date}.json`)) && !readJson(path.join(BUILT_DIR, `${date}.json`), {}).dropped_at) finish({ ok: true, skipped: 'ALREADY_BUILT', date });
+failurePick = pick;
 log('pick', { source: pick.source, type: pick.type, record_key: pick.record_key, offers: pick.offers });
 
 // 大隆さん 12/18「AI女優の言葉や行動は毎回同じはやめてね」: 直近 5 回の女優のセリフ・行動・服を集めて、同じものを避ける

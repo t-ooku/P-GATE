@@ -213,6 +213,27 @@ export function publishedPickPosts(picks, posts = [], published = new Set()) {
   return next;
 }
 
+// 2027-01-01 統括メモ（受信箱 2027-01-01-cowork-product-reel-failed-silent.md）: 1/1 分が選びの後に ok:false で止まったのに
+// 終了コード 0 で終わり、その日のうちに誰も気づけなかった。ok:false は、呼ぶ側が code を決めていない限り 1 で終える
+// （定時は同じ日に 2 回動くので、1 回目の失敗は 2 回目で作り直される）。ok:true（確認待ち・枠が過ぎた・作成済み）は 0。
+export function productReelExitCode(outcome = {}, code) {
+  if (Number.isInteger(code)) return code;
+  return outcome?.ok === false ? 1 : 0;
+}
+// 作れなかった日の記録（ops/social/product-reels/<日付>.failed.json）。Actions のログを読めない統括・Claude が理由を見るため。
+// <日付>.json ではないので「作成済み」「作った動画の一覧」「女優の直近の回」には数えない。商品情報は公開してよいものだけ。
+export function productReelFailureRecord({ date, outcome = {}, pick = null, previous = null, at = new Date() } = {}) {
+  const attempt = {
+    at: at.toISOString(),
+    reason: String(outcome?.reason || 'UNKNOWN').slice(0, 120),
+    record_key: String(outcome?.record_key || pick?.record_key || ''),
+    source: String(pick?.source || ''),
+    type: String(pick?.type || '')
+  };
+  const attempts = [...(Array.isArray(previous?.attempts) ? previous.attempts : []), attempt].slice(-10);
+  return { date: String(date || ''), last_reason: attempt.reason, attempts };
+}
+
 // ---------- 2026-12-17 動画の中身（受信箱 2026-12-17-cowork-auto-product-reels-video-spec.md が優先） ----------
 // 主役は商品。HOSHILU の画面は「値段の証拠」として短く。15 秒・1080×1920・1.5〜2 秒ごとに場面が変わる。
 // 文字は安全域（上下 250px を避ける）に置き、欠けていないかを撮る前に自動で確かめる（productReelHtml の check()）。

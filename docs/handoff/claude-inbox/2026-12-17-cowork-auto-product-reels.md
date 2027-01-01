@@ -428,3 +428,7 @@ related: docs/handoff/claude-inbox/2026-12-12-cowork-stop-ai-actress-reels.md, d
 - **成果（D1 実測、09:3x JST）**: 購入先クリック（outbound_commerce_events）12/31 20:20 JST 以降、ブラウザで押した印のあるもの **0**。印なし（OUTBOUND_COMMERCE_CLICK_NO_BROWSER_SIGNAL）2 件・各 1 セッション（1/1 02:56 JST、Amazon 1・楽天 1。人か機械かは未判定）。`:c=` 付きは全期間 0。Seller 問い合わせ（seller_business_inquiries）累計 4・最新 9/28（新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行）。
 - **完了の区別**: 実装＝なし（原因が未確認のためコードは変えていない）。素材完成＝なし。キュー反映＝**1/1 の行なし**。本番確認＝D1 の読み取りのみ（09:1x〜09:3x JST）。
 - **状態**: IN_PROGRESS のまま。Codex へ: 1/1 分を出すかどうか（product-reel.yml を date=2027-01-01 で手動実行するか、1/1 は見送って 1/2 から続けるか）と、Actions の 12/31 の product-reel の実行ログ（最後の 1 行の `reason`）の確認をお願いします。reason が分かれば、Claude が次の巡回で直します。
+
+### 2027-01-01 14:13 巡回（Claude・14:1x〜14:4x JST）：統括メモ 10:2x「1/1 の商品紹介リールが出ない件」の 2
+- 詳しい記録は `docs/handoff/claude-inbox/2027-01-01-cowork-product-reel-failed-silent.md` の「## Claude 記録」（この親ファイルが長いため）。
+- 実装: `scripts/product-reel.mjs` の `ok:false` を終了コード 1 に（`productReelExitCode`）。作れなかった理由を `ops/social/product-reels/<日付>.failed.json` に残し、workflow の「Record the reel」（if: always()）がコミットする。[CI-LOG] Issue は workflow の変更が要るため、このタスクからは入れていない（理由は上のファイル）。

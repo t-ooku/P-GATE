@@ -986,3 +986,33 @@ test('2026-12-31: 店の割引率（85%OFF! など）はリールの題・キャ
   assert.doesNotMatch(text, /85%|OFF|期間限定|4,890/u);
   assert.equal(shortProductName('綿100% タオル 半額 SALE'), '綿100% タオル');
 });
+
+// 2027-01-01 統括メモ（受信箱 2027-01-01-cowork-product-reel-failed-silent.md）: 1/1 分が選びの後に止まったのに実行は緑だった
+import { productReelExitCode, productReelFailureRecord } from '../scripts/product-reel-lib.mjs';
+
+test('商品紹介リール: 作れなかった日（ok:false）は終了コード 1、確認待ち・作成済み・枠が過ぎた（ok:true）は 0', () => {
+  for (const reason of ['CURRENT_PRICE_NOT_SHOWN', 'LOW_RES_PHOTO', 'PHOTO_FETCH_FAILED', 'QA_FAILED', 'NO_PRODUCT:none', 'MEDIA_NOT_SERVED_404', 'THREADS_LINK_NOT_ASCII']) {
+    assert.equal(productReelExitCode({ ok: false, reason }), 1, reason);
+  }
+  assert.equal(productReelExitCode({ ok: true, awaiting_review: true }), 0);
+  assert.equal(productReelExitCode({ ok: true, skipped: 'ALREADY_BUILT' }), 0);
+  assert.equal(productReelExitCode({ ok: true, skipped: 'SLOT_PASSED' }), 0);
+  assert.equal(productReelExitCode({ ok: false, reason: 'REMAKE_PICK_MISSING' }, 1), 1, '呼ぶ側が決めた code はそのまま');
+  const script = readFileSync(new URL('../scripts/product-reel.mjs', import.meta.url), 'utf8');
+  assert.match(script, /process\.exit\(productReelExitCode\(outcome, code\)\)/u);
+  assert.doesNotMatch(script, /const finish = \(outcome, code = 0\)/u, 'ok:false を 0 で終える元の形に戻さない');
+  // 作れなかった日の記録（<日付>.failed.json）は、workflow の「Record the reel」（if: always()）が product-reels ごとコミットする
+  const workflow = readFileSync(new URL('../../../.github/workflows/product-reel.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /for p in tools\/line-worker\/ops\/social\/product-picks\.json tools\/line-worker\/ops\/social\/product-reels /u);
+});
+
+test('商品紹介リール: 作れなかった理由は <日付>.failed.json に残す（<日付>.json ではないので作成済みに数えない。最新 10 回まで）', () => {
+  const at = new Date('2026-12-31T06:01:00Z');
+  const first = productReelFailureRecord({ date: '2027-01-01', outcome: { ok: false, reason: 'CURRENT_PRICE_NOT_SHOWN', record_key: 'RAKUTEN:darkangel:10036257' }, pick: { source: 'price_drop', type: 'price_drop', record_key: 'RAKUTEN:darkangel:10036257', query: '見せない' }, at });
+  assert.deepEqual(first, { date: '2027-01-01', last_reason: 'CURRENT_PRICE_NOT_SHOWN', attempts: [{ at: '2026-12-31T06:01:00.000Z', reason: 'CURRENT_PRICE_NOT_SHOWN', record_key: 'RAKUTEN:darkangel:10036257', source: 'price_drop', type: 'price_drop' }] });
+  let record = first;
+  for (let i = 0; i < 12; i += 1) record = productReelFailureRecord({ date: '2027-01-01', outcome: { ok: false, reason: `R${i}` }, previous: record, at });
+  assert.equal(record.attempts.length, 10);
+  assert.equal(record.last_reason, 'R11');
+  assert.ok(!/^\d{4}-\d{2}-\d{2}\.json$/u.test('2027-01-01.failed.json'));
+});
