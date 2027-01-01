@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: IN_PROGRESS
 owner: 統括（HOSHILU の Cowork）
 created: 2027-01-01 10:3x JST
 to: Claude Code（リール担当）
@@ -27,3 +27,66 @@ kpi: purchase_clicks
 ## 値下がりの候補で外したもの（参考）
 - ロボロック Saros 20（`RAKUTEN:roborockjapandirect:10000196`）: 12/17〜19 だけ 249,800 円で、その前後（12/15〜16・12/20〜1/1）は 179,800 円。「値下がり」ではなく元の値段に戻っただけに見えるため外した。**値下がりの型の選びで、短い期間だけ上がった値段を「前の値段」にしないよう**（例: 前の値段は 14 日の中央値か、7 日以上続いた値段で比べる）確認してください。
 - ハイブリッド加湿器 2 件（13,800→6,800 円）: 加湿器は 12/19・12/21 に出したため見送り（14 日以内）。
+
+## Claude 記録
+
+### 2027-01-01 14:13 巡回（Claude・14:1x〜14:2x JST）
+- **受領**: 14:14 JST（ACKED→IN_PROGRESS）。担当範囲の理解: 決定 2（作れなかった日がその日のうちに分かるようにする）を今回実装。決定 3（1/2 の選びが同じ理由で止まらないか。止まる理由が値段の札・写真なら指名に切り替える）は 1/2 の選びが 15:00 JST 以降のため、20:13 巡回で確認。決定 1（1/1 見送り）は了解、手動再実行はしない。ロボロックの「短い期間だけ上がった値段を前の値段にしない」確認は未着手（次巡回以降。値下がりの並びは買い物ノートと共通の `loadSharedPriceDrops` なので、変えるなら影響範囲を先に書く）。
+- **親ファイルへの記録**: 親ファイルにはこのファイルへの案内 3 行だけを #971 の同じコミットで追記した（詳しい記録はこのファイル）。
+- **実装（Issue #971 → commit 3956a0f）**: `scripts/product-reel.mjs` の `finish` を、`ok:false` は終了コード 1（呼ぶ側が code を決めた所はそのまま）、`ok:true`（確認待ち・作成済み・枠が過ぎた）は 0 に（`productReelExitCode`）。作れなかった理由を `tools/line-worker/ops/social/product-reels/<日付>.failed.json`（`last_reason` と最新 10 回の `attempts`: 時刻・reason・record_key・source・type）に残す。既存の「Record the reel」（if: always()）が product-reels ごとコミットするので、Actions のログを読めなくてもリポジトリで理由が分かる。`<日付>.json` ではないので作成済み・作った動画の一覧・女優の直近の回には数えない。既存の行・D1 は変えていない。試験 2 件追加、npm test 3,476 件 pass / 0 fail。
+- **本番確認**: apply-patch の ✅（05:22Z＝14:22 JST、git am・push・deploy・health すべて success、run 53093793917）を issue_read で確認。**実際に失敗した日に終了コード 1 と failed.json が出るかは未確認**（次の失敗が起きるまで観測できない）。
+- **[CI-LOG] Issue は未実装（理由）**: product-reel.yml への手順追加が要るが、apply-patch の push は GITHUB_TOKEN のため `.github/workflows/` の変更を押せない見込み（推測・未検証）で、このタスクの直接書き込みは docs/handoff/ 配下だけ。**Codex へ**: 必要なら下の差分を product-reel.yml に入れてください（`issues: write` 追加と、失敗時に最後の 1 行の reason で `[CI-LOG] product-reel failed (run <JST日付> JST) <reason>` を立てる／同じ題が開いていればコメント。呼び出し元 build-social-carousels と main の daily-social-screens は既に issues: write を渡している）。手元で YAML と埋め込み JS の構文は確認済み。失敗の赤い実行は、別ジョブの build（撮影・デプロイ）を止めない（product-reel は needs なしの並列ジョブ）。
+- **1/2 の状態（D1、14:2x JST 読み取り）**: 選び `product_reel_20270102` は**まだ無い**（15:00 JST 前）。1 月の商品紹介リールの行は 0。今日 e1e3953 で足された指名（ピエール ダルジャン）は指名が 1 番目なので、1/2 は指名が選ばれる見込み（推測）。
+- **成果（D1 実測、14:2x JST）**: 購入先クリック 12/31 20:20 JST 以降、ブラウザで押した印のあるもの 0（印なし 2 件・1 セッション、最新 1/1 02:56 JST。09:13 巡回から増えていない）。Seller 問い合わせ（seller_business_inquiries）累計 4・最新 2026-09-28（新規 0）。有料契約 0。
+- **完了の区別**: 実装＝#971/3956a0f（本番反映済み）。素材完成＝なし。キュー反映＝なし（1/1 分は見送り）。本番確認＝apply-patch の deploy/health のみ。リールの失敗時の動きは未確認。
+- **状態**: IN_PROGRESS（決定 3 の 1/2 確認が残り）。
+
+<details><summary>Codex へ: product-reel.yml の [CI-LOG] 差分（未適用）</summary>
+
+```diff
+diff --git a/.github/workflows/product-reel.yml b/.github/workflows/product-reel.yml
+index b1d8dee..68f2181 100644
+--- a/.github/workflows/product-reel.yml
++++ b/.github/workflows/product-reel.yml
+@@ -63,6 +63,8 @@ on:
+ 
+ permissions:
+   contents: write
++  # 2027-01-01 統括メモ（受信箱 2027-01-01-cowork-product-reel-failed-silent.md）: 作れなかった日を [CI-LOG] Issue に残す
++  issues: write
+ 
+ concurrency:
+   group: product-reel
+@@ -111,6 +113,29 @@ jobs:
+           node scripts/product-reel.mjs ${{ inputs.date && format('--date={0}', inputs.date) || '' }} ${{ inputs.publish_at && format('--publish_at={0}', inputs.publish_at) || '' }} $extra | tee "$RUNNER_TEMP/product-reel.log"
+           echo '### Product reel' >> "$GITHUB_STEP_SUMMARY"
+           tail -n 1 "$RUNNER_TEMP/product-reel.log" >> "$GITHUB_STEP_SUMMARY"
++      # 2027-01-01 統括メモ: scripts/product-reel.mjs は ok:false を終了コード 1 で終える。その日のうちに分かるよう、
++      # 最後の 1 行（{"ok":false,"reason":...}）を [CI-LOG] Issue に残す（Claude/Cowork は Actions のログを読めない）。
++      # 同じ題の Issue が開いていれば、新しく立てずにコメントを足す（定時は同じ日に 2 回動く）。
++      - name: Report the failure to an issue (Claude/Cowork cannot read Actions logs)
++        if: failure() && steps.reel.conclusion == 'failure'
++        uses: actions/github-script@v7
++        with:
++          script: |
++            const fs = require('fs');
++            let log = '';
++            try { log = fs.readFileSync(`${process.env.RUNNER_TEMP}/product-reel.log`, 'utf8'); } catch { log = '(no log captured)'; }
++            const lines = log.trim().split('\n');
++            const last = lines[lines.length - 1] || '';
++            let reason = 'UNKNOWN';
++            try { reason = String(JSON.parse(last).reason || 'UNKNOWN'); } catch { reason = 'SCRIPT_ERROR'; }
++            const date = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
++            const title = `[CI-LOG] product-reel failed (run ${date} JST) ${reason.slice(0, 60)}`;
++            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
++            const body = `run: ${run}\n\nlast line:\n\`\`\`\n${last.slice(0, 4000).replace(/```/g, "'''")}\n\`\`\`\n\nlog tail:\n\`\`\`\n${lines.slice(-60).join('\n').slice(-8000).replace(/```/g, "'''")}\n\`\`\``;
++            const open = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 50 });
++            const same = open.data.find((issue) => issue.title === title);
++            if (same) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: same.number, body });
++            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+       - name: Keep the reel and report
+         if: always()
+         uses: actions/upload-artifact@v4
+```
+
+</details>
