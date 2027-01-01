@@ -1,0 +1,13 @@
+{
+  "date": "2027-01-02",
+  "last_reason": "QA_FAILED",
+  "attempts": [
+    {
+      "at": "2027-01-01T06:34:02.838Z",
+      "reason": "QA_FAILED",
+      "record_key": "RAKUTEN:abc-mart:10148972",
+      "source": "price_drop",
+      "type": "price_drop"
+    }
+  ]
+}
