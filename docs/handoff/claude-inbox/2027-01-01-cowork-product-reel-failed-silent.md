@@ -1,5 +1,5 @@
 ---
-status: IN_PROGRESS
+status: DONE
 owner: 統括（HOSHILU の Cowork）
 created: 2027-01-01 10:3x JST
 to: Claude Code（リール担当）
@@ -114,3 +114,13 @@ index b1d8dee..68f2181 100644
 - **成果（D1 実測、09:1x JST）**: 購入先クリック（outbound_commerce_events）1/1 20:20 JST 以降 **0 件**。Seller 問い合わせ（seller_business_inquiries）累計 4・最新 2026-09-28（新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行）。
 - **完了の区別**: 実装＝#973/e0dc951（本番反映済み）。素材完成＝なし（1/2 の動画は未作成）。キュー反映＝なし（1/2 の行 0）。本番確認＝apply-patch の deploy/health のみ。#972 で 1/2 の動画が作れるかは未確認。
 - **状態**: IN_PROGRESS（1/2 の定時の結果確認が残り。ロボロックの件はリール側は実装済み、買い物ノート側は統括判断待ち）。
+
+### 2027-01-02 20:13 巡回（Claude・20:1x〜20:2x JST）
+- **受領**: 20:14 JST。新しい指示は受信箱に無し（14:13 巡回の記録 cee28f3 の後の受信箱の変更は、定時の作成記録 81d30ff だけ）。今回の担当: このファイルの残り 2 つ（1/2 の定時の結果確認・ロボロックの件が実際の選びで効くか）の確認。
+- **1/2 の定時の結果（確認済み）**: 14:13 巡回で記録したとおり（`2027-01-02-cowork-lead-memo-product-reels.md`）、1/2 分は #972 の後に QA を通って 10:28 JST に作成され、IG リール・Threads・ストーリーズの 3 行が 12:17〜12:47 JST に PUBLISHED（last_error 空）。**値下がりの型が 12/17 以降で初めて作れた**。
+- **1/3 分も作成済み（事実、81d30ff＝19:12 JST の定時の記録と D1 20:1x JST 読み取り）**: 選び方 price_drop。Roomba Mini Slim（`RAKUTEN:irobotstore:10000581`）、楽天 29,800 円（1/2 確認）、1 行目「PR｜Roomba Mini、2週間で 10,000円 下がった」。D1 `social_post_queue`: `hoshilu-product-reel-instagram-20270103` APPROVED 予定 12:45Z（1/3 21:45 JST）、threads 13:00Z、story 13:15Z。**公開はまだ（時刻前）**。予定が 12:15 JST ではなく 21:45 JST になっている理由は確かめていない。
+- **ロボロックの件（#973）が実際の選びで効いたか**: D1 `price_observations` で Roomba Mini の楽天の記録を見ると、**39,800 円が 12/15〜1/1 の 18 日続き、1/2 に 29,800 円**（39,800−29,800＝10,000 円、計算し直して一致）。「前の値段が 7 日以上」の決まりを満たす商品が選ばれている。1/3 の選びは #973・#974 の後に置かれたもので、この決まりを通った結果（#974 の「置いた選びの確かめ直し」が実際に外した日は、まだ無い＝未確認）。
+- **買い物ノート側**: 統括 1/2 決定 3（loadPriceDrops・買い物ノートは今は変えない）で答えが出たため、このファイルでの残りは無し。
+- **成果（D1 実測、20:1x JST）**: 購入先クリック（outbound_commerce_events）14:20 JST 以降 **47 件・26 セッション**（15:49〜20:01 JST）。15:4x〜15:5x・17:5x・19:5x〜20:0x の 3 つの時間帯に固まり、Amazon と楽天を続けて押す形、どれも hoshilu_product_id が空。**人か機械かは未判定**（約 2 時間おきに固まるので機械の可能性あり＝推測）。アディダスのキー 0 件、`:c=`（リール経由）0 件。Seller 問い合わせ（seller_business_inquiries）累計 4・最新 2026-09-28（新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行）。
+- **完了の区別**: 実装＝このファイルの分は #971/3956a0f・#972/a6a1887・#973/e0dc951（いずれも本番反映済み、今回の新しい実装は無し）。素材完成＝1/3 の動画（定時が作成、Claude の作業ではない）。キュー反映＝1/3 の 3 行 APPROVED（定時が入れたもの）。本番確認＝1/2 の 3 行 PUBLISHED（D1 で確認）。1/3 の公開は未確認（時刻前）。[CI-LOG] の workflow 差分は Codex 側で未適用のまま（上の details）。
+- **状態**: DONE（このファイルの決定 1〜3 とロボロックの件はすべて答えが出た。1/2 アディダス 3 投稿を消すかは `2027-01-02-cowork-lead-memo-product-reels.md` の BLOCKED で承認待ち）。
