@@ -1,0 +1,83 @@
+{
+  "pick": {
+    "date": "2027-01-02",
+    "source": "price_drop",
+    "type": "price_drop",
+    "pick_ref": "",
+    "query": "",
+    "record_key": "RAKUTEN:abc-mart:10148972",
+    "label": "レディース アディダス",
+    "features": [],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 8789,
+        "shipping_included": true
+      }
+    ],
+    "gap": 0,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/abc-mart/cabinet/sku-1/sku-3/7121210001.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/abc-mart/cabinet/sku-1/sku-3/7121210001.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/abc-mart/cabinet/sku-color-1/sku-color-3/7121210001-color.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/abc-mart/cabinet/item-image242/7121210001043.jpg?_ex=600x600"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00r3byn.wlsl5eaf.g00r3byn.wlsl6649/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fabc-mart%2F7121210001%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Fabc-mart%2Fi%2F10148972%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "",
+    "product_name": "レディース 【ADIDAS】 アディダス OZGAIA W オズガイア W KZ7072 ABC-MART限定",
+    "price": 8789,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/abc-mart/cabinet/sku-1/sku-3/7121210001.jpg?_ex=300x300",
+    "product_path": "/product?key=RAKUTEN%3Aabc-mart%3A10148972",
+    "max_price": 13200,
+    "drop_rate": 33,
+    "days": 4,
+    "drop_turn": true,
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2027-01-01",
+    "tried": [],
+    "resolved_at": "2027-01-01T06:33:12.365Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/abc-mart/cabinet/sku-1/sku-3/7121210001.jpg?_ex=600x600"
+  },
+  "caption": "PR｜レディース アディダス、2週間で 4,411円 下がった\nこれ、どんな服に合わせる？\nレディース アディダス OZGAIA W オズガイア W KZ7072…\n楽天市場：8,789円\n（1/1 確認・送料込み）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\nこの2週間のHOSHILUの記録の最高値 13,200円 より 4,411円 下がっています（4日分の記録）\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このレディース アディダスがあります。\n保存して、あとで値段を比べてね。\n\n#価格比較 #楽天市場 #値下がり #HOSHILU",
+  "media_url": "https://hoshilu.app/social/reels/product/20270102.mp4",
+  "stills": [
+    "2027-01-02-product-reel-00s.jpg",
+    "2027-01-02-product-reel-07s.jpg",
+    "2027-01-02-product-reel-11s.jpg"
+  ],
+  "built_at": "2027-01-02T01:28:15.356Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "",
+  "post_date": "",
+  "queued_at": "2027-01-02T01:28:22.117Z",
+  "slot_date": "2027-01-02",
+  "scheduled_at": "2027-01-02T03:15:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20270102"
+}
