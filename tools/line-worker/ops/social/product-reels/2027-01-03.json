@@ -1,0 +1,83 @@
+{
+  "pick": {
+    "date": "2027-01-03",
+    "source": "price_drop",
+    "type": "price_drop",
+    "pick_ref": "",
+    "query": "",
+    "record_key": "RAKUTEN:irobotstore:10000581",
+    "label": "Roomba Mini",
+    "features": [],
+    "offers": [
+      {
+        "marketplace": "RAKUTEN_JP",
+        "label": "楽天市場",
+        "price": 29800,
+        "shipping_included": true
+      }
+    ],
+    "gap": 0,
+    "seen_on": "",
+    "photo_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/irobotstore/cabinet/03016688/20270101_slim_sale/2701_minislim_tm_v2.jpg?_ex=600x600",
+    "photo_urls": [
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/irobotstore/cabinet/03016688/20270101_slim_sale/2701_minislim_tm_v2.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/irobotstore/cabinet/03016688/2026_2027_guide_bnr/holiday_2tm.jpg?_ex=600x600",
+      "https://thumbnail.image.rakuten.co.jp/@0_mall/irobotstore/cabinet/03016688/official/2y_official_tm_2602.jpg?_ex=600x600"
+    ],
+    "rakuten_url": "https://hb.afl.rakuten.co.jp/hgc/g00recun.wlsl51b5.g00recun.wlsl61df/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Firobotstore%2Ff11%2F&m=http%3A%2F%2Fm.rakuten.co.jp%2Firobotstore%2Fi%2F10000581%2F&rafcid=wsc_i_is_2aeee95f-a16e-47a0-96d2-95b92b944c95",
+    "yahoo_url": "",
+    "product_name": "【公式】 Roomba Mini Slim + SlimCharge ルンバ アイロボット ロボット掃除機 ルンバミニ お掃除ロボット 床拭き 拭き掃除 マッピング 小型 薄型 i",
+    "price": 29800,
+    "marketplace": "RAKUTEN_JP",
+    "image_url": "https://thumbnail.image.rakuten.co.jp/@0_mall/irobotstore/cabinet/03016688/20270101_slim_sale/2701_minislim_tm_v2.jpg?_ex=300x300",
+    "product_path": "/product?key=RAKUTEN%3Airobotstore%3A10000581",
+    "max_price": 39800,
+    "drop_rate": 25,
+    "days": 15,
+    "drop_turn": true,
+    "marketplace_label": "楽天市場",
+    "v": 2,
+    "checked_on": "2027-01-02",
+    "tried": [],
+    "resolved_at": "2027-01-02T10:11:11.711Z",
+    "photo_used": "https://thumbnail.image.rakuten.co.jp/@0_mall/irobotstore/cabinet/03016688/20270101_slim_sale/2701_minislim_tm_v2.jpg?_ex=600x600"
+  },
+  "caption": "PR｜Roomba Mini、2週間で 10,000円 下がった\nこれ、おうちにあったら使う？\nRoomba Mini Slim + SlimCharge ルンバ…\n楽天市場：29,800円\n（1/2 確認・送料込み）\nAmazonの値段は、商品ページの「Amazonでも探す」から確かめられます。\nこの2週間のHOSHILUの記録の最高値 39,800円 より 10,000円 下がっています（15日分の記録）\n@hoshilu.app のプロフィールのリンク → トップの「Instagram」の棚に、このRoomba Miniがあります。\n保存して、あとで値段を比べてね。\n\n#価格比較 #楽天市場 #値下がり #HOSHILU",
+  "media_url": "https://hoshilu.app/social/reels/product/20270103.mp4",
+  "stills": [
+    "2027-01-03-product-reel-00s.jpg",
+    "2027-01-03-product-reel-07s.jpg",
+    "2027-01-03-product-reel-11s.jpg"
+  ],
+  "built_at": "2027-01-02T10:12:05.352Z",
+  "checks": {
+    "size_1080x1920": true,
+    "duration_12_to_16": true,
+    "video_full_length": true,
+    "has_audio": true,
+    "file_under_100mb": true,
+    "caption_pr_first": true,
+    "text_inside_safe_area": true,
+    "no_cheapest_claim": true,
+    "no_experience_or_effect_claim": true,
+    "sns_claim_only_with_basis": true,
+    "ai_disclosure_when_actress": true,
+    "numbers_from_pick": true
+  },
+  "loudness": {
+    "voice_section_db": -15.2,
+    "voice_section_lufs": -12.8,
+    "bgm_only_db": -14.8,
+    "bgm_only_lufs": -12.4,
+    "bgm_under_voice": 0.32,
+    "bgm_full": 1,
+    "target": "BGM だけ -16〜-14 dB（約 -14 LUFS）・声の間の BGM は約 10 dB 下"
+  },
+  "actress": null,
+  "publish_at": "2027-01-03T12:45:00Z",
+  "post_date": "",
+  "queued_at": "2027-01-02T10:12:16.566Z",
+  "slot_date": "2027-01-03",
+  "scheduled_at": "2027-01-03T12:45:00.000Z",
+  "post_id": "hoshilu-product-reel-instagram-20270103"
+}
