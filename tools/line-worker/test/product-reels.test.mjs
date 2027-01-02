@@ -955,8 +955,31 @@ test('商品紹介リール（週 2 本の値下がり）: 前の 7 日に値下
   const pick = await resolveProductReelPick(env, { now, forDate: '2027-01-01', fetcher: weekFetcher, record: async () => {}, drops: async () => [weekDrop], current: weekCurrent });
   assert.equal(pick.source, 'price_drop');
   assert.equal(pick.drop_turn, true);
-  const again = await resolveProductReelPick(env, { now, forDate: '2027-01-01', fetcher: async () => { throw new Error('no call'); }, drops: async () => [], current: weekCurrent });
+  // 作る時の確かめ直し（2027-01-02 決定 2）: 前の値段が 7 日以上ついたままなら、置いた値下がりをそのまま使う
+  const again = await resolveProductReelPick(env, { now, forDate: '2027-01-01', fetcher: async () => { throw new Error('no call'); }, drops: async () => [weekDrop], current: weekCurrent });
   assert.equal(again.record_key, 'RAKUTEN:s:9', '後から指名があっても、値下がりの番で選んだ日は選び直さない');
+});
+
+test('商品紹介リール（2027-01-02 統括 決定 2）: 置いてある値下がりの選び（drop_turn）も、作る時に前の値段が 7 日未満なら指名に切り替える', async () => {
+  // 1/2 のアディダス: #973 より前に 13,200 円の記録 1 日で置かれた drop_turn の選びが、そのまま作られて公開された
+  const db = weekDb({ ownerDays: ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'] });
+  const env = { PRODUCT_DB: db, RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k' };
+  const now = new Date('2027-01-01T06:00:00Z');
+  const placed = { date: '2027-01-02', source: 'price_drop', type: 'price_drop', record_key: 'RAKUTEN:abc-mart:10148972', product_name: 'アディダス OZGAIA', price: 8789, max_price: 13200, drop_turn: true, v: 2, tried: [] };
+  db.rows.set('HOSHILU|product_reel_20270102|PICK', { payload_json: JSON.stringify([placed]), expires_at: '2099-12-31T00:00:00Z', updated_at: now.toISOString() });
+  const short = { record_key: 'RAKUTEN:abc-mart:10148972', product_name: 'アディダス OZGAIA', latest_price: 8789, max_price: 13200, drop_rate: 33, days: 5, focus: 1, image_url: 'https://x/s.jpg', marketplace: 'RAKUTEN_JP',
+    history: [{ date: '2026-12-28', price: 13200 }, ...['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'].map((date) => ({ date, price: 8789 }))] };
+  const pick = await resolveProductReelPick(env, { now, forDate: '2027-01-02', fetcher: weekFetcher, record: async () => {}, drops: async () => [short], current: weekCurrent });
+  assert.equal(pick.source, 'owner_pick', '前の値段が 1 日だけの値下がりは、置いてあっても作らない');
+  assert.equal(pick.record_key, 'RAKUTEN:shop:pen1');
+  assert.ok(pick.tried.includes('RAKUTEN:abc-mart:10148972'));
+  // 記録が読めない（値下がり一覧に無い）時も使わない。指名が無ければ、7 日以上の値下がりだけから選び直す（外した商品は選ばない）
+  const db2 = fakeDb();
+  db2.rows.set('HOSHILU|product_reel_20270102|PICK', { payload_json: JSON.stringify([placed]), expires_at: '2099-12-31T00:00:00Z', updated_at: now.toISOString() });
+  const other = await resolveProductReelPick({ PRODUCT_DB: db2 }, { now, forDate: '2027-01-02', drops: async () => [short, weekDrop], current: weekCurrent });
+  assert.equal(other.record_key, 'RAKUTEN:s:9');
+  const none = await resolveProductReelPick({ PRODUCT_DB: fakeDb() }, { now, forDate: '2027-01-02', drops: async () => [], current: weekCurrent });
+  assert.equal(none.source, 'none');
 });
 
 test('商品紹介リール（週 2 本の値下がり）: 前の 7 日に値下がりが 2 本あれば指名が先。8 日以上前の値下がりは数えない', async () => {

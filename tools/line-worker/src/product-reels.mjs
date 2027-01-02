@@ -304,14 +304,24 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   const openRefs = (Array.isArray(picks) ? picks : []).filter((pick) => !pick?.posted_at).map(pickRef).filter(Boolean);
   // 選び方の決まりを変えた時（PICK_VERSION）は、置いた結果を使わずに選び直す（12/17 統括レビュー: 商品名に検索語の言葉が両方入る物だけ）
   // 2026-12-19: 中古・訳あり などの決まり（#930）より前に置いた商品（12/19 のリファ【中古】）は使わずに選び直す
-  const kept = cached?.[0] && Number(cached[0].v) === PICK_VERSION && !productReelConditionOf(cached[0].product_name) ? cached[0] : null;
+  let kept = cached?.[0] && Number(cached[0].v) === PICK_VERSION && !productReelConditionOf(cached[0].product_name) ? cached[0] : null;
+  // 2027-01-02 統括メモ（受信箱 2027-01-02-cowork-lead-memo-product-reels.md 決定 2）: 置いてある値下がりの選び（drop_turn を含む）も、
+  // 作る時に「前の値段」が 7 日以上ついていたか（PRODUCT_REEL_DROP_MIN_HELD_DAYS）を価格の記録で確かめ直す。外れたら（記録が読めない時も）その日は指名で作る。
+  // 置いた選びを前提にしない（1/2 のアディダス: 13,200 円の記録 1 日で置かれ、#973 の後もそのまま使われた）。
+  let droppedKey = '';
+  if (kept && kept.source === 'price_drop') {
+    const rows = (await drops(env, now).catch(() => null)) || [];
+    const row = rows.find((item) => String(item?.record_key || '') === String(kept.record_key || ''));
+    if (!row || productReelHeldDays(row) < PRODUCT_REEL_DROP_MIN_HELD_DAYS) { droppedKey = String(kept.record_key || ''); kept = null; }
+  }
   if (kept && (kept.source === 'owner_pick' || kept.drop_turn || !openRefs.some((ref) => !(kept.tried || []).includes(ref)))) return kept;
   const used = await recentlyUsed(env, now, date);
-  // 選び直す時は、この日の分として置いた商品・指名を「使った」に数えない
+  // 選び直す時は、この日の分として置いた商品・指名を「使った」に数えない（確かめ直しで外した値下がりの商品は、その日は選ばない）
   if (cached?.[0]?.record_key) used.keys.delete(String(cached[0].record_key));
   if (cached?.[0]?.pick_ref) used.refs.delete(String(cached[0].pick_ref));
+  if (droppedKey) used.keys.add(droppedKey);
   let result = null;
-  const tried = [];
+  const tried = droppedKey ? [droppedKey] : [];
   let fallback = null;
   let looked = 0;
   // again_on がその日の指名を最初に見る（大隆さんが日を決めて出し直す商品。両方に値段がある指名より先）
@@ -320,7 +330,7 @@ export async function resolveProductReelPick(env, { now = new Date(), forDate = 
   // 値下がりの番（again_on の指名がある日は指名が先）。値下がりが見つからなければ、いつもどおり指名へ。
   // その日に置いた値下がり（指名が無かった日の分）の後に指名が足されて選び直す時は、今までどおり指名が先（kept がある時）。
   // 指名を後回しにして選んだ値下がりだけ drop_turn を付け、後から指名が足されても選び直さない。
-  const dropTurn = !kept && used.drops < PRODUCT_REEL_DROPS_PER_WEEK && !ordered.some(againToday);
+  const dropTurn = !kept && !droppedKey && used.drops < PRODUCT_REEL_DROPS_PER_WEEK && !ordered.some(againToday);
   if (dropTurn) {
     result = await pickPriceDrop(env, { date, now, used, tried, fetcher, drops, current });
     if (result && openRefs.length) result.drop_turn = true;
