@@ -14,9 +14,6 @@
   "reels/carousel/user-shop-search.mp4": "64c134cc8c09178d4dcf770922781e9b9a25251e8344db90515b4be1c18b4b67",
   "reels/carousel/user-usual-refill.mp4": "28c064d9ededba00ef902dca99d300c778ecd83a7d9ca9687eaa245ab482755d",
   "reels/carousel/user-wish-left-behind.mp4": "fc8fc4288f3d3116af22663f29202edcee1fedd2e6749719c53eed2150ca1e3e",
-  "reels/screens/20261218/buzz.mp4": "2d0ff6cae9ad8d6692d1bac1fd3cecf6b3c413043a6335c40b11e05ef2a4a787",
-  "reels/screens/20261218/drops.mp4": "8cfcc2c19dd37c8cacd7ca929660ce5d759b3e8421f3573e4de61f4c7e3c6e71",
-  "reels/screens/20261218/notes.mp4": "79cd6fe9f51780fad497fec90c5ce2e9095046194b1f92dcf488e7e00667ad1a",
   "reels/screens/20261219/buzz.mp4": "686b3fe987c9dcfd8056b7e7aa84b8bd574f8eddaab10af1646c1952d0235ba4",
   "reels/screens/20261219/drops.mp4": "3b1c2e8c7337e3b14541fb6433e4971eb640956d3c46f13b3d0c700c48d90102",
   "reels/screens/20261219/notes.mp4": "b3b1783adb76eb67c351442e2ea0e1ee18912268212a64398f0c787c8eb515b5",
@@ -58,5 +55,8 @@
   "reels/screens/20261231/notes.mp4": "69149533046b9a2fb7646321c6d8b546db033c2f184be01f309130dd99e34c7f",
   "reels/screens/20270101/buzz.mp4": "23e4ad738418193112c74ae4bd13ab9579974fb999454d0dc2c04ecdcb9eda92",
   "reels/screens/20270101/drops.mp4": "51d1c68c0c167e980080bb5472cc7f1fc3ebc76e553860bbe8fb2704b420f35f",
-  "reels/screens/20270101/notes.mp4": "6b35d01c86ec1c7c3c200e60e2ae643a76e825f588c82368443646b882834c0d"
+  "reels/screens/20270101/notes.mp4": "6b35d01c86ec1c7c3c200e60e2ae643a76e825f588c82368443646b882834c0d",
+  "reels/screens/20270102/buzz.mp4": "18d24d0fba3c5345efc82fb6402b023df1970dd2367999e6ceeac096ad1fa0d8",
+  "reels/screens/20270102/drops.mp4": "ee70ed298f26367e568850a6c6aa54bff122d7976588160528b34d634eb94b03",
+  "reels/screens/20270102/notes.mp4": "ca7e3f88b4b6fa4f4c17988e927773da5ec4108ecb87a2c4e984b8c5ecda66a8"
 }
