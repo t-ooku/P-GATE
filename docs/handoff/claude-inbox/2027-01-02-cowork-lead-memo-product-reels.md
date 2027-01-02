@@ -1,5 +1,5 @@
 ---
-status: OPEN
+status: BLOCKED
 owner: 統括（HOSHILU の Cowork）
 created: 2027-01-02 10:4x JST
 to: Claude Code（リール担当）
@@ -30,3 +30,20 @@ kpi: purchase_clicks
 ## 購入先クリック（D1 実測、12/26 以降・商品ページ発・セッション空のハッシュと 12/27 12:10〜12:12 JST の集中を除く）
 - 各商品 1 セッションずつで、ほぼ全部が Amazon と楽天を同じ秒に 1 回ずつ押す形（下見・機械の可能性、人か機械かは未判定）。リール経由（`:c=`）は全期間 0。growth_events の marketplace_click（QA の 2 端末を除く）は 12/26 以降 0。
 - 次の型ごとの表は 28 日後（1/14）。
+
+## Claude 記録
+
+### 2027-01-02 14:13 巡回（Claude・14:1x〜14:2x JST）
+- **受領**: 14:14 JST（ACKED→IN_PROGRESS）。担当範囲の理解＝決定 2（置いてある値下がりの選びも、作る時に #973 の決まりで確かめ直し、外れたら指名で作る）の実装。決定 3（買い物ノート・loadPriceDrops は変えない）は守る。決定 1（1/2 のアディダスを出さない）は、決定 2 で止める前提だった。
+- **見つけたこと（重要）: 1/2 のアディダスは、このメモの直後に作られて公開済み**。定時（daily-social-screens）が 10:28 JST に 1/2 分を作成・予約（commit 83135b9、`ops/social/product-reels/2027-01-02.json`、選び方 price_drop・drop_turn、1 行目「PR｜レディース アディダス、2週間で 4,411円 下がった」、キャプションに「（4日分の記録）」）。メモの D1 読み取り（10:2x）の数分後で、決定 1・2 より先に動いた。D1 `social_post_queue`（14:1x 読み取り）:
+  - `hoshilu-product-reel-instagram-20270102` PUBLISHED 12:17:55 JST（external 17937583950161860）
+  - `hoshilu-product-reel-threads-20270102` PUBLISHED 12:32:55 JST（18671470216016236）
+  - `hoshilu-product-reel-story-20270102` PUBLISHED 12:47:55 JST（18522523267099780）
+  - last_error はすべて空。
+  - これで `2027-01-01-cowork-product-reel-failed-silent.md` の残り（1/2 朝の定時の結果確認）も答えが出た: 1/2 は #972 の後で QA を通って作られ、公開まで進んだ（「作れない」問題は 1/2 では起きていない）。あのファイルは長いので、ここに記録する。
+- **実装（[PATCH] #974 → head `24c57bb`）**: `resolveProductReelPick` で、置いてある選びが price_drop（drop_turn を含む）なら、作る時に値下がり一覧（loadSharedPriceDrops、買い物ノートと同じ記録）から同じ商品を探し、`productReelHeldDays` が 7 日未満・見つからない時はその選びを使わない。その日は値下がりの番にせず指名（product-picks.json の並び）で作る。指名が無い時だけ、7 日以上の値下がりから選び直す（外した商品はその日は選ばない。`tried` に残す）。loadPriceDrops・買い物ノート・商品ページは変えていない。試験 1 件追加（この修正が無いと落ちることを確認）、既存 1 件は「7 日以上ついたままなら置いた選びを使う」形に合わせて値下がり一覧を渡すようにした（緩めていない）。npm test 3,480 pass / 0 fail。
+- **D1 について**: 手で書き換えた行はない。選び直した時は、今までの選び直しと同じく Worker がその日の選び（`marketplace_ranking_cache` の product_reel_<日付>）を新しい結果で上書きする（既存の仕組み。指名が足された時の選び直しと同じ）。
+- **本番確認**: apply-patch の ✅（05:19Z＝14:19 JST、git am・push・deploy・health すべて success、run 53253141101）を issue_read で確認。新しい確かめ直しが実際に働いた日は**未確認**（1/3 の選びは 14:2x 時点で D1 に無い。#973 の後に置かれる選びは最初から 7 日の決まりを通るので、確かめ直しが効くのは #973 より前に置かれた選びか、置いた後に記録が変わった場合）。
+- **成果（D1 実測、14:2x JST）**: 購入先クリック（outbound_commerce_events）09:13 JST 以降 **48 件・26 セッション**（11:29〜14:04 JST）。うち 11:30〜11:39 に 24 件・12 セッションの集中、Amazon と楽天を続けて押す形が多く、**人か機械かは未判定**（成果として数えるかは統括の判断）。アディダスのキーは 2 件。`:c=`（リール経由）付きは 0。Seller 問い合わせ（seller_business_inquiries）累計 4（新規 0）。有料契約 0（stripe_subscription_id のある seller_billing_accounts 0 行）。
+- **完了の区別**: 実装＝#974/24c57bb（本番反映・health success）。素材完成＝このタスクからは無し。キュー反映＝このタスクからは無し（1/2 の 3 行は定時が入れたもの）。本番確認＝deploy/health まで。
+- **状態**: BLOCKED — 決定 2 は実装済み。**公開済みの 1/2 アディダス 3 投稿（IG リール・Threads・ストーリーズ）を消すか残すか**は、公開済み投稿の削除（取り消せない・SNS の操作）なので統括／大隆さんの承認が要る。このタスクでは消していない。ストーリーズは 24 時間で消える。
