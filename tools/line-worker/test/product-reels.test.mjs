@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pickMatchingCandidate, usedShopsOf, productReelDate, rakutenItemCodeFromUrl, resolveProductReelPick } from '../src/product-reels.mjs';
+import { pickMatchingCandidate, usedShopsOf, productReelDate, rakutenItemCodeFromUrl, resolveProductReelPick, productReelHeldDays } from '../src/product-reels.mjs';
 import { markPickPosted, picksSyncSql, productReelCaption, productReelInsertSql, productReelOverlays, productReelSlot, shortProductName } from '../scripts/product-reel-lib.mjs';
 
 // 2026-12-17 受信箱 2026-12-17-cowork-auto-product-reels.md（大隆さん「まずは結果だして」「できるだけ自動で」）
@@ -16,6 +16,9 @@ test('商品紹介リール: 検索語の言葉が全部入った商品を、楽
   assert.equal(rakutenItemCodeFromUrl('https://item.rakuten.co.jp/moccasin/qycolors/?scid=x'), 'moccasin:qycolors');
   assert.equal(rakutenItemCodeFromUrl('https://example.com/x/y/'), '');
 });
+
+// 値下がりの「前の値段」11,000 円が 7 日ついていた価格の記録（PRODUCT_REEL_DROP_MIN_HELD_DAYS）
+const HELD_11000 = ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09'].map((date) => ({ date, price: 11000 })).concat([{ date: '2026-12-10', price: 8800 }]);
 
 function fakeDb() {
   const rows = new Map();
@@ -57,7 +60,7 @@ test('商品紹介リール: 指名が無い・見つからない日は値下が
   const db = fakeDb();
   const now = new Date('2026-12-17T10:00:00Z');
   const env = { PRODUCT_DB: db };
-  const drop = { record_key: 'RAKUTEN:s:1', product_name: '加湿器 スチーム式', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP' };
+  const drop = { record_key: 'RAKUTEN:s:1', product_name: '加湿器 スチーム式', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP', history: HELD_11000 };
   const vest = { ...drop, record_key: 'RAKUTEN:s:2', product_name: '電熱ベスト 作業服', focus: 0, category_id: 'mens_fashion' };
   const gone = { ...drop, record_key: 'RAKUTEN:s:0', focus: 1, drop_rate: 40 };
   const yahoo = { ...drop, record_key: 'YAHOO:shop_item', focus: 1, drop_rate: 60 };
@@ -183,7 +186,7 @@ test('商品紹介リール: 値下がりで選んだ後に指名が足された
   const db = fakeDb();
   const now = new Date('2026-12-17T10:00:00Z');
   const env = { PRODUCT_DB: db, RAKUTEN_APPLICATION_ID: 'a', RAKUTEN_ACCESS_KEY: 'k' };
-  const drop = { record_key: 'RAKUTEN:s:1', product_name: '加湿器', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP' };
+  const drop = { record_key: 'RAKUTEN:s:1', product_name: '加湿器', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP', history: HELD_11000 };
   const current = async () => ({ status: 'OK', candidates: [{ offers: [{ price: 8800, marketplace: 'RAKUTEN_JP' }] }] });
   const first = await resolveProductReelPick(env, { now, forDate: '2026-12-18', drops: async () => [drop], current });
   assert.equal(first.source, 'price_drop');
@@ -941,7 +944,7 @@ function weekDb({ dropDays = [], ownerDays = [] } = {}) {
   db.rows.set('HOSHILU|product_picks|PICKS', { payload_json: JSON.stringify([{ query: '生え際 ペン', by: 'cowork' }]), expires_at: '2099-12-31T00:00:00Z' });
   return db;
 }
-const weekDrop = { record_key: 'RAKUTEN:s:9', product_name: '加湿器 スチーム式', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP' };
+const weekDrop = { record_key: 'RAKUTEN:s:9', product_name: '加湿器 スチーム式', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 5, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP', history: HELD_11000 };
 const weekCurrent = async () => ({ status: 'OK', candidates: [{ offers: [{ price: 8600, marketplace: 'RAKUTEN_JP' }] }] });
 const weekFetcher = async () => Response.json({ Items: [{ itemName: '生え際 ペン', itemCode: 'shop:pen1', itemPrice: 1980, itemUrl: 'https://item.rakuten.co.jp/shop/pen1/', mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/p.jpg'], availability: 1 }] });
 
@@ -1041,4 +1044,20 @@ test('商品紹介リール: QA_FAILED の記録には、落ちた検査の名�
   assert.deepEqual(record.attempts[0].failed_checks, ['text_inside_safe_area']);
   assert.deepEqual(record.attempts[0].safety, ['6.7s txt:1380-1691', '6.7s v:1386-1685']);
   assert.doesNotMatch(JSON.stringify(record), /見せない/u);
+});
+
+test('商品紹介リール（値下がり）: 前の値段が 7 日未満しかついていない商品は選ばない（短い期間だけ上がった値段と比べない）', async () => {
+  // 2027-01-01 統括メモ: ロボロック Saros 20 は 3 日だけ 249,800 円→元の 179,800 円。1/2 の選び（13,200 円の記録 1 日）も同じ形
+  const now = new Date('2027-01-02T01:00:00Z');
+  const spike = { record_key: 'RAKUTEN:r:1', product_name: 'ロボット掃除機', latest_price: 179800, max_price: 249800, drop_rate: 28, days: 15, focus: 1, image_url: 'https://x/r.jpg', marketplace: 'RAKUTEN_JP',
+    history: [...['2026-12-19', '2026-12-20'].map((date) => ({ date, price: 249800 })), ...['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25'].map((date) => ({ date, price: 179800 }))] };
+  const held = { record_key: 'RAKUTEN:s:1', product_name: '加湿器 スチーム式', latest_price: 8800, max_price: 11000, drop_rate: 20, days: 8, focus: 1, image_url: 'https://x/a.jpg', marketplace: 'RAKUTEN_JP', history: HELD_11000 };
+  const current = async () => ({ status: 'OK', candidates: [{ offers: [{ price: 8600, marketplace: 'RAKUTEN_JP' }] }] });
+  assert.equal(productReelHeldDays(spike), 2);
+  assert.equal(productReelHeldDays(held), 7);
+  assert.equal(productReelHeldDays({ max_price: 100 }), 0, '記録が無い時は 0（選ばない）');
+  const pick = await resolveProductReelPick({ PRODUCT_DB: fakeDb() }, { now, forDate: '2027-01-02', drops: async () => [{ ...spike, drop_rate: 90 }, held], current });
+  assert.equal(pick.record_key, 'RAKUTEN:s:1', '下がり幅が大きくても、前の値段が 2 日だけの商品は飛ばす');
+  const none = await resolveProductReelPick({ PRODUCT_DB: fakeDb() }, { now, forDate: '2027-01-03', drops: async () => [spike], current });
+  assert.equal(none.source, 'none');
 });

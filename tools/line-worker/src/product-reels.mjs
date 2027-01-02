@@ -81,6 +81,13 @@ const pickRef = (pick) => String(pick?.url || pick?.query || '').trim().slice(0,
 // 2026-12-31 統括メモ（受信箱 2026-12-17-cowork-auto-product-reels.md・14 日後の振り返り 判断 1）:
 // 値下がり／価格差が大きい商品を週 2 本以上。指名が並んでいても、その日より前の 7 日に値下がりの枠が 2 本未満なら値下がりを先に見る。
 export const PRODUCT_REEL_DROPS_PER_WEEK = 2;
+// 値下がりの型の「前の値段」は、直近 14 日の記録でその値段（以上）が 7 日以上あったものだけ（2027-01-02 受信箱 2027-01-01-cowork-product-reel-failed-silent.md）
+export const PRODUCT_REEL_DROP_MIN_HELD_DAYS = 7;
+export function productReelHeldDays(item) {
+  const max = Number(item?.max_price) || 0;
+  if (!(max > 0) || !Array.isArray(item?.history)) return 0;
+  return new Set(item.history.filter((point) => Number(point?.price) >= max && point?.date).map((point) => String(point.date))).size;
+}
 const daysBefore = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 async function recentlyUsed(env, now, date = '') {
@@ -263,6 +270,9 @@ async function pickPriceDrop(env, { date, now, used, tried, fetcher, drops, curr
   // 今の価格は公式 API の値（取れなかった商品は飛ばす）。最大 5 商品まで確かめる。
   const rows = ((await drops(env, now).catch(() => null)) || [])
     .filter((item) => item.image_url && /^(?:RAKUTEN|JAN):/u.test(String(item.record_key || '')) && !used.keys.has(String(item.record_key)) && !notForYoung(item))
+    // 2027-01-02 受信箱 2027-01-01-cowork-product-reel-failed-silent.md（ロボロック Saros 20: 3 日だけ 249,800 円→元の 179,800 円を「値下がり」）:
+    // 「前の値段」（max_price）が価格の記録で 7 日以上ついていた商品だけ（短い期間だけ上がった値段と比べない）。記録が読めない時は選ばない。
+    .filter((item) => productReelHeldDays(item) >= PRODUCT_REEL_DROP_MIN_HELD_DAYS)
     .sort((a, b) => (Number(a.focus) || 99) - (Number(b.focus) || 99) || (Number(b.drop_rate) || 0) - (Number(a.drop_rate) || 0))
     .slice(0, 5);
   for (const row of rows) {
